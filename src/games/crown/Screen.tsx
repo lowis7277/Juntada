@@ -93,7 +93,7 @@ function Hud({ view, api, now }: P & { now: number }) {
         <span className="hud-round">Ronda {view.round}/{view.rounds}</span>
         <span className="hud-phase">{PHASE[view.phase]}{view.phase === 'turns' ? (view.dir === 1 ? ' ↻' : ' ↺') : ''}</span>
         {timed && <Countdown deadline={view.deadline} now={now} />}
-        <span className="hud-king"><Crown s={20} /> {who(api, view.king)}</span>
+        <span className="hud-king"><Crown s={20} /> {api.name(view.king)}{view.king === api.me && <span className="tag">vos</span>}</span>
       </div>
       {view.phase === 'turns' && view.cur && (
         <div className={`hud-turn ${mine ? 'mine' : ''}`}>
@@ -303,7 +303,7 @@ function Court({ view, api }: P) {
     <section className="court-grid">
       {view.players.map((p) => (
         <div key={p.id} className={`tile ${p.king ? 'king' : ''} ${view.cur === p.id ? 'cur' : ''} ${p.id === api.me ? 'me' : ''}`}>
-          <div className="tile-name">{p.king && <Crown s={18} />}<b>{who(api, p.id)}</b></div>
+          <div className="tile-name">{p.king && <Crown s={18} />}<b>{api.name(p.id)}</b>{p.id === api.me && <span className="tag">vos</span>}</div>
           <div className="tile-gold">
             {deltas[p.id] ? <span key={`${p.id}-${p.gold}`} className={`gdelta ${deltas[p.id] < 0 ? 'neg' : ''}`}>{deltas[p.id] > 0 ? '+' : ''}{deltas[p.id]}</span> : null}
             {p.gold}

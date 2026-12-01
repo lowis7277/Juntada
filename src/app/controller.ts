@@ -129,7 +129,7 @@ class Controller {
     const ids = [this.pid, ...Array.from({ length: n - 1 }, (_, i) => 'bot' + i)];
     this.set({ role: 'debug', code: 'TEST', screen: 'live', views: {}, sel: this.pid, err: '' });
     ids.forEach((id) => h.attachLocal(id, (m) => this.onDebugMsg(id, m)));
-    ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Vos' : BOT_NAMES[i - 1] }));
+    ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Anfitrión' : BOT_NAMES[i - 1] }));
     h.startClock();
   }
 
