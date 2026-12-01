@@ -2,6 +2,7 @@
 // y los demás se conectan a él. El servidor público de PeerJS solo presenta a los celus.
 import Peer, { type DataConnection } from 'peerjs';
 import type { ClientToHost, HostToClient, NetStatus, PlayerId } from '../core/types';
+import { BUILD } from '../core/version';
 
 const PREFIX = 'juntada-v1-';
 const PING_MS = 3000;
@@ -154,7 +155,7 @@ export class ClientNet {
       clearTimeout(openT);
       if (this.conn !== c) return;
       this.fails = 0; this.lastHeard = Date.now(); this.setStatus('online');
-      void c.send({ t: 'hello', pid: this.pid, name: this.name } satisfies ClientToHost);
+      void c.send({ t: 'hello', pid: this.pid, name: this.name, v: BUILD.at } satisfies ClientToHost);
     });
     c.on('data', (raw) => {
       const m = raw as HostToClient;

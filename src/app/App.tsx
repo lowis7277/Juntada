@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { Fish, Hook, Logo, Speaker } from '../components/art';
 import type { GameDef, ViewMsg } from '../core/types';
+import { versionLabel } from '../core/version';
 import { GAME_LIST, GAMES } from '../games';
 import { fx } from '../lib/fx';
 import { plural } from '../lib/util';
@@ -12,6 +13,7 @@ export function App() {
   const v = app.current;
   let screen;
   if (s.screen === 'home') screen = <Home s={s} />;
+  else if (s.update) screen = <Update s={s} />;
   else if (!v) screen = <Connecting s={s} />;
   else if (v.room.phase === 'game' && v.game && v.room.gameId) screen = <GameScreen v={v} s={s} />;
   else screen = <Room v={v} s={s} />;
@@ -99,6 +101,7 @@ function Home({ s }: { s: AppState }) {
       {s.canInstall
         ? <div className="stack"><button className="btn ghost small" onClick={() => app.install()}>Instalar la app en este celu</button></div>
         : <p className="install">Tip: desde el menú del navegador, "Agregar a pantalla de inicio" la deja como una app.</p>}
+      <p className="version">Versión {versionLabel()}</p>
     </>
   );
 }
@@ -125,6 +128,32 @@ function Connecting({ s }: { s: AppState }) {
   );
 }
 
+// ---------- versiones distintas ----------
+function Update({ s }: { s: AppState }) {
+  const u = s.update!;
+  const mine = u.kind === 'me';
+  return (
+    <>
+      <div className="topbar"><span className="pill">Sala {u.code}</span></div>
+      <section className="panel" style={{ textAlign: 'center', padding: '24px 16px' }}>
+        <Fish color={mine ? 'gold' : 'gray'} w={90} className="hb-fish" />
+        <h2 style={{ marginTop: 10 }}>{mine ? 'Hay una versión nueva' : 'El anfitrión tiene una versión vieja'}</h2>
+        <p className="sub" style={{ marginTop: 8 }}>
+          {mine
+            ? 'Tu app está desactualizada y no se entiende con la del anfitrión. Actualizala y volvés a la sala solo.'
+            : 'Pedile que recargue la app en su celu: la partida no se pierde. Después tocá "Reintentar".'}
+        </p>
+      </section>
+      <div className="stack">
+        {mine
+          ? <button className="btn gold" onClick={() => app.reload()}>Actualizar</button>
+          : <button className="btn" onClick={() => app.joinRoom(u.code)}>Reintentar</button>}
+        <button className="btn ghost" onClick={() => app.stopAll()}>Salir</button>
+      </div>
+    </>
+  );
+}
+
 // ---------- barra superior ----------
 function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) {
   const isHost = v.me === v.room.hostId;
@@ -139,6 +168,17 @@ function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) 
           onClick={() => { if (confirm('¿Terminar el juego ahora? No se reparten puntos de la noche.')) app.send({ t: 'hub', a: 'end' }); }}>Terminar</button>
       )}
       <button className="iconbtn" onClick={() => app.toggleMute()} aria-label={s.muted ? 'Activar sonido' : 'Silenciar'}><Speaker muted={s.muted} /></button>
+    </div>
+  );
+}
+
+/** Para el anfitrión: alguien llegó con una versión más nueva y no pudo entrar. */
+function HostOutdated({ s, v }: { s: AppState; v: ViewMsg }) {
+  if (!s.hostOutdated || v.me !== v.room.hostId) return null;
+  return (
+    <div className="note update">
+      <p><b>Hay una versión nueva de Juntada.</b> Alguien no pudo entrar porque tu app está desactualizada. Recargala: la partida no se pierde.</p>
+      <button className="btn gold small" onClick={() => app.reload()}>Recargar</button>
     </div>
   );
 }
@@ -159,6 +199,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
   return (
     <>
       <Topbar v={v} s={s} inGame={false} />
+      <HostOutdated s={s} v={v} />
       {playing && (
         <section className="panel">
           <h2>Hay una partida en curso</h2>
@@ -259,6 +300,7 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
   return (
     <>
       <Topbar v={v} s={s} inGame />
+      <HostOutdated s={s} v={v} />
       {/* key = jugador: en el modo prueba, cambiar de jugador no mezcla el estado de pantalla. */}
       <G.Screen key={v.me} view={v.game} api={app.api(v)} />
     </>
