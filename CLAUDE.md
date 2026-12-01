@@ -78,7 +78,6 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 
 - Textos de la interfaz en **español rioplatense con voseo** ("tocá", "mantené"), cortos y claros.
 - Estética: lago de noche, peces en SVG propios, botones grandes para el pulgar. Colores siempre con las variables de `:root` en `src/styles/app.css`.
-- Todo el contenido tiene que ser **original**: arte, textos y preguntas. Nada copiado de juegos existentes.
 
 ### Preguntas de El Pescador
 
