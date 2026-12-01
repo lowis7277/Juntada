@@ -44,6 +44,9 @@ src/components/Hold.tsx        burbujas y botón de "mantener apretado para ver"
 src/styles/app.css             estilos de toda la app (tokens en :root)
 src/games/index.ts             registro de juegos (GAME_LIST)
 src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (pantallas), preguntas.ts, index.tsx y tests
+src/games/crown/               Heavy is the Crown: cards.ts, engine.ts (estado y fases), effects.ts (cada carta),
+                               logic.ts (acciones, reloj y vistas), Screen.tsx y tests. Diseño en docs/heavy-is-the-crown.md
+docs/                          diseño de cada juego: si cambia una regla, se cambia ahí primero
 ```
 
 ## Arquitectura (lo que no hay que romper)
@@ -64,6 +67,7 @@ src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (panta
    - `logic.test.ts`: tests de las reglas y de que nadie vea lo que no debe.
 2. Sumalo a `GAME_LIST` en `src/games/index.ts`.
 3. `api` trae: `me`, `isHost`, `debug`, `name(id)`, `send(accion)`, `backToRoom()` y `night`.
+4. Si el juego tiene plazos (votos, reacciones, negociación con reloj), implementá `tick(estado, ahora)`: el anfitrión lo llama cada medio segundo. Guardá los plazos como hora del anfitrión y mandá `now` en la vista para que cada celu corrija la diferencia de reloj. Heavy is the Crown es el ejemplo.
 
 Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescador no lo permite.
 
@@ -78,6 +82,7 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 
 - Textos de la interfaz en **español rioplatense con voseo** ("tocá", "mantené"), cortos y claros.
 - Estética: lago de noche, peces en SVG propios, botones grandes para el pulgar. Colores siempre con las variables de `:root` en `src/styles/app.css`.
+- Todo el contenido tiene que ser **original**: arte, textos y preguntas. Nada copiado de juegos existentes.
 
 ### Preguntas de El Pescador
 
