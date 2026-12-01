@@ -2,7 +2,7 @@
 // Las pantallas de React lo leen con useApp() y llaman a sus métodos.
 import { useSyncExternalStore } from 'react';
 import { Host } from '../core/host';
-import type { ClientToHost, GameApi, HostToClient, NetStatus, PlayerId, ViewMsg } from '../core/types';
+import type { ClientToHost, DebugInfo, GameApi, HostToClient, NetStatus, PlayerId, ViewMsg } from '../core/types';
 import { BUILD } from '../core/version';
 import { GAMES } from '../games';
 import { fx, wake } from '../lib/fx';
@@ -26,7 +26,7 @@ export interface AppState {
   canInstall: boolean;
   muted: boolean;
   toast: string | null;
-  debugInfo: { pescador?: PlayerId; red?: PlayerId } | null;
+  debugInfo: DebugInfo | null;
   /** El anfitrión no nos dejó entrar por versiones distintas: 'me' = tengo que actualizar yo. */
   update: { kind: 'me' | 'host'; code: string } | null;
   /** (Anfitrión) alguien se quiso conectar con una versión más nueva. */
@@ -106,6 +106,7 @@ class Controller {
     });
     h.attachNet(net);
     net.start();
+    h.startClock();
     h.receive(this.pid, { t: 'hello', name: this.state.name });
     this.saveSession(); void wake.on();
     if (saved) this.toast('Recuperaste tu sala ' + code);
@@ -129,6 +130,7 @@ class Controller {
     this.set({ role: 'debug', code: 'TEST', screen: 'live', views: {}, sel: this.pid, err: '' });
     ids.forEach((id) => h.attachLocal(id, (m) => this.onDebugMsg(id, m)));
     ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Anfitrión' : BOT_NAMES[i - 1] }));
+    h.startClock();
   }
 
   selectDebug(pid: PlayerId) { this.set({ sel: pid }); window.scrollTo({ top: 0 }); }
@@ -140,6 +142,7 @@ class Controller {
   }
 
   stopAll(err = '') {
+    this.host?.stopClock();
     this.net?.stop();
     this.net = null; this.host = null;
     store.del('session'); wake.off();

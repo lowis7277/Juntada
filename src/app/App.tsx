@@ -320,6 +320,7 @@ function DebugBar({ s }: { s: AppState }) {
           {info.pescador === p.id && <Hook h={18} />}
           {info.red === p.id && <span className="dot red" />}
           {p.name}
+          {info.labels?.[p.id] && <span className="tag">{info.labels[p.id]}</span>}
         </button>
       ))}
     </nav>

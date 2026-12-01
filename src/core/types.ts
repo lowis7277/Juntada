@@ -44,9 +44,16 @@ export interface GameDef<S = any, V = any> {
   Screen: ComponentType<{ view: V; api: GameApi }>;
   /** Sonido y vibración cuando cambia la vista. */
   feedback?(prev: V, next: V, api: GameApi): void;
-  /** Para la barra del modo prueba. */
-  debug?(st: S): { pescador?: PlayerId; red?: PlayerId } | null;
+  /**
+   * Para juegos con reloj (negociación, votos, reacciones): el anfitrión lo llama cada medio segundo.
+   * Devuelve true si el estado cambió (por ejemplo, se venció un plazo).
+   */
+  tick?(st: S, now: number): boolean;
+  /** Para la barra del modo prueba: pescador y rojo (El Pescador) o etiquetas cortas por jugador. */
+  debug?(st: S): DebugInfo | null;
 }
+
+export interface DebugInfo { pescador?: PlayerId; red?: PlayerId; labels?: Record<PlayerId, string> }
 
 export interface RoomPlayer { id: PlayerId; name: string }
 

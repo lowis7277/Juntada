@@ -32,6 +32,20 @@ export class Host {
     this.H = o.saved ?? { v: 1, code: o.code, hostId: o.hostId, players: [], night: {}, phase: 'room', game: null, last: null };
   }
 
+  private ticker: ReturnType<typeof setInterval> | undefined;
+  /** Reloj para los juegos con plazos. Lo arranca la app; los tests llaman a tick() a mano. */
+  startClock() { clearInterval(this.ticker); this.ticker = setInterval(() => this.tick(Date.now()), 500); }
+  stopClock() { clearInterval(this.ticker); }
+  tick(now: number) {
+    const g = this.H.game; if (this.H.phase !== 'game' || !g) return;
+    const G = GAMES[g.id]; if (!G.tick) return;
+    let changed = false;
+    try { changed = G.tick(g.st, now); } catch (e) { console.error(e); }
+    if (!changed) return;
+    if (G.isDone(g.st) && !g.awarded) this.award();
+    this.changed();
+  }
+
   get code() { return this.H.code; }
 
   /** Un jugador que vive en este mismo celu (el anfitrión, o los falsos del modo prueba). */
@@ -170,6 +184,7 @@ export class Host {
   }
 
   close() {
+    this.stopClock();
     for (const p of this.H.players) if (p.id !== this.H.hostId) this.out(p.id, { t: 'bye', why: 'closed' });
     const net = this.net; this.net = null;
     if (net) setTimeout(() => net.stop(), 400);
