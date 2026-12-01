@@ -82,7 +82,7 @@ function Home({ s }: { s: AppState }) {
           <p className="sub" style={{ margin: '6px 0 10px' }}>Una sala falsa en este celu, con botones para ver la pantalla de cada jugador.</p>
           <div className="row">
             <select aria-label="Cantidad de jugadores" value={bots} onChange={(e) => setBots(Number(e.target.value))}>
-              {[4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n} jugadores</option>)}
+              {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n} jugadores</option>)}
             </select>
             <button className="btn gold" onClick={() => app.startDebug(bots)}>Probar</button>
           </div>
@@ -257,12 +257,13 @@ function GameCard({ G, isHost, n }: { G: GameDef; isHost: boolean; n: number }) 
   let why = '';
   if (n < G.min) why = `Faltan ${G.min - n} ${plural(G.min - n, 'jugador', 'jugadores')} conectados.`;
   else if (n > G.max) why = `Son demasiados: el máximo es ${G.max}.`;
+  else if (G.counts && !G.counts.includes(n)) why = `Se juega con ${G.counts.join(', ').replace(/, (\d+)$/, ' o $1')} jugadores.`;
   return (
     <article className="gcard">
       <div className="art"><G.Art /></div>
       <div className="body">
         <h3>{G.name}</h3>
-        <p className="meta">{G.min} a {G.max} jugadores · {G.tagline}</p>
+        <p className="meta">{G.counts ? G.counts.join(', ').replace(/, (\d+)$/, ' o $1') : `${G.min} a ${G.max}`} jugadores · {G.tagline}</p>
         <details className="rules"><summary>Cómo se juega</summary><G.Rules /></details>
         {isHost
           ? <>

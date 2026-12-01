@@ -27,6 +27,8 @@ export interface GameDef<S = any, V = any> {
   tagline: string;
   min: number;
   max: number;
+  /** Si solo vale para algunas cantidades dentro de min y max (por ejemplo, el Truco: 2, 4 o 6). */
+  counts?: number[];
   /** ¿Se puede entrar a mitad de partida? */
   lateJoin: boolean;
   Art: ComponentType;
