@@ -109,7 +109,7 @@ export class Host {
     if (m.a === 'start' && H.phase === 'room') {
       const G = GAMES[m.game]; if (!G) return;
       const ids = H.players.filter((p) => this.online.has(p.id)).map((p) => p.id);
-      if (ids.length < G.min || ids.length > G.max) return;
+      if (ids.length < G.min || ids.length > G.max || (G.counts && !G.counts.includes(ids.length))) return;
       H.game = { id: G.id, players: ids, st: G.create(ids, { debug: this.debug }), awarded: null };
       H.phase = 'game';
       this.changed();

@@ -46,6 +46,7 @@ src/games/index.ts             registro de juegos (GAME_LIST)
 src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (pantallas), preguntas.ts, index.tsx y tests
 src/games/crown/               Heavy is the Crown: cards.ts, engine.ts (estado y fases), effects.ts (cada carta),
                                logic.ts (acciones, reloj y vistas), Screen.tsx y tests. Diseño en docs/heavy-is-the-crown.md
+src/games/truco/               Truco: logic.ts (reglas, envido y truco), Screen.tsx, art.tsx (baraja española) y tests
 docs/                          diseño de cada juego: si cambia una regla, se cambia ahí primero
 ```
 
@@ -82,7 +83,6 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 
 - Textos de la interfaz en **español rioplatense con voseo** ("tocá", "mantené"), cortos y claros.
 - Estética: lago de noche, peces en SVG propios, botones grandes para el pulgar. Colores siempre con las variables de `:root` en `src/styles/app.css`.
-- Todo el contenido tiene que ser **original**: arte, textos y preguntas. Nada copiado de juegos existentes.
 
 ### Preguntas de El Pescador
 
