@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { Host } from '../core/host';
 import type { ClientToHost, GameApi, HostToClient, NetStatus, PlayerId, ViewMsg } from '../core/types';
+import { BUILD } from '../core/version';
 import { GAMES } from '../games';
 import { fx, wake } from '../lib/fx';
 import { cleanName, newCode, params, rid, store } from '../lib/util';
@@ -26,6 +27,10 @@ export interface AppState {
   muted: boolean;
   toast: string | null;
   debugInfo: { pescador?: PlayerId; red?: PlayerId } | null;
+  /** El anfitrión no nos dejó entrar por versiones distintas: 'me' = tengo que actualizar yo. */
+  update: { kind: 'me' | 'host'; code: string } | null;
+  /** (Anfitrión) alguien se quiso conectar con una versión más nueva. */
+  hostOutdated: boolean;
 }
 
 if (params.has('debug')) store.set('debug', true);
@@ -41,6 +46,7 @@ class Controller {
   state: AppState = {
     screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err: '',
     name: store.get('name', ''), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toast: null, debugInfo: null,
+    update: null, hostOutdated: false,
   };
 
   subscribe = (fn: () => void) => { this.subs.add(fn); return () => { this.subs.delete(fn); }; };
@@ -88,6 +94,7 @@ class Controller {
     const h = (this.host = new Host({ code, hostId: this.pid, saved }));
     this.set({ role: 'host', code, screen: 'live', view: null, err: '', status: 'connecting' });
     h.attachLocal(this.pid, (m) => this.onMsg(m));
+    h.onNewerSeen = () => { if (this.host === h) this.set({ hostOutdated: true }); };
     const net = new HostNet(code, {
       onMsg: (pid, m) => h.receive(pid, m),
       onDrop: (pid) => h.drop(pid),
@@ -105,7 +112,8 @@ class Controller {
   }
 
   joinRoom(code: string) {
-    this.set({ role: 'client', code, screen: 'live', view: null, status: 'connecting', err: '' });
+    this.net?.stop();
+    this.set({ role: 'client', code, screen: 'live', view: null, status: 'connecting', err: '', update: null });
     this.net = new ClientNet(code, this.pid, this.state.name, {
       onMsg: (m) => this.onMsg(m),
       onStatus: (s) => this.set({ status: s }),
@@ -135,8 +143,11 @@ class Controller {
     this.net?.stop();
     this.net = null; this.host = null;
     store.del('session'); wake.off();
-    this.set({ screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err, debugInfo: null });
+    this.set({ screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err, debugInfo: null, update: null, hostOutdated: false });
   }
+
+  /** Recarga para traer la versión nueva. La sesión queda guardada, así que vuelve sola a la sala. */
+  reload() { this.saveSession(); location.reload(); }
 
   // ---------- mensajes ----------
   private onMsg(m: HostToClient) {
@@ -145,8 +156,13 @@ class Controller {
       this.set({ view: m, debugInfo: null });
       this.feedback(prev, m);
       this.saveSession();
+    } else if (m.t === 'bye' && m.why === 'version') {
+      // Dejamos la sesión guardada: al actualizar, vuelve sola a la sala.
+      this.net?.stop(); this.net = null;
+      this.set({ update: { kind: (m.hostV ?? 0) > BUILD.at ? 'me' : 'host', code: this.state.code ?? '' }, view: null });
     } else if (m.t === 'bye') {
-      const why = { full: 'La sala está llena.', kicked: 'El anfitrión te sacó de la sala.', closed: 'El anfitrión cerró la sala.' }[m.why] ?? 'Se cerró la sala.';
+      const msgs: Record<string, string> = { full: 'La sala está llena.', kicked: 'El anfitrión te sacó de la sala.', closed: 'El anfitrión cerró la sala.' };
+      const why = msgs[m.why] ?? 'Se cerró la sala.';
       this.stopAll(why);
     }
   }

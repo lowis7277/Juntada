@@ -44,6 +44,38 @@ describe('sala', () => {
   });
 });
 
+describe('versiones', () => {
+  function withVersion(build: number) {
+    const h = new Host({ code: 'TEST', hostId: 'host', debug: true, build });
+    const inbox: HostToClient[] = [];
+    h.attachLocal('host', () => {});
+    h.attachLocal('x', (m) => inbox.push(m));
+    h.receive('host', { t: 'hello', name: 'Anfitrión' });
+    let newer = 0; h.onNewerSeen = () => { newer++; };
+    return { h, inbox, newer: () => newer };
+  }
+  it('con la misma versión entra', () => {
+    const { h, inbox } = withVersion(100);
+    h.receive('x', { t: 'hello', name: 'Ana', v: 100 });
+    expect(h.H.players.map((p) => p.id)).toContain('x');
+    expect(inbox.some((m) => m.t === 'bye')).toBe(false);
+  });
+  it('con una versión vieja no entra y le avisa que actualice', () => {
+    const { h, inbox, newer } = withVersion(100);
+    h.receive('x', { t: 'hello', name: 'Ana', v: 50 });
+    expect(h.H.players.map((p) => p.id)).not.toContain('x');
+    expect(inbox).toContainEqual({ t: 'bye', why: 'version', hostV: 100 });
+    expect(newer()).toBe(0);
+  });
+  it('con una versión más nueva no entra y le avisa al anfitrión', () => {
+    const { h, inbox, newer } = withVersion(100);
+    h.receive('x', { t: 'hello', name: 'Ana', v: 200 });
+    expect(h.H.players.map((p) => p.id)).not.toContain('x');
+    expect(inbox).toContainEqual({ t: 'bye', why: 'version', hostV: 100 });
+    expect(newer()).toBe(1);
+  });
+});
+
 describe('puntos de la noche', () => {
   it('3, 2 y 1 a los primeros, con empates compartidos', () => {
     const { h } = room(5);

@@ -2,6 +2,7 @@
 import { GAMES } from '../games';
 import { cleanName, ranks, store } from '../lib/util';
 import type { ClientToHost, HostState, HostToClient, NetStatus, PlayerId, ViewMsg } from './types';
+import { BUILD } from './version';
 
 export const ROOM_MAX = 10;
 
@@ -20,8 +21,14 @@ export class Host {
   private local = new Map<PlayerId, (m: HostToClient) => void>();
   private net: HostNetLike | null = null;
 
-  constructor(o: { code: string; hostId: PlayerId; saved?: HostState | null; debug?: boolean }) {
+  /** Versión del anfitrión: los que se conectan tienen que tener la misma. */
+  readonly build: number;
+  /** Se llama si se quiso conectar alguien con una versión más nueva que la del anfitrión. */
+  onNewerSeen: (() => void) | null = null;
+
+  constructor(o: { code: string; hostId: PlayerId; saved?: HostState | null; debug?: boolean; build?: number }) {
     this.debug = !!o.debug;
+    this.build = o.build ?? BUILD.at;
     this.H = o.saved ?? { v: 1, code: o.code, hostId: o.hostId, players: [], night: {}, phase: 'room', game: null, last: null };
   }
 
@@ -39,7 +46,16 @@ export class Host {
 
   receive(pid: PlayerId, m: ClientToHost) {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'hello') return this.join(pid, m.name);
+    if (m.t === 'hello') {
+      // Versiones distintas pueden no entenderse: no lo dejamos entrar y le decimos quién actualiza.
+      if (m.v !== undefined && m.v !== this.build) {
+        this.out(pid, { t: 'bye', why: 'version', hostV: this.build });
+        this.net?.kick(pid);
+        if (m.v > this.build) this.onNewerSeen?.();
+        return;
+      }
+      return this.join(pid, m.name);
+    }
     if (!this.H.players.some((p) => p.id === pid)) return;
     if (m.t === 'act') return this.gameAct(pid, m.a);
     if (m.t === 'hub') return this.hubAct(pid, m);

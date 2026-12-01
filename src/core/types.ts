@@ -78,7 +78,12 @@ export interface RoomView {
 
 // ---------- mensajes ----------
 export interface ViewMsg { t: 'view'; me: PlayerId; room: RoomView; game: unknown; awarded: Record<PlayerId, number> | null }
-export interface ByeMsg { t: 'bye'; why: 'full' | 'kicked' | 'closed' }
+export interface ByeMsg {
+  t: 'bye';
+  why: 'full' | 'kicked' | 'closed' | 'version';
+  /** Con why 'version': la versión del anfitrión (BUILD.at), para saber quién tiene que actualizar. */
+  hostV?: number;
+}
 export type HostToClient = ViewMsg | ByeMsg | { t: 'ping' };
 
 export type HubAction =
@@ -87,7 +92,8 @@ export type HubAction =
   | { t: 'hub'; a: 'kick'; id: PlayerId }
   | { t: 'hub'; a: 'leave' };
 export type ClientToHost =
-  | { t: 'hello'; pid?: PlayerId; name: string }
+  /** v: versión del jugador (BUILD.at). Los jugadores que viven en el celu del anfitrión no la mandan. */
+  | { t: 'hello'; pid?: PlayerId; name: string; v?: number }
   | { t: 'act'; a: object }
   | { t: 'pong' }
   | HubAction;
