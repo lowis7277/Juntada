@@ -1,0 +1,5 @@
+# Configuración personal de Claude Code (permisos de cada uno)
+.claude/settings.local.json
+# Sistema
+.DS_Store
+Thumbs.db
