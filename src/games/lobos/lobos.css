@@ -1,0 +1,38 @@
+/* Noche de Lobos: noche violeta con luna llena, día cálido. */
+.lobos .lb-top{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.lobos .cd{font-family:"Lilita One";font-size:20px;color:var(--gold)}
+.lobos .cd.low{color:var(--red)}
+.rolehold{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:14px;border:2px solid var(--line);background:var(--deep);color:var(--ink);font:inherit;font-weight:800;font-size:13px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;position:relative;overflow:hidden}
+.rolehold .ring{display:none}
+.rolehold.held{border-color:var(--gold)}
+.role-reveal h2{font-size:44px;margin:8px 0 6px}
+.role-reveal p{font-weight:700;font-size:17px}
+.ghost-note{background:rgba(155,123,232,.15);border:1px solid rgba(155,123,232,.5);border-radius:14px;padding:10px 12px;font-weight:700;margin:0 0 12px}
+.lb-phase{margin-top:0}
+.lb-phase .lake{display:block;width:100%;height:auto;border-radius:16px;margin-bottom:12px}
+.lb-phase h2{font-size:28px}
+.lb-phase.night{background:linear-gradient(160deg,#1a1440,#0b1022);border-color:rgba(155,123,232,.5)}
+.targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.target{min-height:56px;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.target.on{border-color:var(--gold);background:#3b3112;color:var(--gold)}
+.target.nadie{grid-column:1/-1;color:var(--mute)}
+.pack{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(201,64,47,.15);border:1px solid rgba(201,64,47,.5);font-size:14px}
+.pack-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seer{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(155,123,232,.15);border:1px solid rgba(155,123,232,.5);font-size:14px}
+.seer p{margin:4px 0}
+.seer .wolf{color:#ff8f7a}
+.town ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.town li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.town li.dead{opacity:.55}
+.town li.dead b{text-decoration:line-through}
+.town li.me b{color:var(--gold)}
+.town .votes{display:block}
+.town .votes li{display:block;background:none;border:0;padding:3px 0}
+.roles-list{list-style:none;margin:12px 0;padding:0}
+.roles-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.roles-list li.dead b{text-decoration:line-through;opacity:.7}
+.lobos .final{text-align:center}
+.lobos .final .roles-list{text-align:left}
+.lobos .clog ul{list-style:none;margin:10px 0 0;padding:0;font-size:14px;color:var(--mute)}
+.lobos .clog li{padding:4px 0;border-bottom:1px solid var(--line)}
+.lobos .clog li:first-child{color:var(--ink);font-weight:700}
