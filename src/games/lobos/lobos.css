@@ -36,3 +36,21 @@
 .lobos .clog ul{list-style:none;margin:10px 0 0;padding:0;font-size:14px;color:var(--mute)}
 .lobos .clog li{padding:4px 0;border-bottom:1px solid var(--line)}
 .lobos .clog li:first-child{color:var(--ink);font-weight:700}
+.lover-note{background:rgba(255,122,168,.12);border:1px solid rgba(255,122,168,.5);border-radius:14px;padding:10px 12px;font-weight:700;margin:0 0 12px}
+.balance{margin:12px 0}
+.bal-bar{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,#c9402f,#f5c451 45%,#f5c451 55%,#5fd39a)}
+.bal-bar span{position:absolute;top:-5px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--ink);border:3px solid var(--deep);transition:left .25s}
+.bal-ends{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;font-weight:800;color:var(--mute)}
+.bal-ends b{color:var(--ink);font-size:14px;text-align:center}
+.role-editor{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:6px}
+.role-editor li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px;border-radius:14px;background:var(--deep);border:1px solid var(--line)}
+.role-editor li.on{border-color:var(--gold)}
+.role-editor small{display:block;color:var(--mute);font-size:12px;line-height:1.25;margin-top:2px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:36px;height:36px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:900;font-size:20px;cursor:pointer}
+.stepper button:disabled{opacity:.35}
+.stepper span{min-width:1.2em;text-align:center;font-family:"Lilita One";font-size:20px}
+.role-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.role-chips .chip-s{border-width:2px}
+.bite{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(224,80,58,.12);border:1px solid rgba(224,80,58,.45);font-weight:700;font-size:14px}
+.bite input{width:22px;height:22px;flex:none;accent-color:var(--red)}

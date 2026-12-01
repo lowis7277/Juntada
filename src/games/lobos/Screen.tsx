@@ -4,7 +4,8 @@ import { HoldButton } from '../../components/Hold';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { RoleIcon, ROLE_COLOR, Village } from './art';
-import { DAY_OPTIONS, ROLES, teamOf, type Action, type View } from './logic';
+import { DAY_OPTIONS, SLEEP, SPY, type Action, type View } from './logic';
+import { balanceLabel, balanceOf, invalidSet, PRESETS, ROLE_ORDER, ROLES, type Role } from './roles';
 import './lobos.css';
 
 type P = { view: View; api: GameApi };
@@ -25,31 +26,99 @@ function Countdown({ deadline, now }: { deadline: number; now: number }) {
 
 export function Screen({ view, api }: P) {
   const now = useClock(view.now);
-  const night = view.phase === 'night';
+  if (view.phase === 'setup') return <Setup view={view} api={api} />;
+  const night = view.phase === 'night' || view.phase === 'witch';
   return (
     <div className={`lobos ${night ? 'is-night' : 'is-day'}`}>
       <div className="lb-top">
         <span className="pill">{view.phase === 'reveal' ? 'Antes de empezar' : `${night ? 'Noche' : 'Día'} ${view.day}`}</span>
-        {['night', 'morning', 'day', 'vote', 'hunter'].includes(view.phase) && <Countdown deadline={view.deadline} now={now} />}
+        {['night', 'witch', 'morning', 'day', 'vote', 'hunter'].includes(view.phase) && <Countdown deadline={view.deadline} now={now} />}
         <MyRole view={view} />
       </div>
       {!view.me.alive && view.phase !== 'done' && <p className="ghost-note">👻 Estás muerto: ves todo, pero no podés hablar.</p>}
+      {view.me.lover && view.me.alive && <p className="lover-note">💘 Estás enamorado de <b>{api.name(view.me.lover)}</b>. Si muere, morís de pena.</p>}
       {view.phase === 'reveal' && <Reveal view={view} api={api} />}
       {view.phase === 'night' && <Night key={view.day} view={view} api={api} />}
+      {view.phase === 'witch' && <Witch view={view} api={api} />}
       {view.phase === 'morning' && <Morning view={view} api={api} />}
       {view.phase === 'day' && <Day view={view} api={api} />}
       {view.phase === 'vote' && <Vote key={view.day} view={view} api={api} />}
       {view.phase === 'hunter' && <Hunter view={view} api={api} />}
       {view.phase === 'done' && <Final view={view} api={api} />}
-      <Village2 view={view} api={api} />
+      <Notes view={view} api={api} />
+      <Town view={view} api={api} />
+      <InPlay view={view} />
       <Log view={view} api={api} />
       {api.isHost && view.phase !== 'done' && view.phase !== 'reveal' && <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => { if (confirm('¿Adelantar? Termina esta fase ahora.')) send(api, { t: 'skip' }); }}>Adelantar la fase</button>}
     </div>
   );
 }
 
+// ---------- antes de repartir ----------
+function Setup({ view, api }: P) {
+  const n = view.players.length;
+  const roles = view.roleSet;
+  const bad = invalidSet(roles, n);
+  const b = balanceOf(roles);
+  const count = (r: Role) => roles.filter((x) => x === r).length;
+  const set = (next: Role[]) => send(api, { t: 'roles', roles: next });
+  const add = (r: Role) => { if (roles.length < n && count(r) < ROLES[r].max) set([...roles, r]); };
+  const remove = (r: Role) => { const i = roles.indexOf(r); if (i >= 0) set(roles.filter((_, k) => k !== i)); };
+  const pct = Math.max(0, Math.min(100, 50 + b * 5));
+  return (
+    <div className="lobos">
+      <section className="panel lb-phase">
+        <Village />
+        <h2>Noche de Lobos</h2>
+        {!api.isHost ? (
+          <>
+            <p className="sub">El anfitrión está eligiendo los roles. Estos son los que van a estar en juego:</p>
+            <RoleChips roles={roles} />
+          </>
+        ) : (
+          <>
+            <p className="sub">Elegí qué roles se juegan ({roles.length} de {n}). Te dejamos una mezcla equilibrada para {n} jugadores; cambiala si querés.</p>
+            <div className="balance">
+              <div className="bal-bar"><span style={{ left: `${pct}%` }} /></div>
+              <div className="bal-ends"><span>🐺 Lobos</span><b>{balanceLabel(b)}</b><span>Pueblo 🏡</span></div>
+            </div>
+            <ul className="role-editor">
+              {ROLE_ORDER.map((r) => (
+                <li key={r} className={count(r) ? 'on' : ''}>
+                  <RoleIcon role={r} s={34} />
+                  <div><b style={{ color: ROLE_COLOR[r] }}>{ROLES[r].name}</b><small>{ROLES[r].text}</small></div>
+                  <div className="stepper">
+                    <button onClick={() => remove(r)} disabled={!count(r)} aria-label={`Sacar ${ROLES[r].name}`}>−</button>
+                    <span>{count(r)}</span>
+                    <button onClick={() => add(r)} disabled={roles.length >= n || count(r) >= ROLES[r].max} aria-label={`Sumar ${ROLES[r].name}`}>+</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button className="btn ghost small" onClick={() => set(PRESETS[n] ?? roles)}>Volver a la mezcla sugerida</button>
+            <p className="hint" style={{ textAlign: 'left' }}>Duración del día (para discutir):</p>
+            <div className="pick-row">{DAY_OPTIONS.map((ms) => <button key={ms} className={`chip ${view.dayMs === ms ? 'on' : ''}`} onClick={() => send(api, { t: 'dayLength', ms })}>{ms / 60000} min</button>)}</div>
+            {bad && <p className="err">{bad}</p>}
+            <button className="btn" disabled={!!bad} onClick={() => send(api, { t: 'deal' })}>Repartir los roles</button>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function RoleChips({ roles }: { roles: Role[] }) {
+  const counts = ROLE_ORDER.filter((r) => roles.includes(r)).map((r) => [r, roles.filter((x) => x === r).length] as const);
+  return <div className="role-chips">{counts.map(([r, c]) => <span key={r} className="chip-s" style={{ borderColor: ROLE_COLOR[r] }}>{ROLES[r].name}{c > 1 ? ` ×${c}` : ''}</span>)}</div>;
+}
+
+function InPlay({ view }: { view: View }) {
+  return <details className="fold"><summary>Roles en juego</summary><RoleChips roles={view.roleSet} /></details>;
+}
+
+// ---------- rol propio ----------
 function MyRole({ view }: { view: View }) {
-  const r = view.me.role;
+  const r = view.me.role; if (!r) return null;
   return (
     <HoldButton className="rolehold" reveal={<div className="role-reveal"><RoleIcon role={r} s={150} /><h2 style={{ color: ROLE_COLOR[r] }}>{ROLES[r].name}</h2><p>{ROLES[r].text}</p><p className="ov-hint">Soltá para esconderlo</p></div>}>
       <RoleIcon role={null} s={28} /><span>Mantené: tu rol</span>
@@ -61,41 +130,87 @@ function Reveal({ view, api }: P) {
   return (
     <section className="panel lb-phase">
       <Village />
-      <h2>Noche de Lobos</h2>
-      <p className="sub">Mantené apretado el botón de arriba para ver tu rol, en secreto. Cuando lo tengas, tocá "Listo". Cuando estén todos, cae la primera noche.</p>
-      {api.isHost && (
-        <>
-          <p className="hint" style={{ textAlign: 'left' }}>Duración del día (para discutir):</p>
-          <div className="pick-row">{DAY_OPTIONS.map((ms) => <button key={ms} className={`chip ${view.dayMs === ms ? 'on' : ''}`} onClick={() => send(api, { t: 'dayLength', ms })}>{ms / 60000} min</button>)}</div>
-        </>
-      )}
+      <h2>Mirá tu rol</h2>
+      <p className="sub">Mantené apretado el botón de arriba para verlo, en secreto. Cuando lo tengas, tocá "Listo". Cuando estén todos, cae la primera noche.</p>
       <button className="btn" disabled={view.me.ready} onClick={() => send(api, { t: 'ready' })}>{view.me.ready ? 'Esperando a los demás…' : 'Listo, ya vi mi rol'}</button>
     </section>
   );
 }
 
+// ---------- noche ----------
+const PROMPT: Partial<Record<Role, string>> = {
+  vidente: '¿A quién mirás esta noche?', curandera: '¿A quién protegés esta noche?', lobovidente: '¿De quién querés saber el rol?', nina: '¿Espiás a los lobos?',
+};
+const NOTE: Partial<Record<Role, string>> = {
+  vidente: 'Te vas a enterar si es lobo.', curandera: 'Si los lobos lo eligen, se salva.', lobovidente: 'Te vas a enterar de su rol exacto.',
+  nina: 'Si espiás, sabés a quién eligen los lobos. Pero 1 de cada 3 veces te descubren.', bruja: 'Tu elección no hace nada: tus pociones las usás después, cuando sepas a quién atacaron.',
+};
+
 function Night({ view, api }: P) {
-  const r = view.me.role;
+  const r = view.me.role!;
   const picked = view.me.nightPick;
   if (!view.me.alive) return <section className="panel lb-phase night"><h3>🌙 Es de noche</h3><p className="sub">Los vivos eligen en secreto. Van {view.nightDone}.</p><Pack view={view} api={api} /></section>;
-  const prompt = { lobo: '¿A quién se comen esta noche?', vidente: '¿A quién mirás esta noche?', curandera: '¿A quién protegés esta noche?', cazador: '¿De quién sospechás?', aldeano: '¿De quién sospechás?' }[r];
-  const note = { lobo: 'Pónganse de acuerdo: gana el más votado entre los lobos.', vidente: 'Te vas a enterar si es lobo.', curandera: 'Si los lobos lo eligen, se salva.', cazador: 'Tu elección no hace nada: es para que nadie note quién tiene poderes.', aldeano: 'Tu elección no hace nada: es para que nadie note quién tiene poderes.' }[r];
+  if (view.me.nightTask === 'cupid') return <Cupid view={view} api={api} />;
+  const hunts = view.me.hunts;
+  const solo = view.me.soloNight;
+  const prompt = solo ? 'Esta noche cazás solo: ¿a quién?' : hunts ? '¿A quién se comen esta noche?' : PROMPT[r] ?? '¿De quién sospechás?';
+  const note = solo ? 'Puede ser cualquiera, incluso un lobo de la manada.' : hunts ? 'Pónganse de acuerdo: gana el más votado de la manada.' : NOTE[r] ?? 'Tu elección no hace nada: es para que nadie note quién tiene poderes.';
+  const label = (k: string) => (k === SPY ? '🔍 Espiar' : k === SLEEP ? '😴 Dormir' : nameOf(api, k));
   return (
     <section className="panel lb-phase night">
       <h3>🌙 {prompt}</h3>
       <p className="sub">{note} Todos tocan algo, así nadie se delata mirando quién usa el celu.</p>
       <Pack view={view} api={api} />
+      {view.me.canBite && hunts && (
+        <label className="bite"><input type="checkbox" checked={view.me.biting} onChange={(e) => send(api, { t: 'bite', v: e.target.checked })} /> Esta noche muerdo sin matar (la víctima se vuelve lobo). Una sola vez.</label>
+      )}
       <div className="targets">
-        {view.nightOptions.map((p) => <button key={p} className={`target ${picked === p ? 'on' : ''}`} onClick={() => send(api, { t: 'night', target: p })}>{nameOf(api, p)}</button>)}
+        {view.nightOptions.map((p) => <button key={p} className={`target ${picked === p ? 'on' : ''}`} onClick={() => send(api, { t: 'night', target: p })}>{label(p)}</button>)}
       </div>
-      <p className="hint">{picked ? `Elegiste a ${nameOf(api, picked)}. ` : ''}Eligieron {view.nightDone} de {view.players.filter((p) => view.alive[p]).length}.</p>
-      {r === 'vidente' && <SeerLog view={view} api={api} />}
+      <p className="hint">{picked ? `Elegiste: ${label(picked)}. ` : ''}Eligieron {view.nightDone} de {view.players.filter((p) => view.alive[p]).length}.</p>
+    </section>
+  );
+}
+
+function Cupid({ view, api }: P) {
+  const [a, setA] = useState<PlayerId | null>(null);
+  const alive = view.players.filter((p) => view.alive[p]);
+  return (
+    <section className="panel lb-phase night">
+      <h3>💘 Uní a dos enamorados</h3>
+      <p className="sub">Si uno muere, el otro muere de pena. Podés elegirte a vos.</p>
+      <div className="targets">
+        {alive.map((p) => <button key={p} className={`target ${a === p ? 'on' : ''}`} onClick={() => { if (!a) setA(p); else if (a === p) setA(null); else send(api, { t: 'cupid', a, b: p }); }}>{nameOf(api, p)}</button>)}
+      </div>
+      <p className="hint">{a ? `Elegiste a ${nameOf(api, a)}. Ahora elegí al otro.` : 'Elegí al primero.'}</p>
+    </section>
+  );
+}
+
+function Witch({ view, api }: P) {
+  const w = view.witch;
+  const [save, setSave] = useState(false);
+  const [kill, setKill] = useState<PlayerId | null>(null);
+  if (!w) return <section className="panel lb-phase night"><h3>🌙 La noche sigue…</h3><p className="sub">Alguien todavía tiene algo que hacer.</p></section>;
+  const alive = view.players.filter((p) => view.alive[p] && p !== api.me);
+  return (
+    <section className="panel lb-phase night">
+      <h3>🧪 Tus pociones</h3>
+      <p className="sub">{w.victim ? <>Los lobos atacaron a <b>{nameOf(api, w.victim)}</b>.</> : 'Esta noche los lobos no mataron a nadie.'}</p>
+      {w.heal && w.victim && <label className="bite"><input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Usar la poción de vida y salvarlo/a</label>}
+      {w.kill && (
+        <>
+          <p className="hint" style={{ textAlign: 'left' }}>Poción de muerte (opcional):</p>
+          <div className="targets">{alive.map((p) => <button key={p} className={`target ${kill === p ? 'on' : ''}`} onClick={() => setKill(kill === p ? null : p)}>{nameOf(api, p)}</button>)}</div>
+        </>
+      )}
+      <button className="btn" onClick={() => send(api, { t: 'witch', save, kill })}>{save || kill ? 'Usar' : 'No usar nada'}</button>
     </section>
   );
 }
 
 function Pack({ view, api }: P) {
-  if (!view.pack || (view.me.role !== 'lobo' && view.me.alive)) return null;
+  if (!view.pack || (!view.me.role || !['lobo', 'alfa', 'lobovidente', 'solitario'].includes(view.me.role)) && view.me.alive) return null;
   return (
     <div className="pack">
       <b>🐺 La manada:</b> {view.pack.wolves.map((w) => `${nameOf(api, w)}${view.alive[w] ? '' : ' (muerto)'}`).join(', ')}
@@ -104,26 +219,27 @@ function Pack({ view, api }: P) {
   );
 }
 
-function SeerLog({ view, api }: P) {
-  if (!view.seer.length) return null;
+/** Lo que sabés en secreto: visiones, espionajes, hermanos, enamorados. */
+function Notes({ view, api }: P) {
+  const ns = view.me.notes;
+  if (!ns.length) return null;
   return (
-    <div className="seer">
-      <b>🔮 Lo que viste:</b>
-      {view.seer.map((s, i) => <p key={i}>Noche {s.day}: {nameOf(api, s.who)} {s.wolf ? <b className="wolf">es lobo</b> : 'no es lobo'}</p>)}
-    </div>
+    <section className="seer">
+      <b>🔮 Lo que sabés</b>
+      {ns.slice().reverse().map((n) => <p key={n.n}>{n.day ? `Noche ${n.day}: ` : ''}{fmt(api, n.text)}</p>)}
+    </section>
   );
 }
 
+// ---------- día ----------
 function Morning({ view, api }: P) {
   const m = view.morning;
-  const died = m?.died[0];
+  const died = m?.died ?? [];
   return (
     <section className="panel lb-phase">
       <Village day />
-      <h2>{died ? `${nameOf(api, died)} no se despertó` : m?.saved ? '¡Alguien fue salvado!' : 'Nadie murió esta noche'}</h2>
-      {died && view.roles === null && <p className="sub">Era <b style={{ color: ROLE_COLOR[view.deaths.at(-1)!.role] }}>{ROLES[view.deaths.at(-1)!.role].name}</b>.</p>}
-      {died && view.roles !== null && <p className="sub">Era <b style={{ color: ROLE_COLOR[view.roles[died]] }}>{ROLES[view.roles[died]].name}</b>.</p>}
-      {view.me.role === 'vidente' && view.me.alive && <SeerLog view={view} api={api} />}
+      <h2>{died.length ? `${died.map((d) => nameOf(api, d)).join(' y ')} no ${died.length > 1 ? 'se despertaron' : 'se despertó'}` : m?.saved ? '¡Alguien se salvó de los lobos!' : 'Nadie murió esta noche'}</h2>
+      {died.map((d) => { const r = view.deaths.find((x) => x.pid === d)?.role; return r ? <p key={d} className="sub">{nameOf(api, d)} era <b style={{ color: ROLE_COLOR[r] }}>{ROLES[r].name}</b>.</p> : null; })}
       {view.me.alive && <button className="btn" disabled={view.me.ready} onClick={() => send(api, { t: 'ready' })}>{view.me.ready ? 'Esperando…' : 'A discutir'}</button>}
     </section>
   );
@@ -134,8 +250,7 @@ function Day({ view, api }: P) {
     <section className="panel lb-phase">
       <h2>🗣️ A discutir</h2>
       <p className="sub">Hablen: ¿quién es lobo? Cuando se termine el tiempo, se vota. El anfitrión puede adelantar.</p>
-      {view.me.role === 'vidente' && view.me.alive && <SeerLog view={view} api={api} />}
-      {view.me.role === 'lobo' && view.me.alive && <Pack view={view} api={api} />}
+      <Pack view={view} api={api} />
     </section>
   );
 }
@@ -143,16 +258,16 @@ function Day({ view, api }: P) {
 function Vote({ view, api }: P) {
   const alive = view.players.filter((p) => view.alive[p]);
   const mine = view.me.vote;
-  if (!view.me.alive) return <section className="panel lb-phase"><h3>🗳️ Están votando</h3><p className="sub">Votaron {view.votedCount} de {alive.length}.</p></section>;
+  if (!view.me.canVote) return <section className="panel lb-phase"><h3>🗳️ Están votando</h3><p className="sub">{view.me.alive ? 'Sos el Tonto del pueblo: ya no votás. ' : ''}Votaron {view.votedCount} de {view.voters}.</p></section>;
   return (
     <section className="panel lb-phase vote">
       <h3>🗳️ ¿A quién echan del pueblo?</h3>
-      <p className="sub">El más votado se va. Si hay empate, no se va nadie. Podés cambiar tu voto hasta que voten todos.</p>
+      <p className="sub">El más votado se va. Si hay empate, no se va nadie. Podés cambiar tu voto hasta que voten todos.{view.me.role === 'alcalde' ? ' Tu voto vale doble.' : ''}</p>
       <div className="targets">
         {alive.filter((p) => p !== api.me).map((p) => <button key={p} className={`target ${mine === p ? 'on' : ''}`} onClick={() => send(api, { t: 'vote', target: p })}>{nameOf(api, p)}</button>)}
         <button className={`target nadie ${mine === 'nadie' ? 'on' : ''}`} onClick={() => send(api, { t: 'vote', target: 'nadie' })}>Nadie</button>
       </div>
-      <p className="hint">Votaron {view.votedCount} de {alive.length}.</p>
+      <p className="hint">Votaron {view.votedCount} de {view.voters}.</p>
     </section>
   );
 }
@@ -169,16 +284,27 @@ function Hunter({ view, api }: P) {
   );
 }
 
+const WIN_TEXT = { pueblo: '¡Ganó el pueblo!', lobos: '¡Ganaron los lobos!', solitario: '¡Ganó el Lobo solitario!', enamorados: '¡Ganaron los enamorados!' } as const;
+
 function Final({ view, api }: P) {
-  const won = view.winner;
-  const mine = teamOf(view.me.role) === won;
+  const won = view.winner!;
   return (
     <section className="panel lb-phase final">
       <Village day={won === 'pueblo'} />
-      <h2>{won === 'pueblo' ? '¡Ganó el pueblo!' : '¡Ganaron los lobos!'}</h2>
-      <p className="sub">{mine ? 'Tu equipo ganó.' : 'Tu equipo perdió.'}</p>
+      <h2>{WIN_TEXT[won]}</h2>
+      <p className="sub">{view.won ? '¡Ganaste!' : 'Esta vez no.'}</p>
       <ul className="roles-list">
-        {view.players.map((p) => <li key={p} className={view.alive[p] ? '' : 'dead'}><RoleIcon role={view.roles![p]} s={34} /><b>{nameOf(api, p)}</b><span style={{ color: ROLE_COLOR[view.roles![p]] }}>{ROLES[view.roles![p]].name}</span>{!view.alive[p] && <span className="tag">murió</span>}</li>)}
+        {view.players.map((p) => {
+          const r = view.roles![p]; const first = view.firstRoles![p];
+          return (
+            <li key={p} className={view.alive[p] ? '' : 'dead'}>
+              <RoleIcon role={r} s={34} /><b>{nameOf(api, p)}</b>
+              <span style={{ color: ROLE_COLOR[r] }}>{first !== r ? `${ROLES[first].name} → ` : ''}{ROLES[r].name}</span>
+              {view.lovers?.includes(p) && <span className="tag">💘</span>}
+              {!view.alive[p] && <span className="tag">murió</span>}
+            </li>
+          );
+        })}
       </ul>
       {api.isHost ? <button className="btn" onClick={api.backToRoom}>Volver a la sala</button> : <p className="wait">El anfitrión los lleva de vuelta a la sala.</p>}
     </section>
@@ -186,7 +312,7 @@ function Final({ view, api }: P) {
 }
 
 /** El pueblo: quién sigue vivo y quién cayó (con su rol). */
-function Village2({ view, api }: P) {
+function Town({ view, api }: P) {
   const lastVote = view.lastVote;
   return (
     <section className="town">
@@ -199,7 +325,7 @@ function Village2({ view, api }: P) {
             <li key={p} className={`${view.alive[p] ? '' : 'dead'} ${p === api.me ? 'me' : ''}`}>
               <RoleIcon role={d || view.roles ? role : null} s={30} />
               <b>{nameOf(api, p)}</b>
-              {d && <span className="tag">{{ lobos: 'comido', pueblo: 'echado', cazador: 'cazado' }[d.cause]} · día {d.day}</span>}
+              {d && <span className="tag">{{ lobos: 'comido', pueblo: 'echado', cazador: 'cazado', bruja: 'envenenado', pena: 'de pena', solitario: 'cazado' }[d.cause]} · día {d.day}</span>}
             </li>
           );
         })}
@@ -218,6 +344,7 @@ function Log({ view, api }: P) {
 }
 
 export function feedback(prev: View, v: View, api: GameApi) {
+  // Ninguna vibración depende de lo secreto (por ejemplo, que la vidente reciba una visión): delataría al jugador.
   if (v.ev.n === prev.ev.n) return;
   if (v.ev.type === 'night') { fx.vib([60, 80, 60]); if (api.isHost) fx.play('red'); }
   else if (v.ev.type === 'morning') { fx.vib(40); if (api.isHost) fx.play('chime'); }

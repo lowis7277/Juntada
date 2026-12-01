@@ -1,7 +1,13 @@
 // Arte original de Noche de Lobos: íconos de cada rol y el pueblo de noche.
-import type { Role } from './logic';
+import type { Role } from './roles';
 
-export const ROLE_COLOR: Record<Role, string> = { lobo: '#c9402f', vidente: '#9b7be8', curandera: '#5fd39a', cazador: '#e0a04a', aldeano: '#9dbcc0' };
+export const ROLE_COLOR: Record<Role, string> = {
+  lobo: '#c9402f', alfa: '#e0503a', lobovidente: '#d0607a', traidor: '#b0485a', solitario: '#8a8fa8',
+  vidente: '#9b7be8', curandera: '#5fd39a', cazador: '#e0a04a', aldeano: '#9dbcc0', bruja: '#7fc85a', anciano: '#c8b48a',
+  tonto: '#f5c451', alcalde: '#4fb3e8', nina: '#f0a5c4', hermano: '#6fd0c8', licantropo: '#a58ad0', cupido: '#ff7aa8',
+};
+/** Los roles sin dibujo propio usan un emoji sobre el círculo de su color. */
+const GLYPH: Partial<Record<Role, string>> = { alfa: '👑', lobovidente: '👁️', traidor: '🗡️', solitario: '🌑', bruja: '🧪', anciano: '🦯', tonto: '🃏', alcalde: '🎩', nina: '🔍', hermano: '👬', licantropo: '🌗', cupido: '💘' };
 
 export function RoleIcon({ role, s = 64 }: { role: Role | null; s?: number }) {
   const c = role ? ROLE_COLOR[role] : '#5f7d80';
@@ -45,6 +51,7 @@ export function RoleIcon({ role, s = 64 }: { role: Role | null; s?: number }) {
           <rect x="18" y="38" width="6" height="6" fill="#f5c451" />
         </g>
       )}
+      {role && GLYPH[role] && <text x="32" y="43" textAnchor="middle" fontSize="28">{GLYPH[role]}</text>}
       {!role && <text x="32" y="42" textAnchor="middle" fontFamily="Lilita One, sans-serif" fontSize="28" fill={c}>?</text>}
     </svg>
   );

@@ -2,16 +2,19 @@
 import type { GameDef } from '../../core/types';
 import { Village } from './art';
 import { act, create, results, tick, view, type State, type View } from './logic';
+import { ROLES } from './roles';
 import { feedback, Screen } from './Screen';
 
 function Rules() {
   return (
     <ol>
-      <li>Cada uno recibe un rol secreto: <b>Lobo</b>, <b>Vidente</b>, <b>Curandera</b>, <b>Cazador</b> o <b>Aldeano</b>. La app hace de narradora: nadie se queda afuera moderando.</li>
-      <li><b>De noche</b> todos tocan algo en el celu, así nadie se delata. Los lobos eligen a quién comerse, la vidente descubre si alguien es lobo y la curandera protege a alguien.</li>
+      <li>Cada uno recibe un rol secreto. Antes de repartir, el anfitrión elige qué roles se juegan: la app sugiere una mezcla equilibrada según cuántos son y muestra un medidor de balance.</li>
+      <li>La app hace de narradora: nadie se queda afuera moderando.</li>
+      <li><b>De noche</b> todos tocan algo en el celu, así nadie se delata. La manada elige a quién comerse; los roles con poderes los usan.</li>
       <li><b>De día</b> se discute en voz alta y después se vota en el celu. El más votado se va del pueblo (con empate, nadie).</li>
-      <li>Al morir se revela tu rol. El Cazador, al caer, le dispara a alguien. Los muertos ven todo, pero no hablan.</li>
-      <li>Gana el pueblo si echa a todos los lobos. Ganan los lobos si llegan a ser tantos como el resto.</li>
+      <li>Al morir se revela tu rol. Los muertos ven todo, pero no hablan.</li>
+      <li>Gana el pueblo si no quedan lobos; ganan los lobos si son tantos como el resto. Algunos roles (Lobo solitario, enamorados) ganan por su cuenta.</li>
+      <li>Roles: {Object.values(ROLES).map((r) => r.name).join(', ')}.</li>
     </ol>
   );
 }
@@ -33,5 +36,5 @@ export const lobos: GameDef<State, View> = {
   isDone: (st) => st.phase === 'done',
   Screen,
   feedback,
-  debug: (st) => ({ labels: Object.fromEntries(st.players.map((p) => [p, (st.alive[p] ? '' : '† ') + { lobo: 'lobo', vidente: 'vidente', curandera: 'curandera', cazador: 'cazador', aldeano: '' }[st.role[p]]])) }),
+  debug: (st) => ({ labels: Object.fromEntries(st.players.map((p) => [p, st.role[p] ? `${st.alive[p] ? '' : '† '}${ROLES[st.role[p]].name.toLowerCase()}` : ''])) }),
 };
