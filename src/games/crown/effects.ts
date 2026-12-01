@@ -25,7 +25,6 @@ function shieldFor(st: State, ctx: Ctx): { victim: PlayerId; id: string; seal: b
     case 'ratero': case 'ojoPorOjo': case 'diezmo': case 'dientePorDiente': case 'hincar': case 'anclados':
     case 'recaudador': case 'loroReal': case 'viboras': case 'destierro': case 'castigo':
       return card(t[0]);
-    case 'cizana': return card(t[1]);
     case 'furia': return card(t[0]);
     case 'consejoReal': return card(st.king);
     case 'espia': case 'subRosa': case 'subRosaRey':
@@ -302,7 +301,16 @@ export function run(st: State, ctx: Ctx) {
       return;
     case 'favorReal': { const x = move(st, by, t[0], 150); log(st, `Favor Real: ${nm(st, t[0])} recibe ${x} del rey.`); return; }
     case 'destierro': st.statuses.push({ kind: 'desterrado', pid: t[0], until: t[0] }); log(st, `${nm(st, t[0])} queda desterrado: se saltea su próximo turno.`); return;
-    case 'cizana': { const x = take(st, t[0], t[1], 100); log(st, `Cizaña: ${nm(st, t[0])} le saca ${x} a ${nm(st, t[1])}.`); return; }
+    case 'cizana':
+      // Dilema: los dos eligen en secreto y se revela todo junto.
+      log(st, `🐍 El rey siembra cizaña entre ${nm(st, t[0])} y ${nm(st, t[1])}. Cada uno elige en secreto: perdonar o cobrar.`);
+      push(st, {
+        kind: 'vote', who: [t[0], t[1]], open: false, def: 'perdonar', title: 'Cizaña',
+        text: `El rey te enfrenta con el otro. Si perdonan los dos, ganan 50 cada uno. Si uno cobra, le saca 200 al que perdonó. Si cobran los dos, pierden 150 cada uno. El rey gana 100 por cada uno que cobra.`,
+        options: [{ k: 'perdonar', label: 'Perdonar' }, { k: 'cobrar', label: 'Cobrar' }],
+        ctx: { ...ctx, stage: 'cizana' },
+      });
+      return;
     case 'castigo': {
       const x = hit(st, by, t[0], 100);
       st.marks.push({ kind: 'castigo', pid: t[0], amount: 250, round: st.round });
@@ -530,6 +538,18 @@ export function resume(st: State, step: Step) {
       const votes = { ...(ctx.data.votes as Record<PlayerId, PlayerId | null>), [voter]: v && v !== 'pass' ? v : null };
       if (v && v !== 'pass') log(st, `${nm(st, voter)} vota a ${nm(st, v)}.`);
       chivoNext(st, { ...ctx, data: { ...ctx.data, votes } });
+      return;
+    }
+    case 'cizana': {
+      const [p1, p2] = step.who;
+      const c1 = a(p1) === 'cobrar'; const c2 = a(p2) === 'cobrar';
+      const say = (p: PlayerId, c: boolean) => `${nm(st, p)} ${c ? 'cobra' : 'perdona'}`;
+      log(st, `🐍 Cizaña: ${say(p1, c1)} y ${say(p2, c2)}.`);
+      if (!c1 && !c2) { gain(st, p1, 50); gain(st, p2, 50); log(st, 'Se perdonaron: ganan 50 cada uno.'); }
+      else if (c1 && c2) { lose(st, p1, 150); lose(st, p2, 150); log(st, 'Desconfiaron los dos: pierden 150 cada uno.'); }
+      else { const [w, l] = c1 ? [p1, p2] : [p2, p1]; const x = move(st, l, w, 200); log(st, `${nm(st, w)} traicionó a ${nm(st, l)} y le saca ${x}.`); }
+      const cobradores = (c1 ? 1 : 0) + (c2 ? 1 : 0);
+      if (cobradores && by === st.king) { gain(st, by, 100 * cobradores); log(st, `El rey se ríe: gana ${100 * cobradores}.`); }
       return;
     }
     case 'cabalgamosRoll': {

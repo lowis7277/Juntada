@@ -274,6 +274,17 @@ describe('cartas', () => {
     for (const p of st.players.filter((x) => x !== n1)) answer(st, p, p === k ? 'no' : 'si');
     expect(st.gold[n1]).toBe(500);
   });
+  it('Cizaña: dilema secreto entre dos nobles, y el rey gana con cada uno que cobra', () => {
+    for (const [a1, a2, d1, d2, dk] of [['perdonar', 'perdonar', 50, 50, 0], ['cobrar', 'perdonar', 200, -200, 100], ['cobrar', 'cobrar', -150, -150, 200]] as const) {
+      const st = game(); seal(st); const k = st.king; const [n1, n2] = nobles(st);
+      act(st, k, { t: 'play', uid: give(st, k, 'cizana'), targets: [n1, n2] }, no);
+      expect(view(st, n2).steps[0].answers).toBeNull(); // lo que eligió el otro no se ve
+      answer(st, n1, a1);
+      expect(view(st, n2).steps[0].answers).toBeNull();
+      answer(st, n2, a2);
+      expect([st.gold[n1] - 600, st.gold[n2] - 600, st.gold[k] - 1000]).toEqual([d1, d2, dk]);
+    }
+  });
   it('Doble Agente cambia el sello en cualquier momento', () => {
     const st = game(); const [n1] = nobles(st); seal(st, { [n1]: 'leal' });
     act(st, n1, { t: 'anytime', uid: give(st, n1, 'dobleAgente') }, no);

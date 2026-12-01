@@ -110,7 +110,7 @@ export const CARDS: CardDef[] = [
   K('impuesto', 'Impuesto Real', 3, 'Cada noble te paga 50.'),
   K('favorReal', 'Favor Real', 2, 'Dale 150 de tu oro a un noble.', { targets: [T('noble', 'A quién')] }),
   K('destierro', 'Destierro', 2, 'Un noble se saltea su próximo turno.', { targets: [T('noble', 'A quién')] }),
-  K('cizana', 'Cizaña', 2, 'El primer noble le saca 100 al segundo.', { targets: [T('noble', 'Quién saca'), T('noble', 'A quién le sacan')] }),
+  K('cizana', 'Cizaña', 2, 'Dos nobles eligen en secreto si perdonan o cobran. Si los dos perdonan, +50 cada uno; si uno cobra, le saca 200 al otro; si cobran los dos, −150 cada uno. Vos ganás 100 por cada uno que cobra.', { targets: [T('noble', 'Primer noble'), T('noble', 'Segundo noble')] }),
   K('castigo', 'Castigo Ejemplar', 2, 'Un noble pierde 100. En el cobro, si resulta Conspirador, pierde 250 más y te los quedás.', { targets: [T('noble', 'A quién')] }),
   K('guardia', 'Guardia Real', 3, 'Cancelá una carta que un noble jugó contra vos. No sirve contra la Traición al Rey.', { reaction: true }),
 ];

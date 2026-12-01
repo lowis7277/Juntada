@@ -169,7 +169,7 @@ Los sellos se dan vuelta todos juntos y se paga:
 | **Impuesto Real** | 3 | Cada noble te paga 50. |
 | **Favor Real** | 2 | Dale 150 de tu oro a un noble. |
 | **Destierro** | 2 | Un noble se saltea su próximo turno: no juega ni roba. |
-| **Cizaña** | 2 | Elegí 2 nobles: el primero le saca 100 al segundo. |
+| **Cizaña** | 2 | Elegí 2 nobles. Cada uno elige en secreto si **perdona** o **cobra**, y se revela todo junto. Si los dos perdonan, ganan 50 cada uno. Si uno cobra y el otro perdona, el que cobra le saca 200 al otro. Si cobran los dos, pierden 150 cada uno. Vos ganás 100 del banco por cada uno que cobra. |
 | **Castigo Ejemplar** | 2 | Un noble pierde 100 al banco. En el cobro, si resulta Conspirador, pierde 250 más y te los quedás vos. |
 | **Guardia Real** *(reacción)* | 3 | Cancelá una carta que un noble jugó contra vos. No sirve contra la Traición al Rey: eso se decide con el dado. |
 
