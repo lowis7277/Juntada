@@ -1,10 +1,10 @@
 // Efecto de cada carta. Una carta se resuelve en etapas: si necesita preguntarle algo a alguien
-// (reacción, voto, apoyo, elección), deja un paso pendiente y sigue en resume() cuando hay respuesta.
+// (reacción, voto, apoyo, elección o tirar un dado), deja un paso pendiente y sigue en resume() cuando hay respuesta.
 import type { PlayerId } from '../../core/types';
 import { CARD } from './cards';
 import {
-  T_REACT, cardName, canTouch, d6, discardCard, draw, gain, hit, holds, isNoble, lose, log, move, nm, nobles, peek,
-  push, removeFromHand, rshuffle, take, type Card, type Ctx, type Seal, type State, type Step,
+  T_REACT, cardName, canTouch, discardCard, draw, gain, hit, holds, isNoble, lose, log, move, nm, nobles, peek,
+  push, removeFromHand, rollFor, rshuffle, take, type Card, type Ctx, type Seal, type State, type Step,
 } from './engine';
 
 const SEAL_NAME: Record<Seal, string> = { leal: 'Lealtad', cons: 'Conspiración' };
@@ -53,13 +53,17 @@ export function play(st: State, ctx: Ctx) {
 }
 
 // ---------- ayudas ----------
-function rollPair(st: State, a: PlayerId, b: PlayerId): [number, number] {
-  for (;;) {
-    const ra = d6(); const rb = d6();
-    log(st, `🎲 ${nm(st, a)} saca ${ra} y ${nm(st, b)} saca ${rb}.`);
-    if (ra !== rb) return [ra, rb];
-  }
+
+/** Les pide a uno o varios jugadores que tiren el dado. Si no tiran a tiempo, la app tira por ellos. */
+function askRoll(st: State, ctx: Ctx, who: PlayerId[], title: string, text: string, stage: string, data: Record<string, unknown> = {}) {
+  push(st, {
+    kind: 'roll', who, open: true, def: 'roll', title, text,
+    options: [{ k: 'roll', label: 'Tirar el dado' }],
+    ctx: { ...ctx, stage, data: { ...ctx.data, ...data } },
+  });
 }
+const rolledBy = (step: Step) => Object.fromEntries(step.who.map((p) => [p, Number(step.answers[p])]));
+
 function showSeal(st: State, ctx: Ctx, who: PlayerId): Seal | null {
   const s = st.seals[who];
   if (!s) return null;
@@ -69,12 +73,12 @@ function peekSeal(st: State, ctx: Ctx, who: PlayerId) {
   if (!canTouch(st, ctx.by, who, 'peek')) return;
   const s = showSeal(st, ctx, who);
   peek(st, ctx.by, `Sello de ${nm(st, who)}`, [s ? SEAL_NAME[s] : 'No tiene sello esta ronda.']);
-  log(st, `${nm(st, ctx.by)} miró en secreto el sello de ${nm(st, who)}.`);
+  log(st, `👁️ ${nm(st, ctx.by)} miró en secreto el sello de ${nm(st, who)}.`);
 }
 function peekHand(st: State, ctx: Ctx, who: PlayerId): boolean {
   if (!canTouch(st, ctx.by, who, 'peek')) return false;
   peek(st, ctx.by, `Mano de ${nm(st, who)}`, [], st.hands[who].map((c) => c.id));
-  log(st, `${nm(st, ctx.by)} miró la mano de ${nm(st, who)}.`);
+  log(st, `👁️ ${nm(st, ctx.by)} miró la mano de ${nm(st, who)}.`);
   return true;
 }
 const knightAt = (st: State, uid: string) => st.knights.find((k) => k.card.uid === uid);
@@ -82,6 +86,7 @@ function dropKnight(st: State, uid: string) {
   const i = st.knights.findIndex((k) => k.card.uid === uid);
   if (i >= 0) discardCard(st, st.knights.splice(i, 1)[0].card);
 }
+function swapGold(st: State, a: PlayerId, b: PlayerId) { [st.gold[a], st.gold[b]] = [st.gold[b], st.gold[a]]; }
 
 // ---------- efectos ----------
 export function run(st: State, ctx: Ctx) {
@@ -124,11 +129,9 @@ export function run(st: State, ctx: Ctx) {
       push(st, { kind: 'vote', who, open: true, def: 'no', title: 'Consejo Real', text: `${nm(st, by)} propone sacarle 100 al rey. Tiene que votar que sí todo el mundo.`, options: yesNo, ctx: { ...ctx, stage: 'consejo' } });
       return;
     }
-    case 'derechoDivino': {
-      const r = d6(); log(st, `🎲 Derecho Divino: ${nm(st, by)} saca ${r}.`);
-      if (r >= 5) { gain(st, by, 1200); log(st, `¡Los cielos hablaron! ${nm(st, by)} gana 1200.`); }
+    case 'derechoDivino':
+      askRoll(st, ctx, [by], 'Derecho Divino', 'Tirá el dado: con 5 o 6 los cielos te dan 1200.', 'derechoDivino');
       return;
-    }
     case 'rencor':
       push(st, { kind: 'choice', who: [t[0]], title: 'Rencor', text: `${nm(st, by)} te pide permiso para sacarle 200 a ${nm(st, t[1])}.`, options: [{ k: 'si', label: 'Le doy permiso' }, { k: 'no', label: 'No' }], def: 'no', ctx: { ...ctx, stage: 'rencor' } });
       return;
@@ -140,39 +143,28 @@ export function run(st: State, ctx: Ctx) {
       st.bets.push({ owner: by, kind: 'reflexion', who: t[0], round: st.round + 1, card: ctx.data.card as Card });
       log(st, `Reflexión: ${nm(st, by)} apuesta a que ${nm(st, t[0])} va a jugar una Traición antes del final de la ronda ${st.round + 1}.`);
       return;
-    case 'icaro': {
-      const r = d6(); log(st, `🎲 Ícaro: ${nm(st, by)} saca ${r}.`);
-      const others = nobles(st).filter((p) => p !== by);
-      if (r >= 4) { for (const p of others) take(st, by, p, 100); log(st, `${nm(st, by)} vuela alto: cada noble le paga 100.`); }
-      else { for (const p of others) move(st, by, p, 100); log(st, `${nm(st, by)} se quema: le paga 100 a cada noble.`); }
+    case 'icaro':
+      askRoll(st, ctx, [by], 'Ícaro', 'Tirá el dado: de 4 a 6, cada noble te paga 100; de 1 a 3, les pagás vos.', 'icaro');
       return;
-    }
-    case 'endeudado': {
-      const r = d6(); log(st, `🎲 Endeudado: ${nm(st, by)} saca ${r}.`);
-      if (r >= 3) { st.debts.push({ creditor: by, debtor: t[0], card: ctx.data.card as Card }); log(st, `${nm(st, t[0])} queda endeudado con ${nm(st, by)}: 100 por ronda hasta que alguien pague 200 para liberarlo.`); }
-      else { discardCard(st, ctx.data.card as Card); log(st, 'No hubo deuda.'); }
+    case 'endeudado':
+      askRoll(st, ctx, [by], 'Endeudado', `Tirá el dado: con 3 o más, ${nm(st, t[0])} queda endeudado con vos.`, 'endeudado');
       return;
-    }
     case 'aislamiento':
       st.statuses.push({ kind: 'aislado', pid: by, until: by });
       log(st, `${nm(st, by)} se aísla hasta su próximo turno.`);
       return;
-    case 'ojoPorOjo': {
-      const [a, b] = rollPair(st, by, t[0]);
-      if (a > b) { const x = take(st, by, t[0], 200); log(st, `${nm(st, by)} le saca ${x} a ${nm(st, t[0])}.`); }
+    case 'ojoPorOjo':
+      askRoll(st, ctx, [by, t[0]], 'Ojo por Ojo', `Tiran los dos. Si ${nm(st, by)} saca más, le saca 200 a ${nm(st, t[0])}.`, 'ojoPorOjo');
       return;
-    }
     case 'campeon': {
       const who = nobles(st).filter((p) => p !== by);
       if (!who.length) { run(st, { ...ctx, card: 'campeonGo' }); return; }
       push(st, { kind: 'vote', who, open: true, def: 'no', title: 'Campeón de la Gente', text: `${nm(st, by)} nomina a ${nm(st, t[0])} para desafiar al rey. Tienen que estar todos de acuerdo.`, options: yesNo, ctx: { ...ctx, stage: 'campeon' } });
       return;
     }
-    case 'campeonGo': {
-      const [a, b] = rollPair(st, t[0], king);
-      if (a > b) { swapGold(st, t[0], king); log(st, `¡El pueblo corona a ${nm(st, t[0])}!`); } else log(st, `${nm(st, king)} conserva el trono.`);
+    case 'campeonGo':
+      askRoll(st, ctx, [t[0], king], 'Campeón de la Gente', `${nm(st, t[0])} desafía al rey: si saca más, se queda con su oro y su lugar.`, 'campeonGo');
       return;
-    }
     case 'bombaReal':
       for (const p of nobles(st)) hit(st, by, p, 800);
       log(st, `💣 ${nm(st, by)} hizo estallar la Bomba Real: todos los nobles pierden 800.`);
@@ -190,19 +182,13 @@ export function run(st: State, ctx: Ctx) {
       if (ctx.mode === 'sello') { peekSeal(st, ctx, t[0]); return; }
       if (ctx.mode === 'caballero') {
         const k = knightAt(st, t[0]); if (!k) return;
-        peek(st, by, `Caballero delante de ${nm(st, k.on)}`, [CARD[k.card.id].knight ? 'Es un caballero de verdad.' : `Es ${cardName(k.card.id)}: un farol.`]);
-        log(st, `${nm(st, by)} espió un caballero delante de ${nm(st, k.on)}.`);
-        const r = d6(); log(st, `🎲 Sub Rosa: ${nm(st, by)} saca ${r}.`);
-        if (r >= 4) { dropKnight(st, k.card.uid); log(st, 'El caballero se descarta.'); }
+        peek(st, by, `Caballero delante de ${nm(st, k.on)}`, [CARD[k.card.id].knight ? 'Es un caballero de verdad.' : `Es ${cardName(k.card.id)}: un farol.`], [k.card.id]);
+        log(st, `👁️ ${nm(st, by)} espió un caballero delante de ${nm(st, k.on)}.`);
+        askRoll(st, ctx, [by], 'Sub Rosa', 'Tirá el dado: con 4 o más, el caballero se descarta.', 'subRosaKnight');
         return;
       }
       if (!peekHand(st, ctx, t[0])) return;
-      const r = d6(); log(st, `🎲 Sub Rosa: ${nm(st, by)} saca ${r}.`);
-      if (r < 4) return;
-      const fromKing = t[0] === king;
-      const uids = st.hands[t[0]].filter((c) => fromKing || c.id !== 'bombaReal').map((c) => c.uid);
-      if (!uids.length) return;
-      push(st, { kind: 'pick', who: [by], owner: t[0], need: 1, title: 'Sub Rosa', text: fromKing ? 'Elegí qué carta del rey se descarta.' : 'Elegí la carta que te quedás.', options: uids.map((u) => ({ k: u, label: u })), def: uids[0], ms: 30_000, ctx: { ...ctx, stage: 'subRosaPick' } });
+      askRoll(st, ctx, [by], 'Sub Rosa', t[0] === king ? 'Tirá el dado: con 4 o más, le descartás una carta al rey.' : 'Tirá el dado: con 4 o más, te quedás con una carta.', 'subRosaRoll');
       return;
     }
     case 'subsidios':
@@ -211,11 +197,9 @@ export function run(st: State, ctx: Ctx) {
         if (amt) { gain(st, p, amt); log(st, `Subsidios: ${nm(st, p)} gana ${amt}.`); }
       }
       return;
-    case 'suprimir': {
-      const r = d6(); log(st, `🎲 Suprimir Rebeliones: ${nm(st, king)} saca ${r}.`);
-      if (r <= 3) { gain(st, by, 200); for (const p of nobles(st)) if (p !== by) gain(st, p, 100); log(st, `Patético. ${nm(st, by)} gana 200 y cada otro noble 100.`); }
+    case 'suprimir':
+      askRoll(st, ctx, [king], 'Suprimir Rebeliones', `${nm(st, by)} te reta: si sacás de 1 a 3, ganan los nobles.`, 'suprimir');
       return;
-    }
     case 'diezmo': {
       const opts = nobles(st).filter((p) => p !== by);
       if (!opts.length) return;
@@ -223,11 +207,9 @@ export function run(st: State, ctx: Ctx) {
       push(st, { kind: 'choice', who: [t[0]], title: 'Diezmo', text: `Elegí qué noble le paga 100 a ${nm(st, by)}.`, options: opts.map((p) => ({ k: p, label: nm(st, p) })), def, ctx: { ...ctx, stage: 'diezmo' } });
       return;
     }
-    case 'desprotegido': {
-      const r = d6(); log(st, `🎲 Desprotegido: ${nm(st, by)} saca ${r}.`);
-      if (r >= 5) { for (const k of st.knights.filter((x) => x.on !== by)) dropKnight(st, k.card.uid); log(st, 'Todos los caballeros de la mesa (menos los suyos) se descartan.'); }
+    case 'desprotegido':
+      askRoll(st, ctx, [by], 'Desprotegido', 'Tirá el dado: con 5 o 6 se descartan los caballeros de los demás.', 'desprotegido');
       return;
-    }
     case 'furia':
       if (ctx.mode === 'a') { lose(st, by, 100); const x = hit(st, by, t[0], 300); log(st, `Furia: ${nm(st, by)} pierde 100 y ${nm(st, t[0])} pierde ${x}.`); }
       else { const x = hit(st, by, t[0], 100); log(st, `Furia: ${nm(st, t[0])} paga ${x} al banco.`); }
@@ -242,12 +224,11 @@ export function run(st: State, ctx: Ctx) {
 
     // ===== rey =====
     case 'pesteNegra': {
-      const ps = rshuffle(nobles(st));
-      for (let i = 0; i < ps.length; i += 2) {
-        const pair = ps.slice(i, i + 2); const rolls = pair.map(() => d6());
-        log(st, `🎲 Peste Negra: ${pair.map((p, j) => `${nm(st, p)} ${rolls[j]}`).join(', ')}.`);
-        if (rolls.includes(1)) for (const p of pair) { const x = hit(st, by, p, 200); log(st, `${nm(st, p)} pierde ${x}.`); }
-      }
+      const ns = rshuffle(nobles(st));
+      const pairs: PlayerId[][] = [];
+      for (let i = 0; i < ns.length; i += 2) pairs.push(ns.slice(i, i + 2));
+      log(st, '☠️ Peste Negra. Parejas: ' + pairs.map((pr) => pr.map((p) => nm(st, p)).join(' y ')).join('; ') + '.');
+      askRoll(st, ctx, ns, 'Peste Negra', 'Tiren todos. Si en tu pareja alguno saca 1, los dos pierden 200.', 'peste', { pairs });
       return;
     }
     case 'dientePorDiente': { lose(st, by, 100); const x = hit(st, by, t[0], 400); log(st, `Diente por Diente: el rey pierde 100 y ${nm(st, t[0])} pierde ${x}.`); return; }
@@ -263,11 +244,9 @@ export function run(st: State, ctx: Ctx) {
       log(st, `Can Leal: ${nm(st, t[0])} recibe ${amt}. Si en el cobro resulta Conspirador, lo devuelve.`);
       return;
     }
-    case 'reyLoco': {
-      for (const p of nobles(st)) { const r = d6(); log(st, `🎲 Rey Loco: ${nm(st, p)} saca ${r}.`); if (r === 1) { const x = hit(st, by, p, 300); log(st, `${nm(st, p)} pierde ${x}.`); } }
-      const r = d6(); log(st, `🎲 Rey Loco: el rey saca ${r}.`); if (r === 1) { lose(st, by, 500); log(st, 'El rey pierde 500.'); }
+    case 'reyLoco':
+      askRoll(st, ctx, [...nobles(st), by], 'Rey Loco', 'Tiran todos. El noble que saca 1 pierde 300; si el rey saca 1, pierde 500.', 'reyLoco');
       return;
-    }
     case 'recaudador': {
       const opts = st.players.filter((p) => p !== t[0]);
       push(st, { kind: 'choice', who: [t[0]], title: 'Recaudador', text: 'Elegí a quién le cobra el recaudador 200.', options: opts.map((p) => ({ k: p, label: nm(st, p) })), def: opts.find((p) => p !== by) ?? opts[0], ctx: { ...ctx, stage: 'recaudador' } });
@@ -287,9 +266,7 @@ export function run(st: State, ctx: Ctx) {
     case 'subRosaRey': {
       if (ctx.mode === 'sello') { peekSeal(st, ctx, t[0]); return; }
       if (!peekHand(st, ctx, t[0])) return;
-      const r = d6(); log(st, `🎲 Sub Rosa: el rey saca ${r}.`);
-      if (r < 4 || !st.hands[t[0]].length) return;
-      push(st, { kind: 'pick', who: [by], owner: t[0], need: 1, title: 'Sub Rosa', text: 'Elegí qué carta le descartás.', options: st.hands[t[0]].map((c) => ({ k: c.uid, label: c.uid })), def: st.hands[t[0]][0].uid, ms: 30_000, ctx: { ...ctx, stage: 'descartarDe' } });
+      askRoll(st, ctx, [by], 'Sub Rosa', `Tirá el dado: con 4 o más, le descartás una carta a ${nm(st, t[0])}.`, 'subRosaReyRoll');
       return;
     }
     case 'chivo': {
@@ -304,17 +281,14 @@ export function run(st: State, ctx: Ctx) {
       st.statuses.push({ kind: 'ojo', pid: t[0], until: by });
       log(st, `El Ojo del Rey cuida a ${nm(st, t[0])} hasta el próximo turno del rey.`);
       return;
-    case 'cabalgamos': {
-      const [a, b] = rollPair(st, t[0], t[1]);
-      const loser = a < b ? t[0] : t[1];
-      push(st, { kind: 'vote', who: [t[0], t[1]], open: true, def: 'no', title: 'Cabalgamos Juntos', text: `${nm(st, loser)} sacó menos y pierde 200. ¿Acuerdan perder 100 cada uno en su lugar? Tienen que aceptar los dos.`, options: [{ k: 'si', label: 'Perder 100 cada uno' }, { k: 'no', label: 'No' }], ctx: { ...ctx, stage: 'cabalgamos', data: { ...ctx.data, loser } } });
+    case 'cabalgamos':
+      askRoll(st, ctx, [t[0], t[1]], 'Cabalgamos Juntos', 'Tiran los dos: el que saca menos pierde 200.', 'cabalgamosRoll');
       return;
-    }
     case 'confesionario': peekSeal(st, ctx, t[0]); return;
     case 'inquisicion': {
       const a = st.seals[t[0]]; const b = st.seals[t[1]];
       peek(st, by, 'Inquisición', [`${nm(st, t[0])} y ${nm(st, t[1])} tienen ${a && a === b ? 'el mismo sello' : 'sellos distintos'}.`]);
-      log(st, `El rey interrogó a ${nm(st, t[0])} y ${nm(st, t[1])}.`);
+      log(st, `👁️ El rey interrogó a ${nm(st, t[0])} y ${nm(st, t[1])}.`);
       return;
     }
     case 'censo': {
@@ -340,8 +314,6 @@ export function run(st: State, ctx: Ctx) {
   }
 }
 
-function swapGold(st: State, a: PlayerId, b: PlayerId) { [st.gold[a], st.gold[b]] = [st.gold[b], st.gold[a]]; }
-
 function chivoNext(st: State, ctx: Ctx) {
   const order = ctx.data.order as PlayerId[];
   const votes = ctx.data.votes as Record<PlayerId, PlayerId | null>;
@@ -363,9 +335,9 @@ function chivoEnd(st: State, ctx: Ctx) {
   if (!ids.length) { log(st, 'Chivo Expiatorio: nadie votó.'); return; }
   const top = Math.max(...ids.map((p) => count[p]));
   let tied = ids.filter((p) => count[p] === top);
+  if (tied.length > 1) log(st, 'Empate en el Chivo Expiatorio: el que saque menos pierde.');
   while (tied.length > 1) {
-    const rolls = tied.map((p) => ({ p, r: d6() }));
-    log(st, '🎲 Empate en el Chivo Expiatorio: ' + rolls.map((x) => `${nm(st, x.p)} ${x.r}`).join(', ') + '.');
+    const rolls = tied.map((p) => ({ p, r: rollFor(st, p, 'Chivo Expiatorio') }));
     const low = Math.min(...rolls.map((x) => x.r));
     tied = rolls.filter((x) => x.r === low).map((x) => x.p);
   }
@@ -378,6 +350,8 @@ export function resume(st: State, step: Step) {
   const ctx = step.ctx; const { by, t } = ctx;
   const a = (p: PlayerId) => step.answers[p] ?? step.def;
   const one = a(step.who[0]);
+  const rolls = step.kind === 'roll' ? rolledBy(step) : {};
+  const r1 = rolls[step.who[0]];
   switch (ctx.stage) {
     case 'react': {
       const victim = ctx.data.victim as PlayerId; const shield = ctx.data.shield as string;
@@ -414,7 +388,7 @@ export function resume(st: State, step: Step) {
         push(st, { kind: 'coronador', who: holders, open: true, ms: T_REACT, def: 'pass', title: 'Coronador', text: `¿Te metés en la Traición al Rey? Del lado del rey suma 1 a su dado; del lado del traidor, resta 1. Si ganás, +100; si perdés, pagás 300.`, options: [{ k: 'rey', label: 'Del lado del rey (+1)' }, { k: 'traidor', label: 'Del lado del traidor (−1)' }, { k: 'pass', label: 'No me meto' }], ctx: { ...ctx, stage: 'traicionReyDado' } });
         return;
       }
-      traicionReyDice(st, ctx, {});
+      askKingRoll(st, ctx, {});
       return;
     }
     case 'traicionReyDado': {
@@ -423,13 +397,56 @@ export function resume(st: State, step: Step) {
         const s = step.answers[p];
         if (s === 'rey' || s === 'traidor') { const c = holds(st, p, 'coronador'); if (c) { removeFromHand(st, p, c.uid); discardCard(st, c); sides[p] = s; } }
       }
-      traicionReyDice(st, ctx, sides);
+      askKingRoll(st, ctx, sides);
+      return;
+    }
+    case 'traicionReyRoll': {
+      const sides = (ctx.data.sides ?? {}) as Record<PlayerId, string>;
+      const king = step.who[0];
+      const mods = Object.values(sides).reduce((s, x) => s + (x === 'rey' ? 1 : -1), 0);
+      const r = r1 + mods;
+      if (mods) log(st, `Con los coronadores, el dado del rey queda en ${r}.`);
+      const traitorWins = r <= 3;
+      if (traitorWins) { swapGold(st, by, king); log(st, `🗡️ La traición triunfa: ${nm(st, by)} y ${nm(st, king)} intercambian su oro.`); }
+      else { gain(st, king, 200); log(st, `👑 ${nm(st, king)} aplasta la traición y gana 200.`); }
+      for (const [p, side] of Object.entries(sides)) {
+        const won = (side === 'traidor') === traitorWins;
+        if (won) { gain(st, p, 100); log(st, `Coronador: ${nm(st, p)} eligió bien. +100.`); }
+        else { const x = lose(st, p, 300); log(st, `Coronador: ${nm(st, p)} eligió mal. −${x}.`); }
+      }
       return;
     }
     case 'consejo': {
       const all = step.who.every((p) => step.answers[p] === 'si');
       if (all) { const x = take(st, by, st.king, 100); log(st, `El Consejo Real aprobó: ${nm(st, by)} le saca ${x} al rey.`); }
       else { const x = lose(st, by, 100); log(st, `El Consejo Real no aprobó: ${nm(st, by)} pierde ${x}.`); }
+      return;
+    }
+    case 'derechoDivino':
+      if (r1 >= 5) { gain(st, by, 1200); log(st, `✨ ¡Los cielos hablaron! ${nm(st, by)} gana 1200.`); } else log(st, 'Los cielos no responden.');
+      return;
+    case 'icaro': {
+      const others = nobles(st).filter((p) => p !== by);
+      if (r1 >= 4) { for (const p of others) take(st, by, p, 100); log(st, `${nm(st, by)} vuela alto: cada noble le paga 100.`); }
+      else { for (const p of others) move(st, by, p, 100); log(st, `${nm(st, by)} se quema: le paga 100 a cada noble.`); }
+      return;
+    }
+    case 'endeudado':
+      if (r1 >= 3) { st.debts.push({ creditor: by, debtor: t[0], card: ctx.data.card as Card }); log(st, `${nm(st, t[0])} queda endeudado con ${nm(st, by)}: 100 por ronda hasta que alguien pague 200 para liberarlo.`); }
+      else { discardCard(st, ctx.data.card as Card); log(st, 'No hubo deuda.'); }
+      return;
+    case 'ojoPorOjo': {
+      const x1 = rolls[by]; const x2 = rolls[t[0]];
+      if (x1 === x2) { log(st, 'Empate: tiran de nuevo.'); askRoll(st, ctx, [by, t[0]], 'Ojo por Ojo', 'Empataron: tiran de nuevo.', 'ojoPorOjo'); return; }
+      if (x1 > x2) { const x = take(st, by, t[0], 200); log(st, `${nm(st, by)} le saca ${x} a ${nm(st, t[0])}.`); }
+      else log(st, `${nm(st, t[0])} se defiende: no pasa nada.`);
+      return;
+    }
+    case 'campeonGo': {
+      const [champ, king] = step.who;
+      if (rolls[champ] === rolls[king]) { log(st, 'Empate: tiran de nuevo.'); askRoll(st, ctx, [champ, king], 'Campeón de la Gente', 'Empataron: tiran de nuevo.', 'campeonGo'); return; }
+      if (rolls[champ] > rolls[king] && king === st.king) { swapGold(st, champ, king); log(st, `¡El pueblo corona a ${nm(st, champ)}!`); }
+      else log(st, `${nm(st, st.king)} conserva el trono.`);
       return;
     }
     case 'rencor':
@@ -442,6 +459,21 @@ export function resume(st: State, step: Step) {
       run(st, { ...ctx, card: 'campeonGo', stage: 'main' });
       return;
     }
+    case 'subRosaKnight':
+      if (r1 >= 4) { dropKnight(st, t[0]); log(st, 'El caballero se descarta.'); }
+      return;
+    case 'subRosaRoll': {
+      if (r1 < 4) return;
+      const owner = t[0]; const fromKing = owner === st.king;
+      const uids = st.hands[owner].filter((c) => fromKing || c.id !== 'bombaReal').map((c) => c.uid);
+      if (!uids.length) return;
+      push(st, { kind: 'pick', who: [by], owner, need: 1, title: 'Sub Rosa', text: fromKing ? 'Elegí qué carta del rey se descarta.' : 'Elegí la carta que te quedás.', options: uids.map((u) => ({ k: u, label: u })), def: uids[0], ms: 30_000, ctx: { ...ctx, stage: 'subRosaPick' } });
+      return;
+    }
+    case 'subRosaReyRoll':
+      if (r1 < 4 || !st.hands[t[0]].length) return;
+      push(st, { kind: 'pick', who: [by], owner: t[0], need: 1, title: 'Sub Rosa', text: 'Elegí qué carta le descartás.', options: st.hands[t[0]].map((c) => ({ k: c.uid, label: c.uid })), def: st.hands[t[0]][0].uid, ms: 30_000, ctx: { ...ctx, stage: 'descartarDe' } });
+      return;
     case 'subRosaPick': {
       const owner = step.owner!; const c = removeFromHand(st, owner, one);
       if (!c) return;
@@ -454,7 +486,28 @@ export function resume(st: State, step: Step) {
       if (c) { discardCard(st, c); log(st, `${nm(st, step.owner!)} descarta ${cardName(c.id)}.`); }
       return;
     }
+    case 'suprimir':
+      if (r1 <= 3) { gain(st, by, 200); for (const p of nobles(st)) if (p !== by) gain(st, p, 100); log(st, `Patético. ${nm(st, by)} gana 200 y cada otro noble 100.`); }
+      else log(st, 'El rey mantiene el orden.');
+      return;
+    case 'desprotegido':
+      if (r1 >= 5) { for (const k of st.knights.filter((x) => x.on !== by)) dropKnight(st, k.card.uid); log(st, 'Todos los caballeros de la mesa (menos los suyos) se descartan.'); }
+      return;
     case 'diezmo': { const x = take(st, by, one, 100); log(st, `Diezmo: ${nm(st, one)} le paga ${x} a ${nm(st, by)}.`); return; }
+    case 'peste': {
+      for (const pair of ctx.data.pairs as PlayerId[][]) {
+        if (!pair.some((p) => rolls[p] === 1)) continue;
+        for (const p of pair) if (isNoble(st, p)) { const x = hit(st, by, p, 200); log(st, `☠️ ${nm(st, p)} pierde ${x}.`); }
+      }
+      return;
+    }
+    case 'reyLoco':
+      for (const p of step.who) {
+        if (rolls[p] !== 1) continue;
+        if (p === st.king) { lose(st, p, 500); log(st, 'El rey loco se castiga a sí mismo: pierde 500.'); }
+        else { const x = hit(st, by, p, 300); log(st, `${nm(st, p)} pierde ${x}.`); }
+      }
+      return;
     case 'hincar':
       if (one === 'pagar') { const x = hit(st, by, t[0], 200); log(st, `${nm(st, t[0])} paga ${x} para no arrodillarse.`); return; }
       if (!st.hands[t[0]].length) return;
@@ -479,6 +532,13 @@ export function resume(st: State, step: Step) {
       chivoNext(st, { ...ctx, data: { ...ctx.data, votes } });
       return;
     }
+    case 'cabalgamosRoll': {
+      const [p1, p2] = step.who;
+      if (rolls[p1] === rolls[p2]) { log(st, 'Empate: tiran de nuevo.'); askRoll(st, ctx, [p1, p2], 'Cabalgamos Juntos', 'Empataron: tiran de nuevo.', 'cabalgamosRoll'); return; }
+      const loser = rolls[p1] < rolls[p2] ? p1 : p2;
+      push(st, { kind: 'vote', who: [p1, p2], open: true, def: 'no', title: 'Cabalgamos Juntos', text: `${nm(st, loser)} sacó menos y pierde 200. ¿Acuerdan perder 100 cada uno en su lugar? Tienen que aceptar los dos.`, options: [{ k: 'si', label: 'Perder 100 cada uno' }, { k: 'no', label: 'No' }], ctx: { ...ctx, stage: 'cabalgamos', data: { ...ctx.data, loser } } });
+      return;
+    }
     case 'cabalgamos': {
       const both = step.who.every((p) => step.answers[p] === 'si');
       if (both) { for (const p of t) hit(st, by, p, 100); log(st, `${nm(st, t[0])} y ${nm(st, t[1])} cabalgan juntos: pierden 100 cada uno.`); }
@@ -488,17 +548,7 @@ export function resume(st: State, step: Step) {
   }
 }
 
-function traicionReyDice(st: State, ctx: Ctx, sides: Record<PlayerId, string>) {
-  const king = st.king;
+function askKingRoll(st: State, ctx: Ctx, sides: Record<PlayerId, string>) {
   const mods = Object.values(sides).reduce((s, x) => s + (x === 'rey' ? 1 : -1), 0);
-  const raw = d6(); const r = raw + mods;
-  log(st, `🎲 ${nm(st, king)} tira por la corona: ${raw}${mods ? ` (${mods > 0 ? '+' : ''}${mods} por los coronadores) = ${r}` : ''}.`);
-  const traitorWins = r <= 3;
-  if (traitorWins) { swapGold(st, ctx.by, king); log(st, `🗡️ La traición triunfa: ${nm(st, ctx.by)} y ${nm(st, king)} intercambian su oro.`); }
-  else { gain(st, king, 200); log(st, `👑 ${nm(st, king)} aplasta la traición y gana 200.`); }
-  for (const [p, side] of Object.entries(sides)) {
-    const won = (side === 'traidor') === traitorWins;
-    if (won) { gain(st, p, 100); log(st, `Coronador: ${nm(st, p)} eligió bien. +100.`); }
-    else { const x = lose(st, p, 300); log(st, `Coronador: ${nm(st, p)} eligió mal. −${x}.`); }
-  }
+  askRoll(st, ctx, [st.king], 'Traición al Rey', `${nm(st, st.king)} tira por la corona: de 1 a 3 gana el traidor; de 4 a 6, el rey.${mods ? ` Los coronadores suman ${mods > 0 ? '+' : ''}${mods}.` : ''}`, 'traicionReyRoll', { sides });
 }

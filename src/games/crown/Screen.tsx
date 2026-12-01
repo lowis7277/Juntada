@@ -6,6 +6,7 @@ import { fx } from '../../lib/fx';
 import { plural, ranks } from '../../lib/util';
 import { Crown, SealIcon } from './art';
 import { CARD, targetsOf, type CardDef, type Mode, type TargetSpec } from './cards';
+import { Die, DiceShow, PeekModal, PlayFlash, useGoldDeltas } from './Fx';
 import type { Action, StepView, View } from './logic';
 import './crown.css';
 
@@ -50,6 +51,9 @@ export function Screen({ view, api }: P) {
       <Peeks view={view} api={api} />
       <Log view={view} api={api} />
       <HostTools view={view} api={api} />
+      <PlayFlash view={view} api={api} />
+      <DiceShow view={view} api={api} />
+      <PeekModal view={view} api={api} />
     </div>
   );
 }
@@ -98,6 +102,18 @@ function Prompt({ step, api, now }: { step: StepView; api: GameApi; now: number 
       </section>
     );
   }
+  if (step.kind === 'roll') {
+    return (
+      <section className="prompt roll">
+        <div className="prompt-h"><h3>{step.title}</h3><Countdown deadline={step.deadline} now={now} /></div>
+        <p>{fmt(api, step.text)}</p>
+        <button className="rollbtn" onClick={() => send(api, { t: 'answer', step: step.id, v: 'roll' })} aria-label="Tirar el dado">
+          <Die value={5} s={96} />
+          <span>Tocá para tirar el dado</span>
+        </button>
+      </section>
+    );
+  }
   return (
     <section className="prompt">
       <div className="prompt-h"><h3>{step.title}</h3><Countdown deadline={step.deadline} now={now} /></div>
@@ -117,7 +133,7 @@ function Waiting({ step, api, now }: { step: StepView; api: GameApi; now: number
       <p className="sub">{step.answered ? 'Ya respondiste. ' : ''}Esperando a {names}.</p>
       {step.answers && Object.keys(step.answers).length > 0 && (
         <ul className="answers">
-          {Object.entries(step.answers).map(([p, v]) => <li key={p}><b>{who(api, p)}</b>: {fmt(api, step.kind === 'chivo' ? `{{${v}}}` : v === 'si' ? 'sí' : v === 'no' ? 'no' : v === 'rey' ? 'del lado del rey' : v === 'traidor' ? 'del lado del traidor' : v === 'pass' ? 'paso' : v)}</li>)}
+          {Object.entries(step.answers).map(([p, v]) => <li key={p}><b>{who(api, p)}</b>: {fmt(api, step.kind === 'roll' ? `sacó ${v}` : step.kind === 'chivo' ? `{{${v}}}` : v === 'si' ? 'sí' : v === 'no' ? 'no' : v === 'rey' ? 'del lado del rey' : v === 'traidor' ? 'del lado del traidor' : v === 'pass' ? 'paso' : v)}</li>)}
         </ul>
       )}
     </section>
@@ -264,6 +280,7 @@ function Cobro({ view, api, now }: P & { now: number }) {
 
 // ---------- la corte ----------
 function Court({ view, api }: P) {
+  const deltas = useGoldDeltas(view);
   return (
     <section className="court">
       <h3 className="sec">La corte</h3>
@@ -274,7 +291,10 @@ function Court({ view, api }: P) {
               {view.phase === 'seals' && !p.king && <span className="tag">{p.sealed ? 'eligió' : 'eligiendo…'}</span>}
               {view.phase === 'negotiation' && p.ready && <span className="tag">listo</span>}
             </span>
-            <span className="gold">{p.gold}</span>
+            <span className="gold">
+              {deltas[p.id] ? <span key={`${p.id}-${p.gold}`} className={`gdelta ${deltas[p.id] < 0 ? 'neg' : ''}`}>{deltas[p.id] > 0 ? '+' : ''}{deltas[p.id]}</span> : null}
+              {p.gold}
+            </span>
             {(p.knights.length > 0 || p.status.length > 0) && (
               <span className="chips">
                 {p.knights.map((k) => <span key={k.uid} className="chip-s knight">🛡️ caballero{k.by !== p.id ? ` (de ${who(api, k.by)})` : ''}</span>)}

@@ -258,8 +258,11 @@ describe('cartas', () => {
     const st = game(); seal(st); st.round = 2; const k = st.king; const [n1, n2, n3] = nobles(st);
     turnOf(st, n1);
     act(st, n1, { t: 'play', uid: give(st, n1, 'traicionRey') }, no);
-    dice(2);
     answer(st, n2, 'si'); answer(st, n3, 'si');
+    expect(st.pending[0].kind).toBe('roll');
+    expect(st.pending[0].who).toEqual([k]);
+    dice(2);
+    answer(st, k, 'roll');
     expect(st.king).toBe(n1);
     expect(st.gold[n1]).toBe(1000);
     expect(st.gold[k]).toBe(600);
@@ -295,6 +298,39 @@ describe('cartas', () => {
     act(st, k, { t: 'play', uid: give(st, k, 'destierro'), targets: [next] }, no);
     while (st.cur === k) act(st, k, { t: 'discard', uid: st.hands[k][0].uid }, no);
     expect(st.cur).not.toBe(next);
+  });
+});
+
+describe('dados', () => {
+  function turnOf(st: State, p: string) { st.cur = p; st.playsLeft = 2; }
+  it('el dado lo tira el jugador, y queda para que todos lo vean', () => {
+    const st = game(); seal(st); const [n1, n2] = nobles(st);
+    turnOf(st, n1);
+    act(st, n1, { t: 'play', uid: give(st, n1, 'ojoPorOjo'), targets: [n2] }, no);
+    expect(st.pending[0].kind).toBe('roll');
+    expect(st.pending[0].who).toEqual([n1, n2]);
+    dice(6);
+    answer(st, n1, 'roll');
+    expect(st.rolls.at(-1)).toMatchObject({ pid: n1, value: 6 });
+    expect(view(st, n2).rolls.at(-1)?.value).toBe(6);
+    dice(2);
+    answer(st, n2, 'roll');
+    expect(st.gold[n1]).toBe(800);
+  });
+  it('si no tira a tiempo, la app tira por él', () => {
+    const st = game(); seal(st); const [n1] = nobles(st);
+    turnOf(st, n1);
+    expect(act(st, n1, { t: 'play', uid: give(st, n1, 'icaro') }, no)).toBe(true);
+    const before = st.rolls.length;
+    T += 16_000; tick(st, T);
+    expect(st.rolls.length).toBe(before + 1);
+    expect(st.pending).toHaveLength(0);
+  });
+  it('la carta jugada queda a la vista de todos', () => {
+    const st = game(); seal(st); const [n1, n2] = nobles(st);
+    turnOf(st, n1);
+    act(st, n1, { t: 'play', uid: give(st, n1, 'ratero'), targets: [n2] }, no);
+    expect(view(st, n2).lastPlay).toMatchObject({ by: n1, card: 'ratero', t: [n2] });
   });
 });
 

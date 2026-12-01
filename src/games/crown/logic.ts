@@ -3,7 +3,7 @@ import type { PlayerId, Result } from '../../core/types';
 import { CARD, targetsOf, type CardDef, type TargetSpec } from './cards';
 import { play, resume } from './effects';
 import {
-  NEG_GIVE_MAX, ROUNDS, T_REACT, cardName, checkCrown, create as createState, discardCard, doCobro, endTurn, isNoble, log, move,
+  NEG_GIVE_MAX, ROUNDS, T_REACT, cardName, checkCrown, rollFor, create as createState, discardCard, doCobro, endTurn, isNoble, log, move,
   nextRound, nm, nobles, now, peek, push, removeFromHand, results, sealsDone, startAccuse, startTurn, bump,
   type Bet, type Debt, type Feud, type Mark, type Offer, type Peek, type Phase, type Seal, type State, type Step,
 } from './engine';
@@ -80,6 +80,8 @@ function complete(s: Step): boolean {
 
 function finish(st: State) {
   const s = st.pending.shift(); if (!s) return;
+  // Si alguien no tiró el dado a tiempo, la app tira por él.
+  if (s.kind === 'roll') for (const p of s.who) if (!(p in s.answers)) s.answers[p] = String(rollFor(st, p, s.title));
   const c = s.ctx.card;
   if (c === '_endTurn') {
     const picked = (s.answers[s.who[0]] ?? '').split(',').filter(Boolean);
@@ -105,7 +107,8 @@ function answer(st: State, p: PlayerId, id: number, v: string): boolean {
   } else if (s.kind === 'pick') {
     if (!st.hands[s.owner!]?.some((c) => c.uid === v)) return false;
   } else if (!s.options.some((o) => o.k === v)) return false;
-  s.answers[p] = v;
+  // Tirar el dado: el número lo saca el anfitrión, no el celu del que tira.
+  s.answers[p] = s.kind === 'roll' ? String(rollFor(st, p, s.title)) : v;
   if (complete(s)) finish(st);
   return true;
 }
@@ -160,6 +163,7 @@ function doAct(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
       if (!STAYS.includes(c.id)) discardCard(st, c);
       const on = targets.filter((x) => st.players.includes(x)).map((x) => nm(st, x));
       log(st, `${nm(st, p)} juega ${def.name}${on.length ? ' → ' + on.join(' y ') : ''}.`);
+      st.lastPlay = { n: (st.lastPlay?.n ?? 0) + 1, by: p, card: c.id, t: targets.filter((x) => st.players.includes(x)) };
       bump(st, 'play', p);
       play(st, { card: c.id, uid: c.uid, by: p, t: targets, mode: a.mode, stage: 'main', data: { card: c } });
       return true;
@@ -182,6 +186,7 @@ function doAct(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
       }
       removeFromHand(st, p, c.uid);
       st.knights.push({ card: c, on: a.on, by: p });
+      st.lastPlay = { n: (st.lastPlay?.n ?? 0) + 1, by: p, card: null, t: [a.on] };
       log(st, `🛡️ ${nm(st, p)} pone un caballero boca abajo delante de ${a.on === p ? 'sí mismo' : nm(st, a.on)}.`);
       return true;
     }
@@ -336,6 +341,8 @@ export interface View {
   peeks: Peek[];
   final: Result[] | null;
   ev: State['ev'];
+  rolls: State['rolls'];
+  lastPlay: State['lastPlay'];
 }
 
 export function view(st: State, p: PlayerId): View {
@@ -375,6 +382,8 @@ export function view(st: State, p: PlayerId): View {
     peeks: st.priv[p] ?? [],
     final: st.done ? results(st) : null,
     ev: st.ev,
+    rolls: st.rolls,
+    lastPlay: st.lastPlay,
   };
 }
 

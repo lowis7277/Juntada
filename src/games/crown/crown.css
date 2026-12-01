@@ -66,3 +66,42 @@
 .clog li:first-child{color:var(--ink);font-weight:700}
 .crown-final{display:flex;justify-content:center;padding:20px 0 0}
 @media (min-width:460px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- efectos en grande ---------- */
+.cfx{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:auto}
+.cfx.flash{background:rgba(4,10,18,.55);animation:fadein .2s both}
+.flash-in{width:100%;max-width:340px;text-align:center;animation:cardin .45s cubic-bezier(.2,1.3,.4,1) both}
+.flash-in .ccard.big{min-height:150px;cursor:default;box-shadow:0 14px 40px rgba(0,0,0,.6);transform:rotate(-2deg)}
+.flash-in .ccard.big .cn{font-size:24px}.flash-in .ccard.big .ct{font-size:15px}
+.flash-who{font-size:18px;margin:0 0 12px;color:var(--ink);text-shadow:0 2px 6px #000}
+.flash-to{font-family:"Lilita One";font-size:22px;margin-top:14px;color:var(--gold);text-shadow:0 2px 6px #000}
+.flash-in.vs-me .ccard{box-shadow:0 0 0 4px var(--red),0 14px 40px rgba(0,0,0,.6)}
+.flash-in.vs-me .flash-to{color:#ff8f7a;font-size:30px;animation:shake .5s .3s}
+.ccard.back{background:repeating-linear-gradient(45deg,#2e1b44 0 12px,#3a2450 12px 24px);border-color:var(--gold);color:var(--ink)}
+.cfx.dice{background:rgba(4,10,18,.6);animation:fadein .15s both}
+.dice-in{text-align:center;background:linear-gradient(135deg,#2a1f4a,#16233a);border:2px solid var(--gold);border-radius:24px;padding:18px 20px;max-width:360px;width:100%}
+.dice-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:10px}
+.dice-one{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px}
+.die.rolling{animation:tumble .18s linear infinite}
+.die.landed{animation:land .35s cubic-bezier(.2,1.6,.4,1) both}
+.cfx.peek-modal{background:rgba(3,8,14,.92);animation:fadein .2s both;overflow-y:auto;align-items:flex-start}
+.peek-in{width:100%;max-width:440px;margin:auto;text-align:center;padding:18px 4px;animation:cardin .4s cubic-bezier(.2,1.3,.4,1) both}
+.peek-in h2{font-size:30px;margin:6px 0 10px;color:var(--gold)}
+.peek-in .cards{margin:12px 0 16px;text-align:left}
+.peek-line{font-size:22px;font-weight:900;margin:8px 0 16px}
+.peek-seal{display:flex;justify-content:center;margin:6px 0}
+.prompt.roll{text-align:center}
+.rollbtn{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:14px;border-radius:18px;border:2px dashed var(--gold);background:var(--deep);color:var(--ink);font:inherit;font-weight:900;font-size:17px;cursor:pointer}
+.rollbtn svg{animation:wobble 1.2s ease-in-out infinite}
+.rollbtn:active svg{animation:tumble .15s linear infinite}
+.court-list .gold{position:relative}
+.gdelta{position:absolute;right:100%;margin-right:8px;top:2px;font-size:18px;color:var(--ok);white-space:nowrap;animation:rise-out 2.4s ease-out both}
+.gdelta.neg{color:var(--red)}
+@keyframes fadein{from{opacity:0}}
+@keyframes cardin{from{transform:translateY(60px) scale(.7) rotate(8deg);opacity:0}}
+@keyframes tumble{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(.9)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes land{0%{transform:scale(1.4) rotate(-20deg)}100%{transform:none}}
+@keyframes wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes rise-out{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.dval{font-family:"Lilita One";font-size:34px;line-height:1;color:var(--gold);opacity:0}.dval.on{opacity:1;animation:land .35s cubic-bezier(.2,1.6,.4,1) both}

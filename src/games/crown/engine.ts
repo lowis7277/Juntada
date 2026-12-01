@@ -53,7 +53,12 @@ export interface Ctx {
   data: Record<string, unknown>;
 }
 
-export type StepKind = 'react' | 'choice' | 'vote' | 'support' | 'coronador' | 'pick' | 'discardDown' | 'chivo';
+export type StepKind = 'react' | 'choice' | 'vote' | 'support' | 'coronador' | 'pick' | 'discardDown' | 'chivo' | 'roll';
+
+/** Una tirada de dado, para que todos los celus la animen. */
+export interface Roll { n: number; pid: PlayerId; value: number; label: string }
+/** La última carta jugada, para mostrarla en todas las pantallas (card null = caballero boca abajo). */
+export interface LastPlay { n: number; by: PlayerId; card: string | null; t: PlayerId[] }
 
 /** Algo que la app le pregunta a uno o varios jugadores, con plazo. */
 export interface Step {
@@ -110,6 +115,8 @@ export interface State {
   log: { n: number; text: string }[];
   priv: Record<PlayerId, Peek[]>;
   ev: { n: number; type: string; who?: PlayerId };
+  rolls: Roll[];
+  lastPlay: LastPlay | null;
   done: boolean;
   debug: boolean;
 }
@@ -133,6 +140,15 @@ export function peek(st: State, pid: PlayerId, title: string, lines: string[], c
   if (list.length > 6) list.splice(0, list.length - 6);
 }
 export function bump(st: State, type: string, who?: PlayerId) { st.ev = { n: st.ev.n + 1, type, who }; }
+
+/** Tira un dado por un jugador: queda en el registro y todos los celus lo animan. */
+export function rollFor(st: State, pid: PlayerId, label: string): number {
+  const value = d6();
+  st.rolls.push({ n: (st.rolls.at(-1)?.n ?? 0) + 1, pid, value, label });
+  if (st.rolls.length > 12) st.rolls.splice(0, st.rolls.length - 12);
+  log(st, `🎲 ${nm(st, pid)} saca ${value} (${label}).`);
+  return value;
+}
 
 // ---------- mazos ----------
 let uidSeq = 0;
@@ -219,9 +235,9 @@ export function checkCrown(st: State) {
     if (cands.length > 1) {
       // Empate: tiran todos; el más alto asciende y el resto pierde 100.
       let winner: PlayerId | null = null; let pool = cands;
+      log(st, 'Empate por la corona: se desempata con el dado.');
       while (!winner) {
-        const rolls = pool.map((p) => ({ p, r: d6() }));
-        log(st, 'Empate por la corona. Dados: ' + rolls.map((x) => `${nm(st, x.p)} ${x.r}`).join(', ') + '.');
+        const rolls = pool.map((p) => ({ p, r: rollFor(st, p, 'Desempate por la corona') }));
         const best = Math.max(...rolls.map((x) => x.r));
         const tops = rolls.filter((x) => x.r === best).map((x) => x.p);
         if (tops.length === 1) winner = tops[0]; else pool = tops;
@@ -267,7 +283,7 @@ export function create(ids: PlayerId[], opts: { debug: boolean }): State {
     crownFell: false, flags: { llamado: false, edicto: false },
     knights: [], statuses: [], feuds: [], debts: [], bets: [], marks: [],
     pending: [], seq: 0, neg: null, accused: null, cobro: null,
-    log: [], priv: {}, ev: { n: 0, type: 'start' }, done: false, debug: !!opts.debug,
+    log: [], priv: {}, ev: { n: 0, type: 'start' }, done: false, debug: !!opts.debug, rolls: [], lastPlay: null,
   };
   ids.forEach((p) => refill(st, p));
   log(st, `👑 ${nm(st, king)} arranca con 1000 de oro y es el rey. El resto arranca con 600.`);
