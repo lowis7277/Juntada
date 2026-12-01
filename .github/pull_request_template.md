@@ -4,6 +4,7 @@
 
 ## Cómo lo probé
 
+- [ ] `npm run check` pasa (tipos y tests)
 - [ ] Modo prueba (`?debug`) en vista de celular
 - [ ] Online con varias pestañas (`?p=a`, `?p=b`…)
 - [ ] En un celu de verdad
@@ -11,11 +12,12 @@
 
 ## ¿Toca la sala?
 
-<!-- Si cambia host.js, net.js, app.js, util.js o app.css, contá qué y por qué: afecta a todos los juegos. -->
+<!-- Si cambia src/core, src/net, src/app, src/lib, src/components o src/styles, contá qué y por qué: afecta a todos los juegos. -->
 - [ ] No, solo toca un juego
 - [ ] Sí (explicado arriba)
 
-## Si agrega un juego o archivos nuevos
+## Si agrega un juego
 
-- [ ] Sumé el `<script>` en `index.html`
-- [ ] Sumé el archivo a `SHELL` en `sw.js` y subí el número de `CACHE`
+- [ ] Lo sumé a `GAME_LIST` en `src/games/index.ts`
+- [ ] Tiene tests de sus reglas y de que nadie vea lo que no debe
+- [ ] Sumé dependencias nuevas: no / sí (explicado arriba)

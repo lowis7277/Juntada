@@ -1,0 +1,29 @@
+// Service worker: deja la app instalable y que abra rápido. Primero intenta la red
+// (así siempre llega la última versión) y si no hay conexión usa lo último que guardó.
+// Los archivos compilados llevan un hash en el nombre, así que no hace falta listarlos.
+const CACHE = 'juntada-v2';
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'])).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const mine = url.origin === location.origin;
+  const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname.endsWith('gstatic.com');
+  if (!mine && !fonts) return;
+  e.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: mine }).then((r) => r || caches.match('./')))
+  );
+});

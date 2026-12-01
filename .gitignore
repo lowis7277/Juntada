@@ -1,3 +1,6 @@
+# Dependencias y build
+node_modules/
+dist/
 # Configuración personal de Claude Code (permisos de cada uno)
 .claude/settings.local.json
 # Sistema

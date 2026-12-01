@@ -1,9 +1,11 @@
-'use strict';
 // Preguntas de El Pescador. Formato: [categoría, pregunta, respuesta]
 // Categorías: g = cultura general, d = dato curioso, v = gaming e internet.
 // Criterio: respuestas cortas y abiertas, datos poco conocidos, nada de "¿A o B?" ni récords que cambian.
-window.J = window.J || {};
-J.PESC_PREGUNTAS = [
+// Cada dato tiene que estar verificado. Los tests revisan formato y duplicados.
+export type Cat = 'g' | 'd' | 'v';
+export const CATS: Record<Cat, string> = { g: 'Cultura general', d: 'Dato curioso', v: 'Gaming e internet' };
+
+export const PREGUNTAS: [Cat, string, string][] = [
 // ---------- cultura general ----------
 ['g', '¿Cuál es el único país del mundo cuya bandera no es rectangular?', 'Nepal'],
 ['g', '¿Qué animal aparece en la bandera de Bután?', 'Un dragón'],

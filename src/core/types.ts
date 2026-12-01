@@ -1,0 +1,95 @@
+// Tipos compartidos entre la sala, la red y los juegos.
+import type { ComponentType } from 'react';
+
+export type PlayerId = string;
+
+export interface Result { id: PlayerId; score: number }
+
+/** Lo que cada pantalla de juego recibe para hablar con la app. */
+export interface GameApi {
+  me: PlayerId;
+  isHost: boolean;
+  debug: boolean;
+  name: (id: PlayerId) => string;
+  send: (action: object) => void;
+  backToRoom: () => void;
+  /** Puntos de la noche que dejó este juego (cuando terminó). */
+  night: Record<PlayerId, number> | null;
+}
+
+/**
+ * Un juego. La lógica (create, act, view, isDone, results) corre en el celu del anfitrión;
+ * Screen y feedback corren en cada celu con la vista de ese jugador.
+ */
+export interface GameDef<S = any, V = any> {
+  id: string;
+  name: string;
+  tagline: string;
+  min: number;
+  max: number;
+  /** ¿Se puede entrar a mitad de partida? */
+  lateJoin: boolean;
+  Art: ComponentType;
+  Rules: ComponentType;
+  create(ids: PlayerId[], opts: { debug: boolean }): S;
+  /** Aplica una acción. Devuelve true si el estado cambió. */
+  act(st: S, pid: PlayerId, action: any, ctx: { isHost: boolean }): boolean;
+  /** Lo que ve un jugador. Nunca incluir datos secretos de otros. */
+  view(st: S, pid: PlayerId, ctx: { isHost: boolean }): V;
+  isDone(st: S): boolean;
+  /** Resultado final ordenado de mayor a menor. */
+  results(st: S): Result[];
+  Screen: ComponentType<{ view: V; api: GameApi }>;
+  /** Sonido y vibración cuando cambia la vista. */
+  feedback?(prev: V, next: V, api: GameApi): void;
+  /** Para la barra del modo prueba. */
+  debug?(st: S): { pescador?: PlayerId; red?: PlayerId } | null;
+}
+
+export interface RoomPlayer { id: PlayerId; name: string }
+
+export interface LastResults {
+  game: string;
+  results: { id: PlayerId; score: number; rank: number; night: number }[];
+}
+
+/** Estado completo de la sala (vive en el anfitrión y se guarda para recuperarlo). */
+export interface HostState {
+  v: 1;
+  code: string;
+  hostId: PlayerId;
+  players: RoomPlayer[];
+  night: Record<PlayerId, number>;
+  phase: 'room' | 'game';
+  game: { id: string; players: PlayerId[]; st: unknown; awarded: Record<PlayerId, number> | null } | null;
+  last: LastResults | null;
+}
+
+export interface RoomView {
+  code: string;
+  hostId: PlayerId;
+  phase: 'room' | 'game';
+  debug: boolean;
+  players: { id: PlayerId; name: string; online: boolean; inGame: boolean }[];
+  night: Record<PlayerId, number>;
+  last: LastResults | null;
+  gameId: string | null;
+}
+
+// ---------- mensajes ----------
+export interface ViewMsg { t: 'view'; me: PlayerId; room: RoomView; game: unknown; awarded: Record<PlayerId, number> | null }
+export interface ByeMsg { t: 'bye'; why: 'full' | 'kicked' | 'closed' }
+export type HostToClient = ViewMsg | ByeMsg | { t: 'ping' };
+
+export type HubAction =
+  | { t: 'hub'; a: 'start'; game: string }
+  | { t: 'hub'; a: 'end' }
+  | { t: 'hub'; a: 'kick'; id: PlayerId }
+  | { t: 'hub'; a: 'leave' };
+export type ClientToHost =
+  | { t: 'hello'; pid?: PlayerId; name: string }
+  | { t: 'act'; a: object }
+  | { t: 'pong' }
+  | HubAction;
+
+export type NetStatus = 'connecting' | 'online' | 'reconnecting' | 'nohost' | 'taken' | 'error';

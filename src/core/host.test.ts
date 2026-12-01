@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { Host } from './host';
+import type { HostToClient, ViewMsg } from './types';
+import type { State, View } from '../games/pescador/logic';
+
+/** Sala de prueba sin red: todos los jugadores viven "en este celu". */
+function room(n: number) {
+  const h = new Host({ code: 'TEST', hostId: 'p0', debug: true });
+  const inbox: Record<string, HostToClient[]> = {};
+  const ids = Array.from({ length: n }, (_, i) => 'p' + i);
+  ids.forEach((id) => { inbox[id] = []; h.attachLocal(id, (m) => inbox[id].push(m)); });
+  ids.forEach((id, i) => h.receive(id, { t: 'hello', name: 'Jugador ' + i }));
+  const last = (id: string) => inbox[id].filter((m): m is ViewMsg => m.t === 'view').at(-1)!;
+  return { h, ids, inbox, last };
+}
+
+describe('sala', () => {
+  it('los nombres repetidos se numeran', () => {
+    const h = new Host({ code: 'TEST', hostId: 'a', debug: true });
+    h.attachLocal('a', () => {}); h.attachLocal('b', () => {});
+    h.receive('a', { t: 'hello', name: 'Fede' });
+    h.receive('b', { t: 'hello', name: 'fede' });
+    expect(h.H.players.map((p) => p.name)).toEqual(['Fede', 'fede 2']);
+  });
+  it('solo el anfitrión arranca un juego, y con la cantidad justa de jugadores', () => {
+    const r3 = room(3);
+    r3.h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
+    expect(r3.h.H.phase).toBe('room');
+
+    const r4 = room(4);
+    r4.h.receive('p1', { t: 'hub', a: 'start', game: 'pescador' });
+    expect(r4.h.H.phase).toBe('room');
+    r4.h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
+    expect(r4.h.H.phase).toBe('game');
+  });
+  it('cada jugador recibe su propia vista del juego', () => {
+    const { h, ids, last } = room(5);
+    h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
+    const st = h.H.game!.st as State;
+    const pesc = last(st.r.pesc).game as View;
+    expect(pesc.answer).toBeUndefined();
+    const reds = ids.filter((id) => (last(id).game as View).color === 'red');
+    expect(reds).toEqual([st.r.red]);
+  });
+});
+
+describe('puntos de la noche', () => {
+  it('3, 2 y 1 a los primeros, con empates compartidos', () => {
+    const { h } = room(5);
+    h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
+    const st = h.H.game!.st as State;
+    // Forzamos el final con puntajes conocidos.
+    st.scores = { p0: 9, p1: 7, p2: 7, p3: 4, p4: 1 };
+    st.r.phase = 'reveal'; st.ti = st.turns - 1;
+    h.receive('p0', { t: 'act', a: { t: 'next', ti: st.ti } });
+    expect(h.H.night).toEqual({ p0: 3, p1: 2, p2: 2, p3: 0, p4: 0 });
+    h.receive('p0', { t: 'hub', a: 'end' });
+    expect(h.H.phase).toBe('room');
+    expect(h.H.night.p0).toBe(3); // no se suman dos veces
+  });
+  it('terminar a mitad de partida no reparte puntos', () => {
+    const { h } = room(4);
+    h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
+    h.receive('p0', { t: 'hub', a: 'end' });
+    expect(Object.values(h.H.night).every((n) => n === 0)).toBe(true);
+  });
+});

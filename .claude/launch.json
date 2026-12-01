@@ -3,9 +3,10 @@
   "configurations": [
     {
       "name": "juntada",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765"],
-      "port": 8765
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 8765,
+      "url": "http://localhost:8765"
     }
   ]
 }
