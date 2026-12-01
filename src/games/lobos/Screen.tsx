@@ -11,6 +11,7 @@ import './lobos.css';
 type P = { view: View; api: GameApi };
 const send = (api: GameApi, a: Action) => api.send(a);
 const nameOf = (api: GameApi, id: PlayerId) => (id === api.me ? 'Vos' : api.name(id));
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmt = (api: GameApi, t: string) => t.replace(/\{\{([^}]+)\}\}/g, (_, id: string) => api.name(id));
 
 function useClock(hostNow: number) {
@@ -187,11 +188,27 @@ function Cupid({ view, api }: P) {
   );
 }
 
+/** Mientras la bruja decide, los demás también tocan algo (no se manda a ningún lado), así no se nota quién es. */
+function WitchWait({ view, api }: P) {
+  const [pick, setPick] = useState<PlayerId | null>(null);
+  const alive = view.players.filter((p) => view.alive[p] && p !== api.me);
+  if (!view.alive[api.me]) return <section className="panel lb-phase night"><h3>🌙 La noche sigue…</h3><p className="sub">Alguien todavía tiene algo que hacer.</p></section>;
+  return (
+    <section className="panel lb-phase night">
+      <h3>🌙 La noche sigue…</h3>
+      <p className="sub">Alguien todavía tiene algo que hacer. Mientras tanto, tocá a quien te parezca más sospechoso: no cuenta para nada, es para que nadie se delate.</p>
+      <div className="targets">
+        {alive.map((p) => <button key={p} className={`target ${pick === p ? 'on' : ''}`} onClick={() => setPick(p)}>{nameOf(api, p)}</button>)}
+      </div>
+    </section>
+  );
+}
+
 function Witch({ view, api }: P) {
   const w = view.witch;
   const [save, setSave] = useState(false);
   const [kill, setKill] = useState<PlayerId | null>(null);
-  if (!w) return <section className="panel lb-phase night"><h3>🌙 La noche sigue…</h3><p className="sub">Alguien todavía tiene algo que hacer.</p></section>;
+  if (!w) return <WitchWait view={view} api={api} />;
   const alive = view.players.filter((p) => view.alive[p] && p !== api.me);
   return (
     <section className="panel lb-phase night">
@@ -215,6 +232,7 @@ function Pack({ view, api }: P) {
     <div className="pack">
       <b>🐺 La manada:</b> {view.pack.wolves.map((w) => `${nameOf(api, w)}${view.alive[w] ? '' : ' (muerto)'}`).join(', ')}
       {view.phase === 'night' && <div className="pack-picks">{Object.entries(view.pack.picks).map(([w, t]) => <span key={w} className="chip-s">{nameOf(api, w)} → {t ? nameOf(api, t) : '…'}</span>)}</div>}
+      {view.phase === 'night' && view.pack.bite && <div style={{ marginTop: 6 }}>👑 Esta noche el alfa muerde: la víctima no muere, se vuelve lobo.</div>}
     </div>
   );
 }
@@ -238,8 +256,8 @@ function Morning({ view, api }: P) {
   return (
     <section className="panel lb-phase">
       <Village day />
-      <h2>{died.length ? `${died.map((d) => nameOf(api, d)).join(' y ')} no ${died.length > 1 ? 'se despertaron' : 'se despertó'}` : m?.saved ? '¡Alguien se salvó de los lobos!' : 'Nadie murió esta noche'}</h2>
-      {died.map((d) => { const r = view.deaths.find((x) => x.pid === d)?.role; return r ? <p key={d} className="sub">{nameOf(api, d)} era <b style={{ color: ROLE_COLOR[r] }}>{ROLES[r].name}</b>.</p> : null; })}
+      <h2>{died.length ? `${cap(died.map((d) => d === api.me ? 'vos' : nameOf(api, d)).join(' y '))} no ${died.length > 1 ? 'se despertaron' : died[0] === api.me ? 'te despertaste' : 'se despertó'}` : m?.saved ? '¡Alguien se salvó de los lobos!' : 'Nadie murió esta noche'}</h2>
+      {died.map((d) => { const r = view.deaths.find((x) => x.pid === d)?.role; return r ? <p key={d} className="sub">{d === api.me ? 'Vos eras' : `${nameOf(api, d)} era`} <b style={{ color: ROLE_COLOR[r] }}>{ROLES[r].name}</b>.</p> : null; })}
       {view.me.alive && <button className="btn" disabled={view.me.ready} onClick={() => send(api, { t: 'ready' })}>{view.me.ready ? 'Esperando…' : 'A discutir'}</button>}
     </section>
   );

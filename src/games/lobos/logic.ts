@@ -413,7 +413,7 @@ export interface View {
     canBite: boolean; biting: boolean;
   };
   /** Solo para la manada (y los muertos): quiénes son y qué votaron esta noche. */
-  pack: { wolves: PlayerId[]; picks: Record<PlayerId, string | null> } | null;
+  pack: { wolves: PlayerId[]; picks: Record<PlayerId, string | null>; bite: boolean } | null;
   /** Solo para la bruja, mientras decide. */
   witch: { victim: PlayerId | null; heal: boolean; kill: boolean } | null;
   nightOptions: string[];
@@ -450,7 +450,7 @@ export function view(st: State, p: PlayerId): View {
       hunts: st.phase === 'night' && hunters(st).includes(p), soloNight: r === 'solitario' && evenNight(st),
       canBite: r === 'alfa' && !st.alfaUsed && st.phase === 'night', biting: r === 'alfa' && st.alfaBite,
     },
-    pack: iAmPack || showAll ? { wolves: st.players.filter((q) => inPack(st, q)), picks: Object.fromEntries(hunters(st).map((w) => [w, st.night[w] ?? null])) } : null,
+    pack: iAmPack || showAll ? { wolves: st.players.filter((q) => inPack(st, q)), picks: Object.fromEntries(hunters(st).map((w) => [w, st.night[w] ?? null])), bite: st.alfaBite && !st.alfaUsed && st.phase === 'night' } : null,
     witch: st.phase === 'witch' && r === 'bruja' ? { victim: st.pending?.victim ?? null, heal: st.potions.heal, kill: st.potions.kill } : null,
     nightOptions: st.phase === 'night' && st.alive[p] ? nightOptions(st, p) : [],
     nightDone: living(st).filter((q) => nightDone(st, q)).length,
