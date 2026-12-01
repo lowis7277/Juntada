@@ -44,6 +44,7 @@ src/components/Hold.tsx        burbujas y botón de "mantener apretado para ver"
 src/styles/app.css             estilos de toda la app (tokens en :root)
 src/games/index.ts             registro de juegos (GAME_LIST)
 src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (pantallas), preguntas.ts, index.tsx y tests
+src/games/cargo/               Cargo de Conciencia: content.ts (criaturas, culpas, equipo), logic.ts, Screen.tsx, art.tsx, cargo.css y tests
 ```
 
 ## Arquitectura (lo que no hay que romper)
@@ -93,3 +94,15 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 - **Puntos de los peces:** cada azul que sigue en el agua al final de la ronda suma +1, y el rojo suma +1 si lo pescan.
 - **Empates:** se resuelven en voz alta, la app no desempata.
 - **Puntos de la noche:** cada juego terminado da 3, 2 y 1 a los tres primeros (los empatados reciben lo mismo).
+
+## Reglas de Cargo de Conciencia
+
+Juego de pesca con riesgo, culpas y desvarío. Las mecánicas siguen las de un juego de mesa de pesca existente; **nombres, criaturas, textos, culpas, equipo y arte son propios** (ambientación: pueblo de pesca patagónico, con folclore de acá). No copiar cartas ni textos del original.
+
+- De 2 a 5 jugadores, 6 días (lunes a sábado). Cada uno arranca con 3 dados, la lata de lombrices y el gomón.
+- **Cada día:** arranque (miércoles y viernes se llena la lata, jueves +$2, sábado un dado de aparejo), ánimo (se tiran los dados gastados), salvavidas (el que suma más en frescos se lo da a otro), mar o muelle (en orden; el lunes todos al mar; el que estuvo en el muelle vuelve a la orilla) y turnos hasta que todos pasan. El último que queda tiene dos turnos más.
+- **Mar:** 3 honduras × 3 cardúmenes de 13. Se ve el tamaño antes de destapar. Pagar la dificultad con dados frescos o soltar (gastás un dado y robás resaca). Vaciar un cardumen da una culpa.
+- **Muelle:** vender (engendros dan culpa, tope $10), colgar hasta 3 trofeos (×2, ×2, ×3) o una tienda por turno ($1, $3 o $5).
+- **Desvarío** según la cantidad de culpas: cambia el valor de lo de ley y de los engendros, y cuántos dados frescos entran.
+- **Final:** bodega + pared + plata. El que carga más culpa (+10 si usó el gomón) descuelga un trofeo: el de menos valor con 2 o 3 jugadores, el de más con 4 o 5. Desempata menos culpa y, después, menos cartas de culpa.
+- **Números elegidos por nosotros** (el manual no los dejaba leer, se pueden ajustar en `content.ts`): tabla de desvarío, caras de los dados de aparejo, día de pago, salvavidas −2 y la regla del trofeo según cantidad de jugadores.

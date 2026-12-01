@@ -135,6 +135,27 @@ describe('pescar', () => {
   });
 });
 
+describe('comer y usar', () => {
+  it('comer sube el dado elegido y lo descarta de la bodega, también con algo enganchado', () => {
+    const st = create(IDS); settle(st);
+    const me = st.cur!; const p = st.p[me];
+    setDice(st, me, [1, 1]);
+    const card = st.fish.length; st.fish.push('1-pulpito-colorado'); p.hand.push(card); // comer: sube 2
+    putTop(st, 0, '1-mero');
+    act(st, me, { t: 'fish', shoal: 0 });
+    expect(act(st, me, { t: 'eat', card, die: 901 })).toBe(true);
+    expect(p.dice.find((d) => d.id === 901)!.v).toBe(3);
+    expect(p.hand).toHaveLength(0);
+    expect(act(st, me, { t: 'pay', ids: [900, 901] })).toBe(true); // 1 + 3 = 4
+  });
+
+  it('las acciones de otro día no hacen nada', () => {
+    const st = create(IDS); settle(st);
+    expect(act(st, st.cur!, { t: 'pass', ti: 3 })).toBe(false);
+    expect(act(st, st.cur!, { t: 'pass', ti: 0 })).toBe(true);
+  });
+});
+
 describe('turnos y días', () => {
   it('al pasar se cobra premio; el último tiene dos turnos más y después cambia el día', () => {
     const st = create(IDS); settle(st);

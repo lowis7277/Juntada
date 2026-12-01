@@ -6,6 +6,7 @@
   --ink:#eaf6f4;--mute:#9dbcc0;--line:rgba(234,246,244,.13);
   --blue:#4fb3e8;--blue-d:#2b7fb6;--red:#f0503c;--red-d:#b8301f;
   --gold:#f5c451;--gold-d:#b98a1d;--ok:#5fd39a;
+  --foul:#7cbf6a;--foul-d:#3f7a3a;--lead:#8a969a;--copper:#d08a4e;--silver:#d9e2e4;
   --card:#f6f1e4;--cardink:#13303a;--cardmute:#5b7a80;
   --safe-b:env(safe-area-inset-bottom,0px);
 }

@@ -1,0 +1,142 @@
+/* Cargo de Conciencia. Colores solo con las variables de :root (src/styles/app.css). */
+.cg .cg-mute{color:var(--mute)}
+.cg .small{font-size:14px}
+.cg .center{text-align:center}
+.cg .cg-prompt{display:grid;gap:12px}
+.cg .cg-prompt:empty{display:none}
+.cg .cg-box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:grid;gap:10px}
+.cg .cg-box.small{padding:12px}
+.cg .cg-box h3{font-size:22px}
+.cg .cg-box.turn{border-color:rgba(245,196,81,.55)}
+.cg .cg-box.hook{border-color:var(--blue)}
+.cg .cg-sub{display:grid;gap:8px;padding:10px;border-radius:14px;background:var(--deep)}
+.cg .row{margin-top:0}
+.cg .row.tight{gap:6px}
+.cg .cg-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cg .wait{margin:6px 0}
+.cg .linkish{background:none;border:0;padding:0;font:inherit;font-weight:900;color:var(--gold);text-decoration:underline;cursor:pointer}
+.cg .chips{display:flex;flex-wrap:wrap;gap:6px}
+
+/* pestañas */
+.cg-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 12px;position:sticky;top:0;z-index:5;padding:6px 0;background:var(--bg)}
+.cg-tabs button{font:inherit;font-weight:900;font-size:15px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--deep);color:var(--ink);cursor:pointer}
+.cg-tabs button.on{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+.cg .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--deep);padding:4px;border-radius:14px}
+.cg .seg button{font:inherit;font-weight:900;font-size:14px;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer}
+.cg .seg button.on{background:var(--bg2);color:var(--ink)}
+
+/* dados */
+.cg .dice{display:flex;flex-wrap:wrap;gap:8px}
+.cg .die{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:12px;font-family:"Lilita One";font-size:24px;line-height:1;
+  background:var(--card);color:var(--cardink);border:3px solid transparent;box-shadow:0 3px 0 rgba(0,0,0,.35);padding:0;cursor:default}
+.cg button.die{cursor:pointer}
+.cg .die.k-lead{background:var(--lead)}
+.cg .die.k-copper{background:var(--copper)}
+.cg .die.k-silver{background:var(--silver)}
+.cg .die.spent{opacity:.35;box-shadow:none}
+.cg .die.sel{border-color:var(--gold);transform:translateY(-3px)}
+.cg .die.small{width:30px;height:30px;font-size:16px;border-radius:8px;border-width:2px}
+.cg .dice.mini{gap:4px;margin-top:6px}
+
+/* cartas de criaturas */
+.cg .ccard{display:flex;gap:12px;align-items:flex-start;background:var(--card);color:var(--cardink);border-radius:18px;padding:12px;box-shadow:0 5px 0 rgba(0,0,0,.3);border-left:6px solid var(--blue)}
+.cg .ccard.foul{border-left-color:var(--foul)}
+.cg .ccard-art{flex:none;display:grid;place-items:center;min-width:64px;background:var(--bg2);border-radius:12px;padding:6px}
+.cg .ccard.compact .ccard-art{min-width:58px}
+.cg .ccard-body{flex:1;display:grid;gap:4px}
+.cg .ccard-tag{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--cardmute)}
+.cg .ccard h4{margin:0;font-family:"Lilita One";font-weight:400;font-size:21px;line-height:1.1}
+.cg .ccard-nums{display:flex;gap:14px}
+.cg .ccard-nums span{display:grid}
+.cg .ccard-nums small{font-size:11px;font-weight:900;text-transform:uppercase;color:var(--cardmute)}
+.cg .ccard-nums b{font-family:"Lilita One";font-size:22px;line-height:1}
+.cg .ccard-fx{font-size:14px}
+.cg .ccard-lore{font-size:13px;font-style:italic;color:var(--cardmute)}
+.cg .ccard .btn.ghost{color:var(--cardink);border-color:rgba(19,48,58,.25)}
+.cg .ccard .linkish{color:var(--blue-d)}
+.cg .cg-cards{display:grid;gap:10px}
+.cg .critter.shadow path{fill:var(--deep);opacity:.85}
+
+/* el mar */
+.cg .sea{display:grid;gap:12px}
+.cg .depth{border-radius:18px;padding:10px;border:1px solid var(--line)}
+.cg .depth.d1{background:var(--bg2)}
+.cg .depth.d2{background:var(--panel)}
+.cg .depth.d3{background:var(--deep)}
+.cg .depth header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cg .depth .dn{font-family:"Lilita One";font-size:20px;color:var(--gold);min-width:2.2ch}
+.cg .boats{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.cg .boat{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:900;background:var(--deep);border-radius:99px;padding:2px 8px 2px 4px}
+.cg .boat.me{outline:2px solid var(--gold)}
+.cg .shoals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cg .shoal{display:grid;gap:6px}
+.cg .shoal-tap{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-height:112px;padding:10px 4px 8px;border-radius:14px;
+  border:2px solid var(--line);background:rgba(0,0,0,.18);color:var(--ink);font:inherit;cursor:pointer}
+.cg .shoal.can .shoal-tap{border-color:rgba(79,179,232,.55)}
+.cg .shoal.sel .shoal-tap{border-color:var(--gold);background:rgba(245,196,81,.1)}
+.cg .shoal.empty .shoal-tap{opacity:.45;cursor:default}
+.cg .shoal-tap .nm{font-weight:900;font-size:13px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.cg .shoal-tap .nums{font-size:12px;font-weight:800;color:var(--mute)}
+.cg .shoal-tap .cnt{position:absolute;top:4px;right:6px;font-size:11px;font-weight:900;color:var(--mute)}
+.cg .shoal-act{display:grid;gap:6px}
+.cg .shoal-act .btn{min-height:42px;font-size:14px;padding:6px}
+
+/* listas y equipo */
+.cg .cg-list{display:grid;gap:8px}
+.cg .item{display:grid;gap:2px;text-align:left;font:inherit;color:var(--ink);background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.cg .item.static{cursor:default}
+.cg .item span{color:var(--mute);font-size:14px}
+.cg .item.on{border-color:var(--gold)}
+.cg .item.foul b{color:var(--foul)}
+.cg .item .btn{margin-top:6px}
+.cg .item .slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cg .shops{display:grid;gap:8px}
+.cg .shop{display:grid;gap:6px;background:var(--deep);border-radius:14px;padding:10px}
+.cg .shop.done{opacity:.55}
+.cg .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cg .tiers .btn{flex-direction:column;gap:0;min-height:52px;font-size:17px}
+.cg .tiers small{font-size:11px;font-weight:800}
+
+/* lo mío */
+.cg .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cg .stats span{display:grid;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.cg .stats small{font-size:11px;font-weight:900;text-transform:uppercase;color:var(--mute)}
+.cg .stats b{font-family:"Lilita One";font-size:24px;line-height:1.1}
+.cg .stats .madn{font-size:17px}
+.cg .wall{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cg .nail{display:grid;gap:2px;background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:8px;text-align:center;font-weight:800;font-size:14px}
+.cg .nail small{color:var(--gold);font-family:"Lilita One";font-size:18px}
+.cg .regrets{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.cg .regrets li{display:flex;gap:10px;align-items:flex-start;background:var(--card);color:var(--cardink);border-radius:12px;padding:8px 10px;font-weight:700}
+.cg .regrets .w{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--cardink);color:var(--card);font-family:"Lilita One"}
+.cg .madtable{margin-top:12px}
+.cg .madtable summary{font-weight:900;cursor:pointer;min-height:40px;display:flex;align-items:center}
+.cg .madtable table{width:100%;border-collapse:collapse;font-size:14px}
+.cg .madtable th,.cg .madtable td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+.cg .madtable td small{display:block;color:var(--mute)}
+.cg .madtable tr.on td{color:var(--gold);font-weight:900}
+.cg .flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.cg .flags span{font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--deep);color:var(--mute)}
+.cg .flags span.on{color:var(--ink);outline:1px solid var(--line)}
+
+/* la mesa */
+.cg .plist2{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cg .plist2 li{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.cg .plist2 li.cur{border-color:var(--gold)}
+.cg .plist2 li.passed{opacity:.7}
+.cg .pl-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cg .pl-h .grow{flex:1}
+.cg .pl-h .where{font-size:13px;font-weight:800;color:var(--mute)}
+.cg .pl-s{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;font-weight:700;color:var(--mute);margin-top:4px}
+.cg .cglog{list-style:none;margin:0;padding:0;font-size:14px;color:var(--mute)}
+.cg .cglog li{padding:5px 0;border-bottom:1px solid var(--line)}
+
+/* hoja de detalle */
+.cg-sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,10,14,.7);padding:16px 16px calc(16px + var(--safe-b))}
+.cg-sheet-in{width:100%;max-width:480px;display:grid;gap:10px;animation:rise .3s cubic-bezier(.2,1.2,.4,1) both}
+
+/* final */
+.cg .cg-res{display:grid;gap:4px}
+.cg .cg-res-h{display:flex;align-items:center;gap:12px}
+.cg .cg-res .lost{color:var(--red);font-weight:800}
+.cg .cg-res details summary{font-weight:800;font-size:14px;cursor:pointer;color:var(--mute)}

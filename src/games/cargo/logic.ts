@@ -104,7 +104,8 @@ export interface State {
   done: boolean;
 }
 
-export type Action =
+export type Action = ActionBody & { ti?: number };
+type ActionBody =
   | { t: 'reroll'; ids: number[] }
   | { t: 'keep'; ids: number[] }
   | { t: 'throw'; to: PlayerId }
@@ -534,6 +535,8 @@ function catchFish(st: State, p: PState, h: Hook, paid: number, need: number): v
 export function act(st: State, pid: PlayerId, a: Action): boolean {
   const p = st.p[pid];
   if (st.done || !p || !a) return false;
+  // a.ti es el día: una acción vieja de otro día no hace nada.
+  if (a.ti !== undefined && a.ti !== st.day) return false;
   switch (a.t) {
     // --- ánimo ---
     case 'reroll': {
