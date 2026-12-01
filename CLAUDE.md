@@ -47,6 +47,7 @@ src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (panta
 src/games/crown/               Heavy is the Crown: cards.ts, engine.ts (estado y fases), effects.ts (cada carta),
                                logic.ts (acciones, reloj y vistas), Screen.tsx y tests. Diseño en docs/heavy-is-the-crown.md
 src/games/truco/               Truco: logic.ts (reglas, envido y truco), Screen.tsx, art.tsx (baraja española) y tests
+src/games/lobos/               Noche de Lobos: logic.ts (roles, noche, día, votación, reloj), Screen.tsx, art.tsx y tests
 docs/                          diseño de cada juego: si cambia una regla, se cambia ahí primero
 ```
 
