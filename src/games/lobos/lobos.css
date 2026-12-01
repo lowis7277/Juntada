@@ -54,3 +54,4 @@
 .role-chips .chip-s{border-width:2px}
 .bite{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(224,80,58,.12);border:1px solid rgba(224,80,58,.45);font-weight:700;font-size:14px}
 .bite input{width:22px;height:22px;flex:none;accent-color:var(--red)}
+.mix-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}

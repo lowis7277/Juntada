@@ -63,6 +63,40 @@ export function balanceLabel(b: number): string {
   return 'Equilibrado';
 }
 
+/** Roles especiales del pueblo que puede sumar la mezcla al azar. */
+const VILLAGE_SPECIALS: Role[] = ['vidente', 'curandera', 'cazador', 'bruja', 'anciano', 'tonto', 'alcalde', 'nina', 'hermano', 'licantropo', 'cupido'];
+
+/**
+ * Una mezcla al azar, válida y equilibrada (balance entre −2 y +2), para n jugadores.
+ * Prueba combinaciones hasta encontrar una; si no aparece, devuelve la sugerida.
+ */
+export function randomSet(n: number, rnd: () => number = Math.random): Role[] {
+  const pickOne = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
+  for (let tries = 0; tries < 2000; tries++) {
+    const roles: Role[] = [];
+    const add = (r: Role) => { if (roles.filter((x) => x === r).length < ROLES[r].max) roles.push(r); };
+    // La manada: siempre al menos un lobo que caza, y más lobos cuantos más jugadores.
+    const killers = n <= 5 ? 1 : n <= 7 ? 1 + (rnd() < 0.6 ? 1 : 0) : n <= 9 ? 2 : 2 + (rnd() < 0.35 ? 1 : 0);
+    add(rnd() < 0.3 ? 'alfa' : 'lobo');
+    while (roles.length < killers) add(pickOne<Role>(['lobo', 'lobo', 'alfa', 'lobovidente']));
+    if (roles.length < killers) continue;
+    if (rnd() < 0.3) add('traidor');
+    if (n >= 8 && rnd() < 0.2) add('solitario');
+    // El pueblo: algunos roles especiales al azar y el resto aldeanos.
+    const specials = [...VILLAGE_SPECIALS].sort(() => rnd() - 0.5);
+    for (const r of specials) {
+      const free = n - roles.length;
+      if (free <= 0) break;
+      if (rnd() > 0.55) continue;
+      if (r === 'hermano') { if (free >= 2) { roles.push('hermano', 'hermano'); } }
+      else add(r);
+    }
+    while (roles.length < n) roles.push('aldeano');
+    if (!invalidSet(roles, n) && Math.abs(balanceOf(roles)) <= 2) return roles;
+  }
+  return [...(PRESETS[n] ?? [])];
+}
+
 /** Por qué una mezcla no sirve (null si sirve). */
 export function invalidSet(roles: Role[], n: number): string | null {
   if (roles.length !== n) return roles.length < n ? `Faltan ${n - roles.length} roles.` : `Sobran ${roles.length - n} roles.`;

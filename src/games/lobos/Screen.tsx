@@ -5,7 +5,7 @@ import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { RoleIcon, ROLE_COLOR, Village } from './art';
 import { DAY_OPTIONS, SLEEP, SPY, type Action, type View } from './logic';
-import { balanceLabel, balanceOf, invalidSet, PRESETS, ROLE_ORDER, ROLES, type Role } from './roles';
+import { balanceLabel, balanceOf, invalidSet, PRESETS, randomSet, ROLE_ORDER, ROLES, type Role } from './roles';
 import './lobos.css';
 
 type P = { view: View; api: GameApi };
@@ -83,6 +83,10 @@ function Setup({ view, api }: P) {
               <div className="bal-bar"><span style={{ left: `${pct}%` }} /></div>
               <div className="bal-ends"><span>🐺 Lobos</span><b>{balanceLabel(b)}</b><span>Pueblo 🏡</span></div>
             </div>
+            <div className="mix-row">
+              <button className="btn ghost small" onClick={() => set(randomSet(n))}>🎲 Mezcla al azar</button>
+              <button className="btn ghost small" onClick={() => set(PRESETS[n] ?? roles)}>Volver a la sugerida</button>
+            </div>
             <ul className="role-editor">
               {ROLE_ORDER.map((r) => (
                 <li key={r} className={count(r) ? 'on' : ''}>
@@ -96,7 +100,6 @@ function Setup({ view, api }: P) {
                 </li>
               ))}
             </ul>
-            <button className="btn ghost small" onClick={() => set(PRESETS[n] ?? roles)}>Volver a la mezcla sugerida</button>
             <p className="hint" style={{ textAlign: 'left' }}>Duración del día (para discutir):</p>
             <div className="pick-row">{DAY_OPTIONS.map((ms) => <button key={ms} className={`chip ${view.dayMs === ms ? 'on' : ''}`} onClick={() => send(api, { t: 'dayLength', ms })}>{ms / 60000} min</button>)}</div>
             {bad && <p className="err">{bad}</p>}

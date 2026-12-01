@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { __setClock, act, create, deal, living, SPY, tick, view, type State } from './logic';
-import { balanceOf, invalidSet, PRESETS, type Role } from './roles';
+import { balanceOf, invalidSet, PRESETS, randomSet, type Role } from './roles';
 
 const no = { isHost: false };
 const host = { isHost: true };
@@ -34,6 +34,18 @@ describe('balance', () => {
     for (let n = 5; n <= 10; n++) {
       expect(invalidSet(PRESETS[n], n)).toBeNull();
       expect(Math.abs(balanceOf(PRESETS[n]))).toBeLessThan(3);
+    }
+  });
+  it('la mezcla al azar es válida, equilibrada y variada', () => {
+    for (let n = 5; n <= 10; n++) {
+      const seen = new Set<string>();
+      for (let k = 0; k < 40; k++) {
+        const roles = randomSet(n);
+        expect(invalidSet(roles, n)).toBeNull();
+        expect(Math.abs(balanceOf(roles))).toBeLessThanOrEqual(2);
+        seen.add([...roles].sort().join());
+      }
+      expect(seen.size).toBeGreaterThan(5);
     }
   });
   it('mezclas inválidas', () => {
