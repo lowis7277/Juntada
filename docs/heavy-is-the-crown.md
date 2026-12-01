@@ -55,7 +55,7 @@ La lealtad es **secreta** y es una **apuesta sobre la corona**.
 
 ### Acusación
 
-Antes del cobro, el rey puede acusar a **un** noble. Su sello se da vuelta a la vista de todos:
+Antes del cobro, el rey puede acusar a **un** noble, o elegir no acusar a nadie (si no elige en 30 segundos, no acusa). Si acusa, el sello del acusado se da vuelta a la vista de todos:
 
 - **Era Conspirador:** no cobra nada en esta ronda y le paga **200** al rey.
 - **Era Leal:** el rey le paga **200** por la ofensa.
@@ -174,3 +174,16 @@ Los sellos se dan vuelta todos juntos y se paga:
 | **Guardia Real** *(reacción)* | 3 | Cancelá una carta que un noble jugó contra vos. No sirve contra la Traición al Rey: eso se decide con el dado. |
 
 Las copias son un punto de partida: se van a ajustar con una simulación de muchas partidas para que ni el rey ni los nobles ganen siempre.
+
+## Detalles de la app
+
+Decisiones tomadas al programarlo, para casos que las reglas no cubrían:
+
+- **Plazos y qué pasa si nadie responde:** sellos 30 s (queda Lealtad); reacciones 10 s (no se usa); votos y apoyos 15 s (cuenta como "no"); elecciones 15 s (la opción más neutra); acusación 30 s (no acusa); cobro 60 s o cuando el rey toca "Siguiente".
+- **Reacciones:** solo sirven contra cartas que te eligen a vos como objetivo. Las cartas que afectan a todos (Impuesto Real, Peste Negra) no se pueden cancelar. La app solo abre la ventana de reacción si tenés una carta que sirva.
+- **Sello Falso** funciona contra Confesionario, Susurros, Espía, Sub Rosa y la acusación. No contra la Inquisición, que compara dos sellos sin mirar ninguno.
+- **Volver a 8:** al final de cada turno, todos los que tengan menos de 8 cartas roban.
+- **Cambio de rey en el turno de otro:** si el que asciende o el ex rey estaba jugando, su turno termina. Si jugaba un tercero, sigue con sus jugadas.
+- **Chivo Expiatorio:** votan en orden empezando por el noble que sigue al rey en el sentido de la ronda.
+- **Doble Agente** no cuenta como jugada.
+- **El anfitrión** puede saltear el turno de alguien que se quedó sin conexión.
