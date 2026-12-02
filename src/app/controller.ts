@@ -6,6 +6,8 @@ import type { ClientToHost, DebugInfo, GameApi, HostToClient, NetStatus, PlayerI
 import { BUILD } from '../core/version';
 import { GAMES } from '../games';
 import { fx, wake } from '../lib/fx';
+import { setPics } from '../components/ui';
+import { makeLook, N_COLORS, N_GLYPHS } from '../lib/looks';
 import { cleanName, newCode, params, rid, store } from '../lib/util';
 import { ClientNet, HostNet } from '../net/peer';
 
@@ -22,6 +24,10 @@ export interface AppState {
   sel: PlayerId | null;
   err: string;
   name: string;
+  /** Mi ficha (color y dibujo). */
+  look: number;
+  /** Mi dibujo para la ficha (data URL chico) o null. */
+  pic: string | null;
   debugOn: boolean;
   canInstall: boolean;
   muted: boolean;
@@ -45,7 +51,7 @@ class Controller {
 
   state: AppState = {
     screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err: '',
-    name: store.get('name', ''), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toast: null, debugInfo: null,
+    name: store.get('name', ''), pic: store.get<string | null>('pic', null), look: store.get<number | null>('look', null) ?? (() => { const l = makeLook(Math.floor(Math.random() * N_COLORS), Math.floor(Math.random() * N_GLYPHS)); store.set('look', l); return l; })(), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toast: null, debugInfo: null,
     update: null, hostOutdated: false,
   };
 
@@ -59,6 +65,7 @@ class Controller {
 
   // ---------- arranque ----------
   boot() {
+    this.refreshPics();
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.installEvt = e as Event & { prompt: () => void }; this.set({ canInstall: true }); });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && this.state.role === 'client' && this.net && this.state.status !== 'online') this.net.dial();
@@ -79,6 +86,29 @@ class Controller {
   }
 
   setName(n: string) { const name = cleanName(n); store.set('name', name); this.set({ name, err: '' }); }
+  setLook(look: number) {
+    store.set('look', look); this.set({ look });
+    if (this.net) this.net.look = look;
+    if (this.state.screen === 'live') this.send({ t: 'look', look });
+    this.refreshPics();
+  }
+  setPic(pic: string | null) {
+    if (pic) store.set('pic', pic); else store.del('pic');
+    this.set({ pic });
+    if (this.net) this.net.pic = pic;
+    if (this.state.screen === 'live') this.send({ t: 'pic', pic });
+    this.refreshPics();
+  }
+
+  /** Dibujos de la sala por jugador (los manda el anfitrión aparte de las vistas). */
+  private roomPics: Record<PlayerId, string> = {};
+  /** Le pasa a las fichas qué dibujo mostrar para cada ficha de la sala (o la mía, fuera de una sala). */
+  private refreshPics() {
+    const v = this.current; const byLook: Record<number, string> = {};
+    if (v) { for (const p of v.room.players) if (this.roomPics[p.id]) byLook[p.look] = this.roomPics[p.id]; }
+    else if (this.state.pic) byLook[this.state.look] = this.state.pic;
+    setPics(byLook);
+  }
   setError(err: string) { this.set({ err }); }
 
   toast(msg: string, ms = 2600) {
@@ -107,7 +137,7 @@ class Controller {
     h.attachNet(net);
     net.start();
     h.startClock();
-    h.receive(this.pid, { t: 'hello', name: this.state.name });
+    h.receive(this.pid, { t: 'hello', name: this.state.name, look: this.state.look, pic: this.state.pic });
     this.saveSession(); void wake.on();
     if (saved) this.toast('Recuperaste tu sala ' + code);
   }
@@ -115,7 +145,7 @@ class Controller {
   joinRoom(code: string) {
     this.net?.stop();
     this.set({ role: 'client', code, screen: 'live', view: null, status: 'connecting', err: '', update: null });
-    this.net = new ClientNet(code, this.pid, this.state.name, {
+    this.net = new ClientNet(code, this.pid, this.state.name, this.state.look, this.state.pic, {
       onMsg: (m) => this.onMsg(m),
       onStatus: (s) => this.set({ status: s }),
     });
@@ -129,11 +159,11 @@ class Controller {
     const ids = [this.pid, ...Array.from({ length: n - 1 }, (_, i) => 'bot' + i)];
     this.set({ role: 'debug', code: 'TEST', screen: 'live', views: {}, sel: this.pid, err: '' });
     ids.forEach((id) => h.attachLocal(id, (m) => this.onDebugMsg(id, m)));
-    ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Anfitrión' : BOT_NAMES[i - 1] }));
+    ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Anfitrión' : BOT_NAMES[i - 1], look: i === 0 ? this.state.look : makeLook(i * 3 + 1, i * 7 + 2), ...(i === 0 ? { pic: this.state.pic } : {}) }));
     h.startClock();
   }
 
-  selectDebug(pid: PlayerId) { this.set({ sel: pid }); window.scrollTo({ top: 0 }); }
+  selectDebug(pid: PlayerId) { this.set({ sel: pid }); window.scrollTo({ top: 0 }); this.refreshPics(); }
 
   leave() {
     if (this.state.role === 'host') { if (!confirm('¿Cerrar la sala? Se desconecta a todos.')) return; this.host?.close(); }
@@ -146,7 +176,9 @@ class Controller {
     this.net?.stop();
     this.net = null; this.host = null;
     store.del('session'); wake.off();
+    this.roomPics = {};
     this.set({ screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err, debugInfo: null, update: null, hostOutdated: false });
+    this.refreshPics();
   }
 
   /** Recarga para traer la versión nueva. La sesión queda guardada, así que vuelve sola a la sala. */
@@ -154,9 +186,11 @@ class Controller {
 
   // ---------- mensajes ----------
   private onMsg(m: HostToClient) {
+    if (m.t === 'pics') { this.roomPics = m.pics; this.refreshPics(); return; }
     if (m.t === 'view') {
       const prev = this.state.view;
       this.set({ view: m, debugInfo: null });
+      this.refreshPics();
       this.feedback(prev, m);
       this.saveSession();
     } else if (m.t === 'bye' && m.why === 'version') {
@@ -171,9 +205,11 @@ class Controller {
   }
 
   private onDebugMsg(pid: PlayerId, m: HostToClient) {
+    if (m.t === 'pics') { this.roomPics = m.pics; this.refreshPics(); return; }
     if (m.t !== 'view') return;
     const prev = this.state.views[pid];
     this.set({ views: { ...this.state.views, [pid]: m }, debugInfo: this.host?.debugInfo() ?? null });
+    if (pid === this.state.sel) this.refreshPics();
     if (pid === this.state.sel && prev) this.feedback(prev, m);
   }
 
@@ -195,6 +231,7 @@ class Controller {
       isHost: v.me === v.room.hostId,
       debug: v.room.debug,
       name: (id) => v.room.players.find((p) => p.id === id)?.name ?? '¿?',
+      look: (id) => v.room.players.find((p) => p.id === id)?.look ?? 0,
       send: (a) => this.send({ t: 'act', a }),
       backToRoom: () => this.send({ t: 'hub', a: 'end' }),
       night: v.awarded,

@@ -11,6 +11,8 @@ export interface GameApi {
   isHost: boolean;
   debug: boolean;
   name: (id: PlayerId) => string;
+  /** Ficha del jugador (color y dibujo), ver lib/looks. */
+  look: (id: PlayerId) => number;
   send: (action: object) => void;
   backToRoom: () => void;
   /** Puntos de la noche que dejó este juego (cuando terminó). */
@@ -51,11 +53,34 @@ export interface GameDef<S = any, V = any> {
   tick?(st: S, now: number): boolean;
   /** Para la barra del modo prueba: pescador y rojo (El Pescador) o etiquetas cortas por jugador. */
   debug?(st: S): DebugInfo | null;
+  /**
+   * El momento del juego. Cuando cambia `key`, todos ven una pantalla corta que lo anuncia
+   * ("Cae la noche", "Tu turno"…), con sonido y vibración. Nunca puede depender de un dato secreto
+   * de otro jugador: delataría a alguien.
+   */
+  moment?(view: V, api: GameApi): Moment | null;
+  /** Qué está pasando ahora, en una línea, para la barra de arriba ("Caro está jugando…"). */
+  now?(view: V, api: GameApi): NowLine | null;
 }
+
+export type Tone = 'night' | 'day' | 'gold' | 'red' | 'blue' | 'green';
+export interface Moment {
+  key: string;
+  title: string;
+  sub?: string;
+  /** Texto chico arriba del título ("Ronda 2", "Noche 3"). */
+  eyebrow?: string;
+  tone?: Tone;
+  /** Jugador que protagoniza el momento: se muestra su ficha. */
+  who?: PlayerId;
+  /** Más largo y con vibración fuerte, para lo que es para vos (tu turno, te atacan). */
+  forMe?: boolean;
+}
+export interface NowLine { text: string; who?: PlayerId; tone?: Tone; /** Pide atención: algo te toca a vos. */ me?: boolean }
 
 export interface DebugInfo { pescador?: PlayerId; red?: PlayerId; labels?: Record<PlayerId, string> }
 
-export interface RoomPlayer { id: PlayerId; name: string }
+export interface RoomPlayer { id: PlayerId; name: string; look?: number }
 
 export interface LastResults {
   game: string;
@@ -72,6 +97,10 @@ export interface HostState {
   phase: 'room' | 'game';
   game: { id: string; players: PlayerId[]; st: unknown; awarded: Record<PlayerId, number> | null } | null;
   last: LastResults | null;
+  /** Partida en pausa: desde cuándo (hora real) y quién la pausó. */
+  pause?: { at: number; by: PlayerId } | null;
+  /** Cuánto tiempo estuvo en pausa en total: el reloj de los juegos lo descuenta. */
+  pausedTotal?: number;
 }
 
 export interface RoomView {
@@ -79,10 +108,12 @@ export interface RoomView {
   hostId: PlayerId;
   phase: 'room' | 'game';
   debug: boolean;
-  players: { id: PlayerId; name: string; online: boolean; inGame: boolean }[];
+  players: { id: PlayerId; name: string; look: number; online: boolean; inGame: boolean }[];
   night: Record<PlayerId, number>;
   last: LastResults | null;
   gameId: string | null;
+  /** Partida en pausa y quién la pausó. */
+  paused: { by: PlayerId } | null;
 }
 
 // ---------- mensajes ----------
@@ -93,16 +124,25 @@ export interface ByeMsg {
   /** Con why 'version': la versión del anfitrión (BUILD.at), para saber quién tiene que actualizar. */
   hostV?: number;
 }
-export type HostToClient = ViewMsg | ByeMsg | { t: 'ping' };
+/** Los dibujos de las fichas, aparte de las vistas (se mandan solo cuando cambian). */
+export interface PicsMsg { t: 'pics'; pics: Record<PlayerId, string> }
+export type HostToClient = ViewMsg | ByeMsg | PicsMsg | { t: 'ping' };
 
 export type HubAction =
   | { t: 'hub'; a: 'start'; game: string }
   | { t: 'hub'; a: 'end' }
   | { t: 'hub'; a: 'kick'; id: PlayerId }
-  | { t: 'hub'; a: 'leave' };
+  | { t: 'hub'; a: 'leave' }
+  /** Cualquiera puede pausar o seguir la partida (alguien va al baño, llega la comida). */
+  | { t: 'hub'; a: 'pause' }
+  | { t: 'hub'; a: 'resume' };
 export type ClientToHost =
   /** v: versión del jugador (BUILD.at). Los jugadores que viven en el celu del anfitrión no la mandan. */
-  | { t: 'hello'; pid?: PlayerId; name: string; v?: number }
+  | { t: 'hello'; pid?: PlayerId; name: string; v?: number; look?: number; pic?: string | null }
+  /** Cambiar el dibujo de la ficha (null = volver al dibujito de siempre). */
+  | { t: 'pic'; pic: string | null }
+  /** Cambiar la ficha desde la sala. */
+  | { t: 'look'; look: number }
   | { t: 'act'; a: object }
   | { t: 'pong' }
   | HubAction;

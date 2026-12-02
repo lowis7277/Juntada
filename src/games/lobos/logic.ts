@@ -1,5 +1,6 @@
 // Noche de Lobos: juego de roles ocultos (de la familia del "hombre lobo" tradicional).
 // La app hace de narradora. Corre en el celu del anfitrión y no depende de React.
+import { gameNow } from '../../core/clock';
 import type { PlayerId, Result } from '../../core/types';
 import { pick, shuffle } from '../../lib/util';
 import { invalidSet, LOOKS_WOLF, PACK, PRESETS, ROLES, type Role, type Team } from './roles';
@@ -71,7 +72,7 @@ export type Action =
   | { t: 'skip' };
 
 // ---------- reloj (los tests lo reemplazan) ----------
-let clock = () => Date.now();
+let clock = () => gameNow();
 export function __setClock(fn: () => number) { clock = fn; }
 
 const nm = (p: PlayerId) => `{{${p}}}`;
@@ -420,6 +421,10 @@ export interface View {
   nightDone: number;
   votedCount: number;
   voters: number;
+  /** Quiénes ya hicieron lo que pide la fase (eligieron de noche, votaron o tocaron "Listo"). No dice qué eligieron. */
+  doneIds: PlayerId[];
+  /** Quiénes tienen que hacer algo en esta fase. */
+  actorIds: PlayerId[];
   morning: State['morning'];
   lastVote: State['lastVote'];
   hunter: State['hunter'];
@@ -432,6 +437,14 @@ export interface View {
   lovers: State['lovers'] | null;
   log: State['log'];
   ev: State['ev'];
+}
+
+function progress(st: State): { doneIds: PlayerId[]; actorIds: PlayerId[] } {
+  if (st.phase === 'night') { const a = living(st); return { actorIds: a, doneIds: a.filter((q) => nightDone(st, q)) }; }
+  if (st.phase === 'vote') { const a = voters(st); return { actorIds: a, doneIds: a.filter((q) => !!st.votes[q]) }; }
+  if (st.phase === 'reveal') return { actorIds: st.players, doneIds: st.players.filter((q) => st.ready[q]) };
+  if (st.phase === 'morning') { const a = living(st); return { actorIds: a, doneIds: a.filter((q) => st.ready[q]) }; }
+  return { actorIds: [], doneIds: [] };
 }
 
 export function view(st: State, p: PlayerId): View {
@@ -456,6 +469,7 @@ export function view(st: State, p: PlayerId): View {
     nightDone: living(st).filter((q) => nightDone(st, q)).length,
     votedCount: voters(st).filter((q) => st.votes[q]).length,
     voters: voters(st).length,
+    ...progress(st),
     morning: st.morning, lastVote: st.lastVote, hunter: st.hunter, deaths: st.deaths, winner: st.winner, won: won(st, p),
     roles: showAll ? st.role : null, firstRoles: showAll ? st.firstRole : null, lovers: showAll ? st.lovers : null,
     log: st.log.slice(-14), ev: st.ev,

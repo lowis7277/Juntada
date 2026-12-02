@@ -1,7 +1,7 @@
 // Truco argentino, sin flor: mano a mano, en parejas o en tríos.
-import type { GameDef } from '../../core/types';
+import type { GameApi, GameDef, Moment, NowLine } from '../../core/types';
 import { Card } from './art';
-import { act, create, results, view, type State, type View } from './logic';
+import { act, create, results, teamName, view, type State, type View } from './logic';
 import { feedback, Screen } from './Screen';
 
 function Art() {
@@ -34,6 +34,24 @@ function Rules() {
   );
 }
 
+/** Fin de cada mano y de la partida. Los gritos ("¡Truco!") ya los muestra la pantalla del juego. */
+function moment(v: View): Moment | null {
+  if (v.done && v.winner !== null) return { key: 'done', title: v.winner === v.myTeam ? '¡Ganaron!' : 'Perdieron', sub: ` llegó a ${v.target}.`, tone: v.winner === v.myTeam ? 'green' : 'red' };
+  const o = v.hand?.over;
+  if (o) return { key: `over-${v.handNo}`, eyebrow: `Mano ${v.handNo}`, title: o.winner === v.myTeam ? '¡Mano para ustedes!' : `Mano para el `+ (o.winner === 0 ? 'equipo A' : 'equipo B'), sub: `+${o.points} · ${o.why}`, tone: o.winner === v.myTeam ? 'gold' : 'blue' };
+  return null;
+}
+
+function now(v: View, api: GameApi): NowLine | null {
+  if (v.done) return null;
+  if (v.can.target) return { text: 'Elegí a cuánto se juega', me: true };
+  const h = v.hand; if (!h) return { text: 'El anfitrión elige a cuánto se juega' };
+  if (h.over) return { text: `Mano para ${teamName(h.over.winner)} (+${h.over.points})` };
+  if (v.can.answer) return { text: v.can.answer === 'truco' ? 'Te cantaron truco: ¿quiero o no quiero?' : 'Te cantaron envido: respondé', me: true, tone: 'red' };
+  if (h.trucoPending || h.envido.pending) return { text: 'Esperando la respuesta…' };
+  return h.turn === api.me ? { text: 'Te toca jugar una carta', me: true } : { text: `Juega ${api.name(h.turn)}`, who: h.turn };
+}
+
 export const truco: GameDef<State, View> = {
   id: 'truco',
   name: 'Truco',
@@ -51,5 +69,7 @@ export const truco: GameDef<State, View> = {
   isDone: (st) => st.done,
   Screen,
   feedback,
+  moment,
+  now,
   debug: (st) => ({ pescador: st.hand && !st.hand.over ? st.hand.turn : undefined }),
 };

@@ -55,3 +55,35 @@
 .bite{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(224,80,58,.12);border:1px solid rgba(224,80,58,.45);font-weight:700;font-size:14px}
 .bite input{width:22px;height:22px;flex:none;accent-color:var(--red)}
 .mix-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+/* ---------- rework ---------- */
+.lobos .phase-pane{animation:enter .4s var(--ease-out) both}
+.lobos .lb-phase{position:relative;overflow:hidden}
+.lobos .lb-phase.night{box-shadow:inset 0 0 60px rgba(124,98,214,.18)}
+.rolehold{flex-direction:column;gap:2px;min-width:56px;min-height:56px;margin-left:0;padding:6px;border-radius:18px;font-size:11px}
+.lobos .target{display:flex;flex-direction:row;align-items:center;gap:8px;text-align:left;transition:transform .12s var(--ease-pop),border-color .15s,background .15s}
+.target:active{transform:scale(.96)}
+.target .tt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.target .tt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.target.on{animation:pop-in .3s var(--ease-pop)}
+.target.wide{grid-column:1/-1;justify-content:center}
+.target.nadie{justify-content:center;border-style:dashed}
+.picked{margin:10px 0 0;text-align:center;font-weight:800;color:var(--ok)}
+.progress{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:800;color:var(--mute)}
+.pfichas{display:flex}
+.pfichas>span{margin-left:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
+.pfichas>span:first-child{margin-left:0}
+.pfichas>span.in{animation:pop-in .35s var(--ease-pop)}
+.pack-picks .pick{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:99px;background:rgba(0,0,0,.25);font-weight:800}
+.pack-picks .pick.dead{opacity:.5}
+.deaths{display:grid;gap:8px;margin:12px 0}
+.death{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(0,0,0,.25)}
+.death>span:not(.ficha){flex:1}
+.town li{min-height:52px}
+.town .tt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.15}
+.town .tt .tag{margin:2px 0 0}
+.tally{margin-top:14px;padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.trow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.trow.out .tname{color:#ff9b8f}
+.tname{font-weight:900;min-width:84px}
+.tv{display:flex;flex-wrap:wrap;gap:3px}

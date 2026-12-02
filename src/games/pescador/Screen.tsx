@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Fish, Hook, Lake } from '../../components/art';
 import { HoldButton } from '../../components/Hold';
+import { Count, Ficha, GameHeader } from '../../components/ui';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { plural, ranks } from '../../lib/util';
@@ -19,12 +20,14 @@ export function Screen({ view, api }: P) {
   return <FishPlay key={view.ti} view={view} api={api} />;
 }
 
-function Top({ view, api }: P) {
+function Top({ view, api, title }: P & { title?: string }) {
+  const isP = view.pesc === api.me;
   return (
-    <div className="g-top">
-      <span className="pill">Ronda {Math.min(view.ti + 1, view.turns)} de {view.turns}</span>
-      <span className="pesc-tag"><Hook h={24} /> Pesca <b>{who(api, view.pesc, 'vos')}</b></span>
-    </div>
+    <GameHeader
+      eyebrow={`El Pescador · ronda ${Math.min(view.ti + 1, view.turns)} de ${view.turns}`}
+      title={title ?? (isP ? 'Sos el pescador' : `Pesca ${api.name(view.pesc)}`)}
+      right={<span className="pesc-badge" aria-label={`Pesca ${who(api, view.pesc, 'vos')}`}><Ficha look={api.look(view.pesc)} s={46} /><span className="pesc-hook"><Hook h={26} /></span></span>}
+    />
   );
 }
 
@@ -42,8 +45,8 @@ function Pot({ view }: { view: View }) {
   return (
     <div className="pot">
       <span>Botín</span>
-      <span className="pf">{view.pot ? Array.from({ length: view.pot }, (_, i) => <Fish key={i} color="blue" w={30} />) : <span className="zero">Vacío por ahora</span>}</span>
-      <b>{view.pot}</b>
+      <span className="pf">{view.pot ? Array.from({ length: view.pot }, (_, i) => <span key={i} className="pop-in"><Fish color="blue" w={30} /></span>) : <span className="zero">Vacío por ahora</span>}</span>
+      <b><Count value={view.pot} /></b>
     </div>
   );
 }
@@ -96,6 +99,7 @@ function PescadorPlay({ view, api }: P) {
             <button key={id} className={`fishb ${c ? 'caught' : ''} ${selected === id ? 'sel' : ''}`} disabled={c || !shown} aria-pressed={selected === id}
               onClick={() => { setSel(selected === id ? null : id); setArmed(false); fx.vib(10); }}>
               <span className="num">{i + 1}</span>
+              <span className="fficha"><Ficha look={api.look(id)} s={24} /></span>
               <Fish color={c ? 'blue' : 'gray'} w={74} />
               <span className="nm">{api.name(id)}</span>
               <span className="st">{c ? 'Era azul' : selected === id ? 'Elegido' : 'En el agua'}</span>
@@ -141,7 +145,7 @@ function FishPlay({ view, api }: P) {
       <h3 className="sec">Responden en este orden</h3>
       <ol className="speak">
         {view.speak.map((id, i) => (
-          <li key={id} className={`${id === api.me ? 'me' : ''} ${view.caught.includes(id) ? 'caught' : ''}`}><span className="n">{i + 1}</span>{who(api, id)}</li>
+          <li key={id} className={`${id === api.me ? 'me' : ''} ${view.caught.includes(id) ? 'caught' : ''}`}><span className="n">{i + 1}</span><Ficha look={api.look(id)} s={22} />{who(api, id)}</li>
         ))}
       </ol>
       <Pot view={view} />
@@ -152,6 +156,7 @@ function FishPlay({ view, api }: P) {
           return (
             <div key={id} className={`fishb ${c ? 'caught' : ''} ${id === api.me ? 'me' : ''}`}>
               <span className="num">{i + 1}</span>
+              <span className="fficha"><Ficha look={api.look(id)} s={22} /></span>
               <Fish color={c ? 'blue' : 'gray'} w={64} />
               <span className="nm">{who(api, id)}</span>
               <span className="st">{c ? 'Pescado: era azul' : 'En el agua'}</span>
@@ -180,18 +185,18 @@ function Reveal({ view, api }: P) {
   const canNext = isP || api.isHost;
   return (
     <>
-      <Top view={view} api={api} />
-      <div className={`banner ${B[2]}`}>{r.type === 'red' ? <Fish color="red" w={62} /> : <Hook h={46} />}<div><h2>{B[0]}</h2><p>{B[1]}</p></div></div>
+      <Top view={view} api={api} title="Revelación" />
+      <div className={`banner pop-in ${B[2]} ${r.type === 'red' ? 'shake' : ''}`}>{r.type === 'red' ? <Fish color="red" w={62} /> : <Hook h={46} />}<div><h2>{B[0]}</h2><p>{B[1]}</p></div></div>
       <Card view={view} withAnswer />
-      <div className="redwas"><Fish color="red" w={54} /><p>El pez rojo era <b>{who(api, view.red!, 'vos')}</b></p></div>
+      <div className="redwas reveal-red"><span className="redfish"><Fish color="red" w={54} /></span><Ficha look={api.look(view.red!)} s={34} /><p>El pez rojo era <b>{who(api, view.red!, 'vos')}</b></p></div>
       {ds.length > 0 && (
         <>
           <h3 className="sec">Puntos de esta ronda</h3>
-          <ul className="deltas">{ds.map((x) => <li key={x.id}><span className="plus">+{x.n}</span><b>{who(api, x.id)}</b><span className="why">{why(x.id)}</span></li>)}</ul>
+          <ul className="deltas stagger">{ds.map((x) => <li key={x.id}><span className="plus">+{x.n}</span><Ficha look={api.look(x.id)} s={26} /><b>{who(api, x.id)}</b><span className="why">{why(x.id)}</span></li>)}</ul>
         </>
       )}
       <h3 className="sec">Tabla</h3>
-      <ul className="board">{table.map((x) => <li key={x.id}><span className="nm">{who(api, x.id)}</span><span className="sc">{x.score}</span></li>)}</ul>
+      <ul className="board stagger">{table.map((x) => <li key={x.id}><Ficha look={api.look(x.id)} s={26} /><span className="nm">{who(api, x.id)}</span><span className="sc"><Count value={x.score} /></span></li>)}</ul>
       <div className="actions">
         {canNext
           ? <button className="btn" onClick={() => send(api, { t: 'next', ti: view.ti })}>{view.ti + 1 >= view.turns ? 'Ver el resultado final' : 'Siguiente ronda'}</button>
@@ -210,13 +215,14 @@ function Final({ view, api }: P) {
     <>
       <div className="final">
         <div className="art"><Lake redX={120} /></div>
-        <h2>{winners.length > 1 ? '¡Empate!' : winners[0]?.id === api.me ? '¡Ganaste!' : `¡Ganó ${api.name(winners[0]?.id ?? '')}!`}</h2>
+        {winners.length === 1 && <div className="final-ficha pop-in"><Ficha look={api.look(winners[0].id)} s={72} crown /></div>}
+        <h2 className="pop-in">{winners.length > 1 ? '¡Empate!' : winners[0]?.id === api.me ? '¡Ganaste!' : `¡Ganó ${api.name(winners[0]?.id ?? '')}!`}</h2>
         <p>{winners.length > 1 ? `${winners.map((w) => who(api, w.id)).join(', ')} con ${top}. Desempaten en voz alta.` : `Con ${top} ${plural(top, 'punto')}.`}</p>
       </div>
-      <ol className="rank">
+      <ol className="rank stagger">
         {res.map((r, i) => (
           <li key={r.id} className={rk[i] === 1 ? 'first' : ''}>
-            <span className="pos">{rk[i]}</span><span className="nm">{who(api, r.id)}</span>
+            <span className="pos">{rk[i]}</span><Ficha look={api.look(r.id)} s={30} /><span className="nm">{who(api, r.id)}</span>
             {night[r.id] ? <span className="nb">+{night[r.id]} noche</span> : null}
             <span className="sc">{r.score}</span>
           </li>
@@ -240,6 +246,5 @@ export function feedback(prev: View, v: View, api: GameApi) {
     else if (e.end && !isP) reveal();
   } else if (e.type === 'stop') { if (isP) fx.play('coin'); reveal(); }
   else if (e.type === 'skip') reveal();
-  else if (e.type === 'round') { fx.vib(30); if (isP) fx.play('bubble'); }
-  else if (e.type === 'done') { fx.vib([30, 60, 30, 60, 80]); if (api.isHost) fx.play('chime'); }
+  // El comienzo de cada ronda y el final los anuncia la app (moment).
 }

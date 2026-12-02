@@ -4,12 +4,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HoldButton } from '../../components/Hold';
+import { Count, Ficha, GameHeader, TimerRing } from '../../components/ui';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { plural, ranks } from '../../lib/util';
 import { Crown, SealIcon } from './art';
 import { CARD, targetsOf, type CardDef, type Mode, type TargetSpec } from './cards';
-import { Die, DiceShow, PeekModal, PlayFlash, useGoldDeltas } from './Fx';
+import { Die, DiceShow, PeekModal, PlayFlash, ReportShow } from './Fx';
+import { T_ACCUSE, T_COBRO, T_NEG, T_SEALS } from './engine';
 import type { Action, StepView, View } from './logic';
 import './crown.css';
 
@@ -24,8 +26,10 @@ const fmt = (api: GameApi, text: string) => text.replace(/\{\{([^}]+)\}\}/g, (_,
 const who = (api: GameApi, id: PlayerId) => (id === api.me ? 'Vos' : api.name(id));
 
 /** Hora del anfitrión: los relojes de los celus pueden estar corridos. */
-function useClock(hostNow: number) {
-  const offset = useMemo(() => hostNow - Date.now(), [hostNow]);
+/** Hora del juego en el anfitrión. Se recalcula con cada vista nueva (por ejemplo, al salir de una pausa). */
+function useClock(hostNow: number, view: object) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const offset = useMemo(() => hostNow - Date.now(), [hostNow, view]);
   const [t, setT] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setT(Date.now()), 500); return () => clearInterval(i); }, []);
   return t + offset;
@@ -51,7 +55,7 @@ function Sheet({ children, onClose, tone }: { children: ReactNode; onClose?: () 
 }
 
 export function Screen({ view, api }: P) {
-  const now = useClock(view.now);
+  const now = useClock(view.now, view);
   const [open, setOpen] = useState<string | null>(null);
   if (view.done) return <Final view={view} api={api} />;
   const head = view.steps[0];
@@ -78,41 +82,71 @@ export function Screen({ view, api }: P) {
       )}
       <PlayFlash view={view} api={api} />
       <DiceShow view={view} api={api} />
+      <ReportShow view={view} api={api} />
       <PeekModal view={view} api={api} />
     </div>
   );
 }
 
 // ---------- estado de la ronda ----------
+const PHASE_SECS: Partial<Record<View['phase'], number>> = { seals: T_SEALS / 1000, negotiation: T_NEG / 1000, accuse: T_ACCUSE / 1000, cobro: T_COBRO / 1000 };
+
 function Hud({ view, api, now }: P & { now: number }) {
   const mine = view.phase === 'turns' && view.cur === api.me;
   const timed = ['seals', 'negotiation', 'accuse', 'cobro'].includes(view.phase) && !view.steps.length;
+  const left = Math.max(0, Math.ceil((view.deadline - now) / 1000));
+  const title = view.phase === 'turns' && view.cur ? (mine ? 'Tu turno' : `Turno de ${api.name(view.cur)}`) : PHASE[view.phase];
   return (
-    <div className="hud">
-      <div className="hud-row">
-        <span className="hud-round">Ronda {view.round}/{view.rounds}</span>
-        <span className="hud-phase">{PHASE[view.phase]}{view.phase === 'turns' ? (view.dir === 1 ? ' ↻' : ' ↺') : ''}</span>
-        {timed && <Countdown deadline={view.deadline} now={now} />}
-        <span className="hud-king"><Crown s={20} /> {api.name(view.king)}{view.king === api.me && <span className="tag">vos</span>}</span>
-      </div>
-      {view.phase === 'turns' && view.cur && (
-        <div className={`hud-turn ${mine ? 'mine' : ''}`}>
-          {mine ? <><b>Tu turno</b> · {view.playsLeft} {plural(view.playsLeft, 'jugada')}. Tocá una carta de tu mano.</>
-            : <>Juega <b>{api.name(view.cur)}</b> · {view.playsLeft} {plural(view.playsLeft, 'jugada')}</>}
-        </div>
-      )}
+    <GameHeader
+      eyebrow={<>Ronda {view.round} de {view.rounds}{view.phase === 'turns' ? (view.dir === 1 ? ' · ↻' : ' · ↺') : ''}</>}
+      title={title}
+      right={<>
+        {view.phase === 'turns' && view.cur && (
+          <span className="plays" aria-label={`${view.playsLeft} ${plural(view.playsLeft, 'jugada')}`}>
+            {Array.from({ length: Math.max(view.playsLeft, 0) }, (_, i) => <i key={i} className="pop-in" />)}
+          </span>
+        )}
+        {timed && <TimerRing left={left} total={Math.max(left, PHASE_SECS[view.phase] ?? left)} />}
+      </>}
+    />
+  );
+}
+
+/** Las parejas (o grupos) de una tirada, con el dado de cada uno a medida que tiran. */
+function Groups({ step, api }: { step: StepView; api: GameApi }) {
+  if (!step.groups) return null;
+  const ans = step.answers ?? {};
+  return (
+    <div className="groups">
+      {step.groups.map((g, i) => [g, i] as const).sort((a, b) => Number(b[0].includes(api.me)) - Number(a[0].includes(api.me))).map(([g, i]) => {
+        const mine = g.includes(api.me);
+        const bad = g.some((p) => ans[p] === '1');
+        return (
+          <div key={i} className={`group ${mine ? 'mine' : ''} ${bad ? 'bad' : ''}`}>
+            <span className="glabel">{mine ? 'Tu pareja' : g.length === 1 ? 'Sin pareja' : `Pareja ${i + 1}`}</span>
+            {g.map((p) => (
+              <span key={p} className="gmember">
+                <Ficha look={api.look(p)} s={30} />
+                <b>{who(api, p)}</b>
+                {ans[p] ? <span key={ans[p]} className="pop-in"><Die value={Number(ans[p])} s={30} /></span> : <span className="gwait">…</span>}
+              </span>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function WaitBar({ step, api, now }: { step: StepView; api: GameApi; now: number }) {
   const names = step.who.map((p) => who(api, p)).join(', ');
-  const ans = step.answers ? Object.entries(step.answers) : [];
+  const ans = step.groups ? [] : step.answers ? Object.entries(step.answers) : [];
   const label = (v: string) => (step.kind === 'roll' ? `🎲 ${v}` : step.kind === 'chivo' ? `→ ${api.name(v)}` : ({ si: 'sí', no: 'no', rey: 'con el rey', traidor: 'con el traidor', pass: 'paso' } as Record<string, string>)[v] ?? v);
   return (
     <div className="waitbar">
       <div className="prompt-h"><span>⏳ <b>{step.title}</b> · esperando a {names}{step.answered ? ' (ya respondiste)' : ''}</span><Countdown deadline={step.deadline} now={now} /></div>
       {ans.length > 0 && <div className="wait-ans">{ans.map(([p, v]) => <span key={p} className="chip-s"><b>{who(api, p)}</b> {label(v)}</span>)}</div>}
+      <Groups step={step} api={api} />
     </div>
   );
 }
@@ -127,6 +161,7 @@ function Prompt({ step, api, now }: { step: StepView; api: GameApi; now: number 
       <div className="prompt roll">
         {head}
         <p>{fmt(api, step.text)}</p>
+        <Groups step={step} api={api} />
         <button className="rollbtn" onClick={() => send(api, { t: 'answer', step: step.id, v: 'roll' })} aria-label="Tirar el dado">
           <Die value={5} s={96} />
           <span>Tocá para tirar el dado</span>
@@ -297,25 +332,42 @@ function Cobro({ view, api, now }: P & { now: number }) {
 }
 
 // ---------- la corte ----------
-function Court({ view, api }: P) {
-  const deltas = useGoldDeltas(view);
+/** Cartas boca abajo que puso el rey delante de alguien (caballeros o faroles). */
+function Knights({ n, s = 16 }: { n: number; s?: number }) {
+  if (!n) return null;
   return (
-    <section className="court-grid">
-      {view.players.map((p) => (
-        <div key={p.id} className={`tile ${p.king ? 'king' : ''} ${view.cur === p.id ? 'cur' : ''} ${p.id === api.me ? 'me' : ''}`}>
-          <div className="tile-name">{p.king && <Crown s={18} />}<b>{api.name(p.id)}</b>{p.id === api.me && <span className="tag">vos</span>}</div>
-          <div className="tile-gold">
-            {deltas[p.id] ? <span key={`${p.id}-${p.gold}`} className={`gdelta ${deltas[p.id] < 0 ? 'neg' : ''}`}>{deltas[p.id] > 0 ? '+' : ''}{deltas[p.id]}</span> : null}
-            {p.gold}
-          </div>
-          <div className="tile-tags">
-            {p.knights.length > 0 && <span className="chip-s knight">🛡️ {p.knights.length > 1 ? `×${p.knights.length}` : ''}</span>}
-            {p.status.map((s, i) => <span key={i} className="chip-s">{STATUS[s] ?? s}</span>)}
-            {view.phase === 'seals' && !p.king && <span className="chip-s">{p.sealed ? '✓ eligió' : '… elige'}</span>}
-            {view.phase === 'negotiation' && p.ready && <span className="chip-s">✓ listo</span>}
-          </div>
-        </div>
+    <span className="knights" aria-label={`${n} ${n > 1 ? 'cartas boca abajo' : 'carta boca abajo'} del rey`}>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className="kcard pop-in" style={{ width: s, height: s * 1.35 }}>
+          <svg width={s * 0.55} height={s * 0.6} viewBox="0 0 24 26" aria-hidden="true"><path d="M12 2l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V5z" fill="#f3d3a0" /></svg>
+        </span>
       ))}
+    </span>
+  );
+}
+
+function Court({ view, api }: P) {
+  return (
+    <section className="court">
+      {view.players.map((p) => {
+        const cur = view.phase === 'turns' && view.cur === p.id;
+        return (
+          <div key={p.id} className={`tile ${p.king ? 'king' : ''} ${cur ? 'cur' : ''} ${p.id === api.me ? 'me' : ''}`}>
+            <Ficha look={api.look(p.id)} s={40} crown={p.king} />
+            <div className="tile-body">
+              <div className="tile-name"><b>{p.id === api.me ? 'Vos' : api.name(p.id)}</b>{cur && <span className="turn-dot" aria-label="juega ahora" />}</div>
+              <div className="tile-gold"><Count value={p.gold} /></div>
+            </div>
+            <div className="tile-tags">
+              <Knights n={p.knights.length} />
+              {p.status.map((s, i) => <span key={i} className="chip-s">{STATUS[s] ?? s}</span>)}
+              {view.phase === 'seals' && !p.king && <span className={`chip-s ${p.sealed ? 'ok' : ''}`}>{p.sealed ? '✓' : '…'}</span>}
+              {view.phase === 'negotiation' && p.ready && <span className="chip-s ok">✓ listo</span>}
+            </div>
+          </div>
+        );
+      })}
+      {view.players.some((p) => p.knights.length) && <p className="knights-note"><Knights n={1} s={12} /> Puesta por el rey: caballero… o farol. Se van si cae su corona.</p>}
     </section>
   );
 }
@@ -350,7 +402,7 @@ function Dock({ view, api, open, setOpen }: P & { open: string | null; setOpen: 
   return (
     <div className="dock">
       <div className="dock-top">
-        <span className="dock-gold">{view.me.gold}<small> oro</small></span>
+        <span className="dock-gold"><Count value={view.me.gold} /><small> oro</small></span>
         {view.me.isNoble && view.me.seal && (
           <HoldButton className="sealhold" reveal={<div><SealIcon seal={view.me.seal} s={180} /><h2 className="secret-t">{SEAL[view.me.seal]}</h2><p className="ov-hint">Soltá para esconderlo</p></div>}>
             <SealIcon seal={null} s={28} /><span>Mantené: tu sello</span>
@@ -421,17 +473,28 @@ function CardActions({ uid, id, why, view, api, close }: { uid: string; id: stri
 
 function TargetPicker({ spec, specs, chosen, view, api, onPick, includeMe }: { spec: TargetSpec; specs: TargetSpec[]; chosen: string[]; view: View; api: GameApi; onPick: (x: string) => void; includeMe?: boolean }) {
   const nobles = view.players.filter((p) => !p.king).map((p) => p.id);
-  let list: { k: string; label: string; sub?: string }[];
+  let list: { k: string; label: string; sub?: string; pid?: PlayerId }[];
   if (spec.kind === 'knight') list = view.players.flatMap((p) => p.knights.map((k) => ({ k: k.uid, label: `Caballero de ${who(api, p.id)}` })));
   else {
     const ids = spec.kind === 'noble' ? nobles.filter((x) => x !== api.me) : spec.kind === 'nobleAny' ? nobles : view.players.map((p) => p.id).filter((x) => includeMe || x !== api.me);
     const before = specs.slice(0, chosen.length).map((s, i) => (s.kind === spec.kind ? chosen[i] : null));
-    list = ids.filter((x) => !before.includes(x)).map((x) => ({ k: x, label: (x === view.king ? '👑 ' : '') + who(api, x), sub: `${view.players.find((p) => p.id === x)?.gold ?? 0} oro` }));
+    list = ids.filter((x) => !before.includes(x)).map((x) => ({ k: x, label: who(api, x), sub: `${view.players.find((p) => p.id === x)?.gold ?? 0} oro`, pid: x }));
   }
   return (
     <div className="picker">
       <p><b>{spec.label}</b>{chosen.length ? ` (${chosen.length + 1} de ${specs.length})` : ''}</p>
-      <div className="target-grid">{list.map((o) => <button key={o.k} className="target" onClick={() => onPick(o.k)}><b>{o.label}</b>{o.sub && <small>{o.sub}</small>}</button>)}</div>
+      <div className="target-grid">
+        {list.map((o) => {
+          const pl = o.pid ? view.players.find((p) => p.id === o.pid) : undefined;
+          return (
+            <button key={o.k} className="target ctarget" onClick={() => onPick(o.k)}>
+              {o.pid && <Ficha look={api.look(o.pid)} s={30} crown={pl?.king} />}
+              <span><b>{o.label}</b>{o.sub && <small>{o.sub}</small>}</span>
+              {pl && <Knights n={pl.knights.length} s={12} />}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -499,7 +562,7 @@ function Final({ view, api }: P) {
       <ol className="rank">
         {res.map((r, i) => (
           <li key={r.id} className={r.id === view.king ? 'first' : ''}>
-            <span className="pos">{rk[i]}</span><span className="nm">{who(api, r.id)}</span>
+            <span className="pos">{rk[i]}</span><Ficha look={api.look(r.id)} s={30} crown={r.id === view.king} /><span className="nm">{who(api, r.id)}</span>
             {night[r.id] ? <span className="nb">+{night[r.id]} noche</span> : null}
             <span className="sc">{r.score}</span>
           </li>
@@ -514,13 +577,9 @@ function Final({ view, api }: P) {
 }
 
 // ---------- sonido y vibración ----------
-export function feedback(prev: View, v: View, api: GameApi) {
+export function feedback(prev: View, v: View) {
+  // Los cambios de fase, de turno y de rey los anuncia la app (moment). Acá: te toca responder algo.
   const myPromptNow = v.steps[0]?.mine && v.steps[0].id !== (prev.steps[0]?.mine ? prev.steps[0].id : -1);
-  if (myPromptNow) fx.vib([30, 40, 30]);
-  if (v.ev.n === prev.ev.n) return;
-  // Los sonidos para todos suenan solo en el celu del anfitrión, para no armar un coro.
-  if (v.ev.type === 'crown') { fx.vib([40, 60, 40]); if (api.isHost) fx.play('chime'); }
-  else if (v.ev.type === 'turn' && v.ev.who === api.me) { fx.vib(40); fx.play('bubble'); }
-  else if (v.ev.type === 'round' || v.ev.type === 'cobro' || v.ev.type === 'negotiation') fx.vib(25);
-  else if (v.ev.type === 'done') { fx.vib([30, 60, 30, 60, 80]); if (api.isHost) fx.play('chime'); }
+  if (myPromptNow) { fx.vib([80, 50, 80, 50, 120]); fx.play('alarm'); }
+  if (v.me.gold > prev.me.gold) fx.play('coin');
 }

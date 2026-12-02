@@ -1,11 +1,12 @@
 // Motor de Heavy is the Crown: estado, oro, corona, turnos, pasos pendientes y sellos.
 // Corre en el celu del anfitrión y no depende de React ni del navegador.
+import { gameNow } from '../../core/clock';
 import type { PlayerId, Result } from '../../core/types';
 import { shuffle } from '../../lib/util';
 import { CARD, CARDS, type Deck } from './cards';
 
 // ---------- reloj y azar (los tests los reemplazan) ----------
-let clock = () => Date.now();
+let clock = () => gameNow();
 let rng = () => Math.random();
 export function __setClock(fn: () => number) { clock = fn; }
 export function __setRng(fn: () => number) { rng = fn; }
@@ -57,6 +58,8 @@ export type StepKind = 'react' | 'choice' | 'vote' | 'support' | 'coronador' | '
 
 /** Una tirada de dado, para que todos los celus la animen. */
 export interface Roll { n: number; pid: PlayerId; value: number; label: string }
+/** Resumen público de algo que tocó a varios a la vez (por ejemplo, la Peste Negra), para mostrarlo claro en todos los celus. */
+export interface Report { n: number; title: string; lines: { text: string; tone?: 'good' | 'bad' }[] }
 /** La última carta jugada, para mostrarla en todas las pantallas (card null = caballero boca abajo). */
 export interface LastPlay { n: number; by: PlayerId; card: string | null; t: PlayerId[] }
 
@@ -116,6 +119,7 @@ export interface State {
   priv: Record<PlayerId, Peek[]>;
   ev: { n: number; type: string; who?: PlayerId };
   rolls: Roll[];
+  report: Report | null;
   lastPlay: LastPlay | null;
   done: boolean;
   debug: boolean;
@@ -142,6 +146,10 @@ export function peek(st: State, pid: PlayerId, title: string, lines: string[], c
 export function bump(st: State, type: string, who?: PlayerId) { st.ev = { n: st.ev.n + 1, type, who }; }
 
 /** Tira un dado por un jugador: queda en el registro y todos los celus lo animan. */
+export function report(st: State, title: string, lines: Report['lines']) {
+  st.report = { n: (st.report?.n ?? 0) + 1, title, lines };
+}
+
 export function rollFor(st: State, pid: PlayerId, label: string): number {
   const value = d6();
   st.rolls.push({ n: (st.rolls.at(-1)?.n ?? 0) + 1, pid, value, label });
@@ -290,7 +298,7 @@ export function create(ids: PlayerId[], opts: { debug: boolean }): State {
     crownFell: false, flags: { llamado: false, edicto: false },
     knights: [], statuses: [], feuds: [], debts: [], bets: [], marks: [],
     pending: [], seq: 0, neg: null, accused: null, cobro: null,
-    log: [], priv: {}, ev: { n: 0, type: 'start' }, done: false, debug: !!opts.debug, rolls: [], lastPlay: null,
+    log: [], priv: {}, ev: { n: 0, type: 'start' }, done: false, debug: !!opts.debug, rolls: [], report: null, lastPlay: null,
   };
   ids.forEach((p) => refill(st, p));
   log(st, `👑 ${nm(st, king)} arranca con 1000 de oro y es el rey. El resto arranca con 600.`);
