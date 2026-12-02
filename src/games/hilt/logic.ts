@@ -57,7 +57,7 @@ export const hasWon = (c: Chips) => COLORS.some((k) => c[k] >= WIN_SAME) || COLO
 export interface Battle {
   /** Cartas jugadas por cada uno, en orden. El que tiene el Favor lo trae como primera carta (vale 1, pero no cuenta como carta jugada). */
   rows: Record<PlayerId, CardId[]>;
-  /** Winter en el centro de la mesa (no es de la fila de nadie). */
+  /** Winter en el centro de la mesa (no está en ninguna fila, pero cuenta como carta jugada por quien la bajó). */
   winter: { by: PlayerId; id: CardId } | null;
   passed: Record<PlayerId, boolean>;
   turn: PlayerId;
@@ -167,11 +167,13 @@ export function decide(st: State): PlayerId {
   const totals = totalsOf(st);
   const top = Math.max(...st.seats.map((p) => totals[p]));
   let tied = st.seats.filter((p) => totals[p] === top);
-  // El Favor no sale de la mano de nadie: no cuenta como carta jugada ni como "carta más alta".
+  // Cuentan todas las cartas que bajaste de tu mano (también Winter, Fury, Legend, Bait y Crows).
+  // El Favor no: no salió de tu mano.
   const played = (p: PlayerId) => b.rows[p].filter((c) => c !== FAVOR);
+  const count = (p: PlayerId) => played(p).length + (b.winter?.by === p ? 1 : 0);
   if (tied.length > 1) {
-    const fewest = Math.min(...tied.map((p) => played(p).length));
-    tied = tied.filter((p) => played(p).length === fewest);
+    const fewest = Math.min(...tied.map(count));
+    tied = tied.filter((p) => count(p) === fewest);
   }
   if (tied.length > 1) {
     const best = (p: PlayerId) => Math.max(0, ...played(p).map(printed));
@@ -277,10 +279,12 @@ function apply(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
       log(st, `${nm(p)} juega Winter: todas las cartas de fuerza valen 1.`);
     } else if (k === 'crows') {
       log(st, `${nm(p)} juega Crows: la batalla termina ya.`);
+      b.rows[p].push(a.card); // queda en la fila: cuenta como carta jugada
       endBattle(st, 'crows');
       return true;
     } else if (k === 'doves') {
       log(st, `${nm(p)} juega Doves: la batalla termina ya.`);
+      b.rows[p].push(a.card);
       endBattle(st, 'doves');
       return true;
     } else {

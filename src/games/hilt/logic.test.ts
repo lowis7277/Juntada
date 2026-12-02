@@ -179,6 +179,29 @@ describe('quién gana la batalla', () => {
     expect(st.battle!.result!.totals[seat(st, 1)]).toBe(5);
     expect(st.battle!.result!.winner).toBe(seat(st, 0));
   });
+  it('todas las cartas que bajás cuentan como jugadas, Winter incluida', () => {
+    // s1 baja Winter y dos cartas de fuerza (3 cartas); s2 baja dos (2 cartas). Los dos suman 2.
+    // Si Winter no contara serían 2 y 2 y ganaría el 5 de s1.
+    const st = game(3, [['6.0'], ['winter.0', '5.0', '5.1'], ['2.0', '2.1']]);
+    start(st);
+    go(st, seat(st, 1), { t: 'play', card: 'winter.0' });
+    go(st, seat(st, 2), { t: 'play', card: '2.0' });
+    go(st, seat(st, 0), { t: 'pass' });
+    go(st, seat(st, 1), { t: 'play', card: '5.0' });
+    go(st, seat(st, 2), { t: 'play', card: '2.1' });
+    go(st, seat(st, 1), { t: 'play', card: '5.1' });
+    expect(st.battle!.result!.totals[seat(st, 1)]).toBe(2);
+    expect(st.battle!.result!.totals[seat(st, 2)]).toBe(2);
+    expect(st.battle!.result!.winner).toBe(seat(st, 2));
+  });
+  it('Crows y Doves quedan en la fila de quien los bajó', () => {
+    const st = game(3, [['6.0'], ['5.0'], ['crows.0']]);
+    start(st);
+    go(st, seat(st, 1), { t: 'play', card: '5.0' });
+    go(st, seat(st, 2), { t: 'play', card: 'crows.0' });
+    expect(st.battle!.rows[seat(st, 2)]).toEqual(['crows.0']);
+    expect(st.battle!.result!.totals[seat(st, 2)]).toBe(0);
+  });
   it('el Favor tampoco cuenta como "carta más alta"', () => {
     const st = game(3, [['4.0'], ['5.0'], ['6.0']]);
     start(st);

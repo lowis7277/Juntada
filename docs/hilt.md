@@ -39,7 +39,7 @@ Las cartas no se roban entre batallas: quedarse sin cartas (o ser el último con
 
 - Gana la fuerza total más alta.
 - **Desempate**, en este orden:
-  1. quien jugó **menos cartas** (el Favor no cuenta);
+  1. quien jugó **menos cartas**: cuentan todas las que bajaste de tu mano (Winter, Fury, Legend, Bait y Crows incluidas); el Favor no, porque no salió de tu mano;
   2. quien tiene la **carta más alta** en su fila (valor impreso; Legend 10; el Favor no cuenta);
   3. el primero en sentido horario **desde el que tiene el Favor** (él incluido).
 - El ganador **se lleva la ficha y el Favor**. El Favor queda como su primera carta de la próxima batalla.
@@ -69,7 +69,7 @@ fuerza = (suma de cartas de fuerza) × (2 si jugó Fury) + 10 por cada Legend + 
 | **Doves** | La batalla termina al instante. Nadie gana, el Favor queda donde estaba y **la ficha es la misma** para la próxima batalla (no se elige otra). |
 | **Fury** | Duplica la fuerza de todas tus cartas de fuerza. Un jugador solo puede jugar **una** Fury por batalla; varios jugadores pueden tener cada uno la suya. |
 | **Legend** | Vale 10. No la afectan Winter ni Fury. |
-| **Winter** | Se juega en el **centro** de la mesa (no en tu fila ni cuenta como carta tuya jugada). **Una sola por batalla.** |
+| **Winter** | Se juega en el **centro** de la mesa (no en tu fila, pero cuenta como carta que jugaste). **Una sola por batalla.** |
 
 ## Fin del juego
 
@@ -80,7 +80,7 @@ Gana quien junta **3 fichas del mismo color** o **1 ficha de cada color**. Se mi
 Cosas que el reglamento deja abiertas y acá quedaron así:
 
 - El **Favor no cuenta como carta jugada** ni como "carta más alta" en el desempate (lo confirma el tutorial en video).
-- **Winter** no cuenta como carta de la fila del que la jugó.
+- **Winter** va al centro, pero cuenta como carta jugada por quien la bajó.
 - Bait **sin** cartas de fuerza en tu fila no se puede jugar.
 - La mano se descarta **solo cuando elegís pasar y descartar**, y únicamente si no tenés cartas de fuerza. Nunca se descarta sola.
 - Tras **Doves**, la ficha queda igual aunque justo haya que redistribuir.
