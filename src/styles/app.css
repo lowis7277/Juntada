@@ -230,3 +230,19 @@ div.fishb{cursor:default}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media (min-width:420px){.school{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- El Pescador: rework ---------- */
+@keyframes caught{0%{transform:none}40%{transform:translateY(-14px) rotate(-20deg) scale(1.1)}100%{transform:rotate(180deg) scaleX(-1)}}
+@keyframes redfish{0%{transform:translateX(-30px) scale(.6);opacity:0}60%{transform:translateX(4px) scale(1.15);opacity:1}100%{transform:none}}
+.pesc-badge{position:relative;display:inline-flex}
+.pesc-hook{position:absolute;right:-8px;bottom:-6px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.fishb .fficha{position:absolute;right:8px;top:6px}
+.fishb.caught svg{animation:caught .6s var(--ease-out) both}
+.fishb .fficha svg,.fishb.caught .fficha svg{animation:none;transform:none}
+.fishb.sel{animation:pop-in .3s var(--ease-pop)}
+.speak li .ficha{margin-right:2px}
+.pot b .num{font-family:"Lilita One"}
+.reveal-red{animation:enter .45s .25s var(--ease-out) both}
+.reveal-red .redfish{display:inline-flex;animation:redfish .6s .4s var(--ease-pop) both}
+.deltas li .ficha,.board li .ficha{flex:none}
+.final-ficha{display:flex;justify-content:center;margin:14px 0 -4px}
