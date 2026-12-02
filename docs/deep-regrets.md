@@ -89,7 +89,7 @@ Lo que no te quedás vuelve mezclado al mazo. Cada tienda se visita una vez por 
 | Viernes | todos dan vuelta su Can of Worms boca arriba |
 | Sábado | todos reciben un dado naranja (si no alcanzan para todos, verde; si no, celeste) |
 
-Partida corta del reglamento: arrancar el martes (5 días). **? ¿La ofrecemos como opción?**
+Partida corta del reglamento (arrancar el martes): **no se ofrece**, siempre son 6 días.
 
 ### Montaje y penalidad
 
@@ -144,7 +144,7 @@ Acciones libres en Puerto: Dinks y provisiones, comer peces, salvavidas (−2 $ 
 
 ### Regrets
 
-- **Robar**: del mazo, lo mirás en secreto y queda boca abajo frente a vos. Si el mazo se acaba, del descarte (mezclado ?); si también se acaba, le sacás uno al azar a otro jugador que elijas.
+- **Robar**: del mazo, lo mirás en secreto y queda boca abajo frente a vos. Si el mazo se acaba, se mezcla el descarte y se roba de ahí; si también se acaba, le sacás uno al azar a otro jugador que elijas.
 - **Descartar**: elegís cuál (salvo "al azar") y va al descarte.
 - Si varios roban o descartan a la vez, se resuelve en orden de turno desde el primer jugador.
 - La **cantidad** de cartas es pública y mueve la locura en el momento. El **valor** es secreto y solo cuenta al final.
@@ -185,7 +185,7 @@ Los peces "a la vista" (Colossal Squid, Gloom Orphan, Parasitic Larvae, Eversqui
 | Dónde está cada uno (Mar y profundidad, o Puerto) | **Valor de los Regrets** de cada uno (solo se ve cuántas cartas tiene) |
 | Fishbucks, cantidad de Regrets, nivel de locura | Lo que espía cada uno (Can of Worms, Mermaid, Whispering Skull…) |
 | Dados frescos y gastados (con su valor) | Las cartas que mira en la tienda antes de elegir |
-| Caña y reel equipados, Can of Worms y Lifeboat (de qué lado) | **? Objetos sin equipar, provisiones y Dinks**: en la mesa no se dice. Propuesta: se ve cuántos tiene cada uno y no cuáles |
+| Cañas, reeles, provisiones y Dinks de cada uno (equipados o no), Can of Worms y Lifeboat (de qué lado) | |
 | Peces montados y peces "a la vista" | |
 | Quién tiene el salvavidas | |
 | Cardúmenes: cantidad, peces revelados y **tamaño** del de arriba boca abajo | |
@@ -208,12 +208,10 @@ Ninguna vibración ni anuncio depende de un dato secreto (por ejemplo, "robaste 
 
 ## Preguntas abiertas
 
-1. ¿Ofrecemos la partida corta (arranca el martes, 5 días)?
-2. ¿Los objetos sin equipar, provisiones y Dinks son secretos (se ve solo la cantidad) o públicos?
-3. Si se acaba el mazo de Regrets se roba "del descarte": ¿mezclado (lo más razonable, porque al descartar se elige cuál) ?
-4. Diving Lantern tiene "$1" donde las demás provisiones dicen "ITEM": ¿lo tomamos como un error de impresión y la tratamos como una provisión más?
-5. Selkie y Midas Devil (cruz): "All other players $" sin número: ¿1 $ a cada uno?
-6. Iron Coffin no tiene valor impreso (como Amulet y Whispering Skull): ¿no se vende ni puntúa?
+1. Selkie y Midas Devil (cruz): "All other players $" sin número: ¿1 $ a cada uno? En todas las cartas un ícono sin número vale 1 (por ejemplo "All players" + ícono de Regret es 1 Regret).
+2. Iron Coffin (II-10) no tiene valor impreso (como Amulet y Whispering Skull): ¿no se vende ni puntúa?
+
+Resueltas (Lowis, 2026-12-02): sin partida corta; cañas, reeles, provisiones y Dinks son públicos; si se acaba el mazo de Regrets se mezcla el descarte; Diving Lantern es una provisión normal.
 
 ## Catálogo de cartas
 
@@ -420,7 +418,7 @@ Tipos sin tamaño (Tidal Trafficker, Deep Dealer, Profound Peddler, Humpback Wha
 | SUP-08 | Book of the Deep | R + Peek at one row. |
 | SUP-09 | Halley's Diving Bell | Move your Boat down one Depth. |
 | SUP-10 | Restless Stone | 2R + 3⟲ |
-| SUP-11 | Diving Lantern | **?** (la esquina dice "$1" en vez de ITEM) · Reveal one column in any order. |
+| SUP-11 | Diving Lantern | (la esquina dice "$1" en vez de ITEM: es una provisión normal) · Reveal one column in any order. |
 | SUP-12 | Moonshine | 4✗R Random. |
 | SUP-13 | Cloche | (badge x2, no es descartable) You may mount a small Fish on this card. At the end of the game, if you have the highest Regret Value, discard it. Otherwise, double its Value. |
 | SUP-14 | Black Tea | ✗R |
