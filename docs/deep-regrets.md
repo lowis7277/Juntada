@@ -239,6 +239,11 @@ Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden 
 - **Nombres:** las cartas usan nombres en castellano (`names.ts`). Al mantener apretada una carta se ve también el nombre original.
 - **Tirar los dados:** en cada Refresco (al empezar el día y al llegar al Puerto) cada jugador toca "Tirar" en su celu; la tirada la hace el anfitrión, pero no avanza hasta que cada uno tira.
 - **Avisos:** cada cosa pública que pasa aparece arriba como aviso, con la carta y el motivo ("Por Lubina negra", "Por vender un pez maldito"). Lo secreto (lo que espiás, tus remordimientos) nunca va en un aviso.
+- **Pescadores:** antes del lunes, cada uno elige su pescador (Alba, Balb, Berp, Bert, Eela, Fred, Frod, Hogu, Hugo o Isla), sin repetir. Solo cambia el dibujo del tablero.
+- **Arte:** las cartas, los dorsos y los tableros usan el arte original (public/dr, en webp). El dorso de un pez muestra la sombra de su tamaño y nunca dice qué pez es.
+- **Tu tablero:** en la pestaña Bote está el tablero de tu pescador: los trofeos montados arriba, la plata marcada en su fila, los dados frescos y gastados en sus zonas, y abajo la lata, el bote, la caña y el reel.
+- **Pagar arrastrando:** con un pez en el anzuelo, arrastrás los dados hasta la carta (o los tocás). Tocar un dado que está sobre la carta lo devuelve.
+- **Mesa:** si un celu o tablet de la sala es la mesa, muestra el Mar y el Puerto originales con los cardúmenes, los barcos, el día, los mazos, lo que cada uno tiene a la vista y los avisos. No muestra nada secreto (hay un test).
 - **Desempate:** la pantalla final ordena por puntos, después menor valor de Regrets y después menos cartas; los puntos de la noche usan solo el puntaje.
 
 ## Catálogo de cartas

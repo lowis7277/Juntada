@@ -1,7 +1,7 @@
 // Pantalla de Deep Regrets, armada como un juego de celu: arriba tu estado y los jugadores,
 // al medio una pestaña (el Mar o el Puerto, tu mano, tu bote, qué pasó) y abajo una bandeja fija
 // con tus dados y lo que podés hacer ahora. Los avisos explican cada cosa que pasa.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { GameApi, PlayerId } from '../../core/types';
 import { Count, Ficha, GameHeader, Sheet } from '../../components/ui';
@@ -303,8 +303,7 @@ function Boat({ view, api, me, onItem }: P & { me: PlayerView; onItem: (c: Card)
   const m = madness(me.regrets);
   return (
     <section className="dr-tab">
-      <h3 className="dr-h">Montados <small>(al final valen ×2, ×3 y ×2)</small></h3>
-      <Mounted pl={me} />
+      <CaptainBoard pl={me} ring={view.ring === api.me} />
       <h3 className="dr-h">Objetos <small>(tocá para usar)</small></h3>
       <Items view={view} api={api} pl={me} onItem={onItem} />
       <h3 className="dr-h">Locura {m.level}</h3>
@@ -324,10 +323,7 @@ function PlayerDetail({ view, api, p }: P & { p: PlayerId }) {
     <div className="dr-detail">
       <p className="sub">{where(pl)} · {pl.bucks}$ · {pl.regrets} remordimientos (locura {m.level}: justos {sign(m.fair)}, malditos {sign(m.foul)}, máx. {m.maxDice} dados) · {pl.hand} peces en la mano</p>
       <p className="sub">Lata de lombrices {pl.worms ? 'boca arriba' : 'usada'} · Bote {pl.lifeboat ? 'sin usar' : 'usado (+10)'}{view.ring === p ? ' · tiene el salvavidas' : ''}</p>
-      <h3 className="dr-h">Dados</h3>
-      <div className="dr-dice">{pl.fresh.map((d) => <DieFace key={d.id} kind={d.kind} v={d.v} />)}{pl.spent.length > 0 && <span className="dr-spent">{pl.spent.map((d) => <DieFace key={d.id} kind={d.kind} v={d.v} s={26} dim />)}</span>}</div>
-      <h3 className="dr-h">Montados</h3>
-      <Mounted pl={pl} />
+      <CaptainBoard pl={pl} ring={view.ring === p} />
       {pl.shown.length > 0 && (<><h3 className="dr-h">A la vista</h3><div className="dr-fishgrid">{pl.shown.map((c) => <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} />}><FishCard id={c.id} small /></Peek>)}</div></>)}
       <h3 className="dr-h">Objetos</h3>
       <Items view={view} api={api} pl={pl} />
@@ -335,16 +331,46 @@ function PlayerDetail({ view, api, p }: P & { p: PlayerId }) {
   );
 }
 
-function Mounted({ pl }: { pl: PlayerView }) {
+/** Dónde cae cada número de la fila de plata del tablero (en % del ancho). */
+const BUCK_X = (n: number) => 44.6 + n * 5.05;
+
+/**
+ * El tablero del pescador, como en la mesa: los trofeos montados arriba, la plata marcada en su fila,
+ * los dados frescos y gastados en sus zonas, y abajo la lata, el bote, la caña y el reel.
+ */
+function CaptainBoard({ pl, ring }: { pl: PlayerView; ring?: boolean }) {
   const fresh = useNew(pl.mounted.flatMap((c) => (c ? [c.uid] : [])));
+  const spentNew = useNew(pl.spent.map((d) => d.id));
+  const rod = pl.items.find((c) => c.uid === pl.rod);
+  const reel = pl.items.find((c) => c.uid === pl.reel);
+  const gear = (c: Card | undefined, what: string) => (c
+    ? <Peek label={ITEM_BY_ID[c.id].name} info={<ItemInfo id={c.id} />}><ItemCard id={c.id} /></Peek>
+    : <span className="dr-cb-empty">{what}</span>);
   return (
-    <div className="dr-mounts">
-      {pl.mounted.map((c, i) => (
-        <div key={i} className="dr-mount">
-          <span className="dr-mount-x">×{MOUNTS[i]}</span>
-          {c ? <Peek label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} />} className={fresh.has(c.uid) ? 'dr-land' : ''}><FishCard id={c.id} small /></Peek> : <span className="dr-mount-e">vacío</span>}
+    <div className="dr-cb">
+      <div className="dr-cb-row top">
+        {pl.mounted.map((c, i) => (
+          <div key={i} className="dr-cb-cell">
+            {c ? <Peek label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} />} className={fresh.has(c.uid) ? 'dr-land' : ''}><FishCard id={c.id} small /></Peek>
+              : <span className="dr-cb-empty">×{MOUNTS[i]}</span>}
+          </div>
+        ))}
+      </div>
+      <div className="dr-cb-board">
+        <img src={img.captain(pl.capt ?? 'alba')} alt="" draggable={false} />
+        <span className="dr-cb-buck" style={{ left: `${BUCK_X(Math.min(pl.bucks, 10))}%` }} aria-label={`${pl.bucks} $`} />
+        <div className="dr-cb-fresh">{pl.fresh.map((d) => <DieFace key={`${d.id}:${d.v}`} kind={d.kind} v={d.v} s={24} />)}</div>
+        <div className="dr-cb-spent">{pl.spent.map((d) => <span key={d.id} className={spentNew.has(d.id) ? 'dr-spend' : ''}><DieFace kind={d.kind} v={d.v} s={18} dim /></span>)}</div>
+      </div>
+      <div className="dr-cb-row">
+        <div className="dr-cb-cell tokens">
+          <img className={pl.worms ? '' : 'used'} src={img.back('worms')} alt={pl.worms ? 'Lata de lombrices boca arriba' : 'Lata de lombrices usada'} />
+          <img className={pl.lifeboat ? '' : 'used'} src={img.back('lifeboat')} alt={pl.lifeboat ? 'Bote sin usar' : 'Bote usado'} />
+          {ring && <span className="dr-cb-ring" title="Salvavidas">🛟</span>}
         </div>
-      ))}
+        <div className="dr-cb-cell">{gear(rod, 'Sin caña')}</div>
+        <div className="dr-cb-cell">{gear(reel, 'Sin reel')}</div>
+      </div>
       {pl.cloche && <div className="dr-mount"><span className="dr-mount-x">Campana</span><FishCard id={pl.cloche.id} small /></div>}
     </div>
   );
@@ -409,18 +435,55 @@ function Waiting({ view, api }: P) {
   return <p className="dr-dock-wait">{t}{t && <span className="dr-dots"><i /><i /><i /></span>}</p>;
 }
 
-/** Tus dados: los frescos grandes, los gastados chiquitos y apagados. Ruedan cuando los tirás. */
-function DiceTray({ me, rolls, sel, onTap, flying }: { me: PlayerView; rolls: number; sel?: string[]; onTap?: (d: Die) => void; flying?: string[] }) {
+/**
+ * Tus dados: los frescos grandes, los gastados chiquitos y apagados. Ruedan cuando los tirás.
+ * Con `drop`, se pueden arrastrar hasta esa carta (por ejemplo, el pez del anzuelo): los que ya están
+ * sobre la carta no se ven en la bandeja.
+ */
+function DiceTray({ me, rolls, sel, onTap, flying, drop }: { me: PlayerView; rolls: number; sel?: string[]; onTap?: (d: Die) => void; flying?: string[]; drop?: RefObject<HTMLDivElement | null> }) {
   const spentNew = useNew(me.spent.map((d) => d.id));
+  const [ghost, setGhost] = useState<{ d: Die; x: number; y: number } | null>(null);
+  const start = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
+  const skipClick = useRef(false);
+  const over = (x: number, y: number) => {
+    const r = drop?.current?.getBoundingClientRect();
+    return !!r && x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 16 && y <= r.bottom + 16;
+  };
+  const mark = (on: boolean) => drop?.current?.classList.toggle('on', on);
+  const down = (e: ReactPointerEvent, d: Die) => {
+    if (!drop || !onTap) return;
+    start.current = { id: d.id, x: e.clientX, y: e.clientY, moved: false };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sin captura, igual anda */ }
+  };
+  const move = (e: ReactPointerEvent, d: Die) => {
+    const st = start.current;
+    if (!st || st.id !== d.id) return;
+    if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8) return;
+    st.moved = true;
+    setGhost({ d, x: e.clientX, y: e.clientY });
+    mark(over(e.clientX, e.clientY));
+  };
+  const up = (e: ReactPointerEvent, d: Die) => {
+    const st = start.current;
+    start.current = null; setGhost(null); mark(false);
+    if (!st?.moved) return;
+    skipClick.current = true;
+    if (over(e.clientX, e.clientY)) { fx.vib(12); fx.play('tap'); onTap?.(d); }
+  };
+  const shown = drop ? me.fresh.filter((d) => !sel?.includes(d.id)) : me.fresh;
   return (
     <div className="dr-tray">
       <div className="dr-tray-fresh">
-        {me.fresh.map((d, i) => (
+        {shown.map((d, i) => (
           <button key={`${d.id}:${d.v}:${rolls}`} type="button" style={{ '--i': i } as CSSProperties}
-            className={`dr-diebtn dr-roll ${sel?.includes(d.id) ? 'sel' : ''} ${flying?.includes(d.id) ? 'fly' : ''}`} disabled={!onTap} onClick={() => onTap?.(d)}>
+            className={`dr-diebtn dr-roll ${drop ? 'drag' : ''} ${sel?.includes(d.id) ? 'sel' : ''} ${flying?.includes(d.id) ? 'fly' : ''} ${ghost?.d.id === d.id ? 'lifted' : ''}`} disabled={!onTap}
+            onPointerDown={(e) => down(e, d)} onPointerMove={(e) => move(e, d)} onPointerUp={(e) => up(e, d)} onPointerCancel={() => { start.current = null; setGhost(null); mark(false); }}
+            onClick={() => { if (skipClick.current) { skipClick.current = false; return; } onTap?.(d); }}>
             <DieFace kind={d.kind} v={d.v} s={38} />
           </button>
         ))}
+        {ghost && createPortal(<span className="dr-ghost" style={{ left: ghost.x, top: ghost.y }}><DieFace kind={ghost.d.kind} v={ghost.d.v} s={46} /></span>, document.body)}
+        {drop && !shown.length && me.fresh.length > 0 && <span className="sub">Todos tus dados están sobre el pez.</span>}
         {!me.fresh.length && <span className="sub">Sin dados frescos</span>}
       </div>
       {me.spent.length > 0 && (
@@ -513,6 +576,7 @@ function HookPanel({ view, api, me, rolls }: P & { me: PlayerView; rolls: number
   const h = view.hook!;
   const [sel, setSel] = useState<string[]>([]);
   const [flying, setFlying] = useState<string[]>([]);
+  const dropRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setSel([]); setFlying([]); }, [h.uid]);
   if (!h.id) return null;
   const cost = h.cost;
@@ -542,7 +606,19 @@ function HookPanel({ view, api, me, rolls }: P & { me: PlayerView; rolls: number
   return (
     <section className="dr-hook">
       <div className="dr-hook-top">
-        <Peek label={f.name} info={<FishInfo id={h.id} />} className="dr-hook-card"><FishCard id={h.id} small diff={cost?.diff} /></Peek>
+        <div ref={dropRef} className={`dr-hook-card ${free ? '' : 'dr-drop'}`}>
+          <Peek label={f.name} info={<FishInfo id={h.id} />}><FishCard id={h.id} small diff={cost?.diff} /></Peek>
+          {!free && (
+            <div className="dr-hook-dice">
+              {me.fresh.filter((d) => sel.includes(d.id)).map((d) => (
+                <button key={d.id} type="button" className={`dr-diebtn ${flying.includes(d.id) ? 'fly' : 'dr-land'}`} aria-label="Sacar este dado del pez" onClick={() => setSel((s) => s.filter((x) => x !== d.id))}>
+                  <DieFace kind={d.kind} v={d.v} s={26} />
+                </button>
+              ))}
+            </div>
+          )}
+          {!free && !sel.length && <span className="dr-drop-hint">Arrastrá dados acá</span>}
+        </div>
         <div className="dr-hook-t">
           <p className="eyebrow">En tu anzuelo · {shoalName(h.s)}</p>
           <p className="dr-cost">{free ? 'Gratis' : `Dificultad ${cost?.diff}`}</p>
@@ -551,7 +627,7 @@ function HookPanel({ view, api, me, rolls }: P & { me: PlayerView; rolls: number
           {h.red > 0 && <p className="sub">Ya bajaste {h.red}.</p>}
         </div>
       </div>
-      {!free && <DiceTray me={me} rolls={rolls} sel={sel} flying={flying} onTap={(d) => setSel((s) => (s.includes(d.id) ? s.filter((x) => x !== d.id) : [...s, d.id]))} />}
+      {!free && <DiceTray me={me} rolls={rolls} sel={sel} drop={dropRef} onTap={(d) => setSel((s) => (s.includes(d.id) ? s.filter((x) => x !== d.id) : [...s, d.id]))} />}
       <div className="dr-hook-acts">
         <button type="button" className="btn" disabled={!valid} onClick={pay}>{free ? 'Atraparlo gratis' : 'Atraparlo'}</button>
         <ArmBtn className="btn ghost" armedText={me.fresh.length ? `Tocá de nuevo: gastás un dado de ${me.fresh.find((d) => d.id === dinkDie)?.v ?? '?'} y robás un cachivache` : 'Tocá de nuevo para soltarlo'} onGo={() => send(api, view, { t: 'dink', die: me.fresh.length ? dinkDie : null })}>Soltarlo</ArmBtn>
