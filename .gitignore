@@ -6,3 +6,5 @@ dist/
 # Sistema
 .DS_Store
 Thumbs.db
+# Imágenes del mod de Deep Regrets (solo referencia local, no se publican)
+deep-regrets-imagenes/
