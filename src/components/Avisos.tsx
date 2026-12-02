@@ -18,6 +18,8 @@ export const avisos = {
   next() { if (!items.length) return; items = items.slice(1); emit(); },
   /** Vacía la cola (por ejemplo al cambiar de jugador en el modo prueba). */
   clear() { if (!items.length) return; items = []; emit(); },
+  /** La cola actual; el primero es el que se ve. */
+  list(): readonly Item[] { return items; },
 };
 
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
