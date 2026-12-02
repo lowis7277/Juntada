@@ -132,16 +132,16 @@
 @keyframes h-fly{0%{left:50%;top:47%;transform:translate(-50%,-50%) scale(1.15)}35%{transform:translate(-50%,-50%) scale(1.6)}85%{opacity:1}100%{left:var(--x);top:var(--y);transform:translate(-50%,-50%) scale(.7);opacity:0}}
 .hc-pending.gone{border-color:transparent}
 /* Te pasaron. */
-.h-status.alert{border-color:var(--red);background:rgba(240,80,60,.14);animation:h-shake .4s}
+.h-status.alert{cursor:pointer;border-color:var(--red);background:rgba(240,80,60,.14);animation:h-shake .4s}
 .hs-alert{color:#ffb3a6}
 .h-me.hit .hm-line{border-color:var(--red);animation:h-shake .4s}
 @keyframes h-shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .h-me.hit .hm-line{transform:none}
 /* Anuncio de carta de destino. */
-.h-flash{position:fixed;left:50%;top:22%;z-index:55;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px 12px;border-radius:20px;background:rgba(4,18,26,.92);border:1px solid rgba(245,196,81,.5);box-shadow:0 12px 40px rgba(0,0,0,.5);pointer-events:none;text-align:center;max-width:280px;animation:h-flash 2.3s cubic-bezier(.2,1.2,.4,1) both}
+.h-flash{position:fixed;left:50%;top:22%;z-index:55;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px 12px;border-radius:20px;background:rgba(4,18,26,.92);border:1px solid rgba(245,196,81,.5);box-shadow:0 12px 40px rgba(0,0,0,.5);pointer-events:none;text-align:center;max-width:280px;animation:h-flash .5s cubic-bezier(.2,1.2,.4,1) both}
 .h-flash p{margin:4px 0 0;font-size:17px}
 .h-flash small{color:var(--mute);font-weight:800;font-size:13px}
 .h-flash .hcard{animation:h-flash-card .6s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes h-flash{0%{opacity:0;transform:translateX(-50%) translateY(-20px) scale(.8)}12%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+@keyframes h-flash{0%{opacity:0;transform:translateX(-50%) translateY(-20px) scale(.8)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
 @keyframes h-flash-card{from{transform:rotateY(90deg) scale(.6)}}
 @media (prefers-reduced-motion:reduce){.h-in,.h-deal,.hs-str,.h-fly,.h-flash,.h-flash .hcard,.h-status.alert,.h-me.hit .hm-line{animation-duration:.01s}}

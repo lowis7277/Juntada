@@ -1,7 +1,7 @@
 // Pantallas de Hilt como una mesa: vos abajo, los demás alrededor en el orden en que están sentados
 // (sentido horario), la ficha en juego en el centro y tu mano fija al pie. Cada celu ve solo su mano.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { avisos } from '../../components/Avisos';
 import type { GameApi, PlayerId } from '../../core/types';
 import type { SoundName } from '../../lib/fx';
 import { Peek } from '../../components/Peek';
@@ -104,12 +104,12 @@ export function Screen({ view, api }: P) {
   const [seat, setSeat] = useState<PlayerId | null>(null);
   const [tuto, openTuto, closeTuto] = useTutorial('hilt');
   const myTurn = view.phase === 'battle' && view.battle?.turn === api.me;
-  const passedBy = useOvertaken(view, api.me);
+  const [passedBy, seenPass] = useOvertaken(view, api.me);
   if (view.done) return <div className="hilt"><Final view={view} api={api} /><Log view={view} api={api} /></div>;
   return (
     <div className="hilt">
       <Top view={view} api={api} onHelp={openTuto} />
-      <Status view={view} api={api} passedBy={passedBy} />
+      <Status view={view} api={api} passedBy={passedBy} onSeen={seenPass} />
       <TableView view={view} api={api} onSeat={setSeat} hit={!!passedBy} />
       <Log view={view} api={api} />
       <div className="h-dock-space" />
@@ -133,8 +133,8 @@ function Top({ view, onHelp }: P & { onHelp: () => void }) {
   );
 }
 
-/** Quién te acaba de pasar en fuerza (durante unos segundos), o null. */
-function useOvertaken(v: View, me: PlayerId): PlayerId | null {
+/** Quién te acaba de pasar en fuerza, o null. Queda marcado hasta que tocás el aviso o vuelve a cambiar la batalla. */
+function useOvertaken(v: View, me: PlayerId): [PlayerId | null, () => void] {
   const t = tableOf(v);
   const L = t && v.phase === 'battle' ? leader(t) : null;
   const prev = useRef(L);
@@ -145,12 +145,7 @@ function useOvertaken(v: View, me: PlayerId): PlayerId | null {
     if (was === me && L && L !== me) setBy(L);
     else if (L === me || v.phase !== 'battle') setBy(null);
   }, [L, me, v.phase]);
-  useEffect(() => {
-    if (!by) return;
-    const id = setTimeout(() => setBy(null), 2800);
-    return () => clearTimeout(id);
-  }, [by]);
-  return by;
+  return [by, () => setBy(null)];
 }
 
 /** Número que cuenta hasta su valor nuevo y salta un poco al cambiar. */
@@ -173,35 +168,31 @@ function Count({ n }: { n: number }) {
   return <b key={n} className="hs-str">{shown}</b>;
 }
 
-/** Cuando otro baja una carta de destino, se anuncia en grande unos segundos en todos los celus. */
+/** Cuando otro baja una carta de destino, se anuncia en grande en todos los celus (en la cola de avisos: se cierra tocándolo). */
 function Flash({ view, api }: P) {
   const last = view.last;
   const seen = useRef(last?.n ?? 0);
-  const [show, setShow] = useState<View['last']>(null);
   const n = last?.n ?? 0;
   useEffect(() => {
     if (!last || n <= seen.current) return;
     seen.current = n;
-    if (last.by !== api.me && !isForce(last.card)) setShow(last);
+    if (last.by !== api.me && !isForce(last.card)) avisos.push(<FlashCard show={last} api={api} />, 'dim');
   }, [n]); // solo cuando llega una carta nueva: la vista cambia de objeto en cada mensaje
-  useEffect(() => {
-    if (!show) return;
-    const id = setTimeout(() => setShow(null), 2300);
-    return () => clearTimeout(id);
-  }, [show]);
-  if (!show) return null;
+  return null;
+}
+
+function FlashCard({ show, api }: { show: NonNullable<View['last']>; api: GameApi }) {
   const k = kindOf(show.card);
-  return createPortal(
-    <div className="h-flash" key={show.n} aria-live="polite">
+  return (
+    <div className="h-flash">
       <CardFace id={show.card} w={110} />
       <p><b>{api.name(show.by)}</b> jugó <b>{KIND_NAME[k]}</b></p>
       <small>{KIND_HINT[k]}.</small>
-    </div>,
-    document.body,
+    </div>
   );
 }
 
-function Status({ view, api, passedBy }: P & { passedBy: PlayerId | null }) {
+function Status({ view, api, passedBy, onSeen }: P & { passedBy: PlayerId | null; onSeen: () => void }) {
   const b = view.battle;
   const t = tableOf(view);
   let text: ReactNode = null;
@@ -228,7 +219,7 @@ function Status({ view, api, passedBy }: P & { passedBy: PlayerId | null }) {
   }
   if (!text) return null;
   if (passedBy) text = <><b className="hs-alert">¡{api.name(passedBy)} te pasó!</b> {text}</>;
-  return <p className={`h-status ${mine ? 'mine' : ''} ${passedBy ? 'alert' : ''}`} aria-live="polite">{text}</p>;
+  return <p className={`h-status ${mine ? 'mine' : ''} ${passedBy ? 'alert' : ''}`} aria-live="polite" onClick={passedBy ? onSeen : undefined}>{text}</p>;
 }
 
 function TableView({ view, api, onSeat, hit }: P & { onSeat: (p: PlayerId) => void; hit: boolean }) {
