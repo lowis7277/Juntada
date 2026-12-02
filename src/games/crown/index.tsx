@@ -25,7 +25,7 @@ const nm = (api: GameApi, id: string) => (id === api.me ? 'vos' : api.name(id));
 function moment(v: View, api: GameApi): Moment | null {
   const eyebrow = `Ronda ${v.round} de ${v.rounds}`;
   if (v.done) return { key: 'final', title: v.king === api.me ? '¡La corona es tuya!' : `¡${api.name(v.king)} se queda con la corona!`, tone: v.king === api.me ? 'green' : 'gold', who: v.king };
-  if (v.ev.type === 'crown' && v.phase === 'turns') return { key: `crown-${v.ev.n}`, eyebrow, title: v.king === api.me ? '¡Sos el nuevo rey!' : '¡Nuevo rey!', sub: v.king === api.me ? 'La corona pesa: ahora te toca sostenerla.' : `${api.name(v.king)} tiene más oro y se queda con la corona.`, tone: 'gold', who: v.king, forMe: v.king === api.me };
+  if (v.ev.type === 'crown') return { key: `crown-${v.ev.n}`, eyebrow, title: v.king === api.me ? '¡Sos el nuevo rey!' : '¡Nuevo rey!', sub: v.king === api.me ? 'La corona pesa: ahora te toca sostenerla.' : `${api.name(v.king)} tiene más oro y se queda con la corona.`, tone: 'gold', who: v.king, forMe: v.king === api.me };
   switch (v.phase) {
     case 'seals': return { key: `seals-${v.round}`, eyebrow, title: v.me.isNoble ? 'Elegí tu sello' : 'Los nobles eligen su sello', sub: v.me.isNoble ? 'En secreto: Lealtad o Conspiración.' : 'En secreto. Ni vos lo ves.', tone: 'gold', forMe: v.me.isNoble };
     case 'turns': return v.cur ? { key: `turn-${v.round}-${v.cur}`, eyebrow, title: v.cur === api.me ? 'Tu turno' : `Turno de ${api.name(v.cur)}`, sub: v.cur === api.me ? `${v.playsLeft} jugadas: tocá una carta de tu mano.` : undefined, tone: v.cur === api.me ? 'gold' : 'blue', who: v.cur, forMe: v.cur === api.me } : null;
