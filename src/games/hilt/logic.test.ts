@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  act, chipTotal, create, deck, hasWon, isForce, kindOf, results, strength, view,
-  type Action, type CardId, type Color, type State,
+  act, chipTotal, create, deck, hasWon, isForce, kindOf, leader, preview, results, strength, view,
+  type Action, type CardId, type Color, type State, type Table,
 } from './logic';
 
 const no = { isHost: false };
@@ -444,5 +444,53 @@ describe('qué ve cada celu', () => {
     expect(v.battle!.rows[seat(st, 1)]).toEqual(['5.0']);
     expect(v.counts[seat(st, 1)]).toBe(1);
     expect(v.can.play).toEqual(['3.0']);
+  });
+});
+
+describe('quién va ganando y vista previa', () => {
+  const t = (rows: Record<string, CardId[]>, winter: Table['winter'] = null): Table => ({ seats: ['a', 'b', 'c'], favor: 'a', rows, winter });
+  it('leader usa el mismo desempate que el final de la batalla', () => {
+    expect(leader(t({ a: ['favor'], b: [], c: [] }))).toBe('a');
+    // b y c empatan en 6: gana quien jugó menos cartas.
+    expect(leader(t({ a: ['favor'], b: ['6.0'], c: ['3.0', '3.1'] }))).toBe('b');
+    // Mismo total y misma cantidad: carta más alta.
+    expect(leader(t({ a: ['favor'], b: ['4.0', '2.0'], c: ['5.0', '1.0'] }))).toBe('c');
+  });
+  it('preview suma la carta y dice quién quedaría ganando', () => {
+    const p = preview(t({ a: ['favor', '5.0'], b: ['4.0'], c: [] }), 'b', '3.0');
+    expect(p.totals).toEqual({ a: 6, b: 7, c: 0 });
+    expect(p.leader).toBe('b');
+    expect(p.ends).toBe(false);
+  });
+  it('preview con Winter baja a todos y con Fury duplica solo al que la juega', () => {
+    const base = t({ a: ['favor', '10.0'], b: ['6.0', '5.0'], c: ['legend.0'] });
+    expect(preview(base, 'c', 'winter.0').totals).toEqual({ a: 2, b: 2, c: 10 });
+    expect(preview(base, 'b', 'fury.0').totals).toEqual({ a: 11, b: 22, c: 10 });
+  });
+  it('preview con Bait cambia la carta elegida por el Bait; Crows y Doves terminan la batalla', () => {
+    const base = t({ a: ['favor'], b: ['6.0', '2.0'], c: ['5.0'] });
+    expect(preview(base, 'b', 'bait.0', '6.0').totals.b).toBe(2);
+    expect(preview(base, 'b', 'crows.0')).toMatchObject({ ends: true, leader: 'b' });
+    expect(preview(base, 'b', 'doves.0')).toMatchObject({ ends: true, leader: null });
+  });
+  it('preview no toca la mesa original', () => {
+    const base = t({ a: ['favor'], b: ['6.0'], c: [] });
+    preview(base, 'b', '3.0');
+    preview(base, 'c', 'winter.0');
+    expect(base.rows.b).toEqual(['6.0']);
+    expect(base.winter).toBeNull();
+  });
+});
+
+describe('última carta jugada', () => {
+  it('se guarda al jugar y todos la ven', () => {
+    const st = game(3, [['5.0'], ['winter.0', '3.0'], ['2.0']]);
+    start(st);
+    expect(st.last).toBeNull();
+    const p = st.battle!.turn;
+    const card = st.hands[p][0];
+    expect(go(st, p, { t: 'play', card })).toBe(true);
+    expect(st.last).toEqual({ n: 1, by: p, card });
+    for (const q of st.seats) expect(view(st, q, no).last).toEqual(st.last);
   });
 });

@@ -7,6 +7,8 @@ import { pick, shuffle } from '../../lib/util';
 export type Color = 'rojo' | 'azul' | 'oro';
 export const COLORS: Color[] = ['rojo', 'azul', 'oro'];
 export const COLOR_NAME: Record<Color, string> = { rojo: 'rojas', azul: 'azules', oro: 'doradas' };
+/** Para hablar de una ficha: "la ficha roja". */
+export const COLOR_ONE: Record<Color, string> = { rojo: 'roja', azul: 'azul', oro: 'dorada' };
 export const CHIPS_PER_COLOR = 10;
 export const HAND_SIZE = 10;
 export const WIN_SAME = 3;
@@ -84,6 +86,8 @@ export interface State {
   log: { n: number; text: string }[];
   /** Para sonido y vibración: contador y tipo de lo último que pasó (todo público). */
   ev: { n: number; kind: 'play' | 'win' | 'doves' | 'crows' | 'round' | 'done'; by: PlayerId | null };
+  /** La última carta que alguien bajó (es pública): para anunciarla y animarla. */
+  last: { n: number; by: PlayerId; card: CardId } | null;
   done: boolean;
   winner: PlayerId | null;
 }
@@ -115,9 +119,8 @@ function deal(st: State) {
 
 export function totalsOf(st: State): Record<PlayerId, number> {
   const b = st.battle;
-  const out: Record<PlayerId, number> = {};
-  for (const p of st.seats) out[p] = b ? strength(b.rows[p] ?? [], !!b.winter) : 0;
-  return out;
+  if (b) return tableTotals({ seats: st.seats, favor: st.favor, rows: b.rows, winter: b.winter });
+  return Object.fromEntries(st.seats.map((p) => [p, 0]));
 }
 
 // ---------- armado ----------
@@ -126,7 +129,7 @@ export function create(ids: PlayerId[]): State {
   const st: State = {
     players: ids.slice(), seats, hands: {}, chips: {}, supply: { rojo: CHIPS_PER_COLOR, azul: CHIPS_PER_COLOR, oro: CHIPS_PER_COLOR },
     favor: pick(seats), phase: 'pick', chip: null, battle: null, round: 1, battleNo: 0, ti: 0,
-    log: [], ev: { n: 0, kind: 'round', by: null }, done: false, winner: null,
+    log: [], ev: { n: 0, kind: 'round', by: null }, last: null, done: false, winner: null,
   };
   for (const p of seats) st.chips[p] = noChips();
   deal(st);
@@ -143,7 +146,7 @@ function startBattle(st: State) {
   st.battle = { rows, winter: null, passed, turn: next(st, st.favor), result: null };
   st.phase = 'battle';
   st.battleNo++;
-  log(st, `Batalla ${st.battleNo}: ficha ${st.chip}. Empieza ${nm(st.battle.turn)}.`);
+  log(st, `Batalla ${st.battleNo}: ficha ${COLOR_ONE[st.chip!]}. Empieza ${nm(st.battle.turn)}.`);
   advance(st);
 }
 
@@ -161,16 +164,27 @@ function advance(st: State) {
   }
 }
 
-/** Gana la fuerza más alta; empata: menos cartas, carta más alta, y por último el orden desde el Favor. */
-export function decide(st: State): PlayerId {
-  const b = st.battle!;
-  const totals = totalsOf(st);
-  const top = Math.max(...st.seats.map((p) => totals[p]));
-  let tied = st.seats.filter((p) => totals[p] === top);
+/** Lo público de una batalla que hace falta para saber quién va ganando (sirve en el anfitrión y en cada celu). */
+export interface Table {
+  seats: readonly PlayerId[];
+  favor: PlayerId;
+  rows: Record<PlayerId, CardId[]>;
+  winter: { by: PlayerId; id: CardId } | null;
+}
+
+export function tableTotals(t: Table): Record<PlayerId, number> {
+  return Object.fromEntries(t.seats.map((p) => [p, strength(t.rows[p] ?? [], !!t.winter)]));
+}
+
+/** Quién gana si la batalla terminara ahora. Fuerza más alta; empate: menos cartas, carta más alta y por último el orden desde el Favor. */
+export function leader(t: Table): PlayerId {
+  const totals = tableTotals(t);
+  const top = Math.max(...t.seats.map((p) => totals[p]));
+  let tied = t.seats.filter((p) => totals[p] === top);
   // Cuentan todas las cartas que bajaste de tu mano (también Winter, Fury, Legend, Bait y Crows).
   // El Favor no: no salió de tu mano.
-  const played = (p: PlayerId) => b.rows[p].filter((c) => c !== FAVOR);
-  const count = (p: PlayerId) => played(p).length + (b.winter?.by === p ? 1 : 0);
+  const played = (p: PlayerId) => (t.rows[p] ?? []).filter((c) => c !== FAVOR);
+  const count = (p: PlayerId) => played(p).length + (t.winter?.by === p ? 1 : 0);
   if (tied.length > 1) {
     const fewest = Math.min(...tied.map(count));
     tied = tied.filter((p) => count(p) === fewest);
@@ -181,9 +195,24 @@ export function decide(st: State): PlayerId {
     tied = tied.filter((p) => best(p) === high);
   }
   if (tied.length > 1) {
-    for (let i = 0; i < st.seats.length; i++) { const p = next(st, st.favor, i); if (tied.includes(p)) return p; }
+    const f = t.seats.indexOf(t.favor);
+    for (let i = 0; i < t.seats.length; i++) { const p = t.seats[(f + i) % t.seats.length]; if (tied.includes(p)) return p; }
   }
   return tied[0];
+}
+
+export const decide = (st: State): PlayerId => leader({ seats: st.seats, favor: st.favor, rows: st.battle!.rows, winter: st.battle!.winter });
+
+/** Qué pasaría si `p` jugara `card` ahora: fuerza de cada uno, quién quedaría ganando y si la batalla termina. */
+export function preview(t: Table, p: PlayerId, card: CardId, take?: CardId): { totals: Record<PlayerId, number>; leader: PlayerId | null; ends: boolean } {
+  const rows: Record<PlayerId, CardId[]> = Object.fromEntries(t.seats.map((q) => [q, (t.rows[q] ?? []).slice()]));
+  let winter = t.winter;
+  const k = kindOf(card);
+  if (k === 'bait') { const i = take ? rows[p].indexOf(take) : -1; if (i >= 0) rows[p][i] = card; }
+  else if (k === 'winter') winter = { by: p, id: card };
+  else rows[p].push(card);
+  const after: Table = { seats: t.seats, favor: t.favor, rows, winter };
+  return { totals: tableTotals(after), leader: k === 'doves' ? null : leader(after), ends: k === 'crows' || k === 'doves' };
 }
 
 function endBattle(st: State, why: 'pasaron' | 'crows' | 'doves') {
@@ -202,7 +231,7 @@ function endBattle(st: State, why: 'pasaron' | 'crows' | 'doves') {
   st.supply[color]--;
   st.favor = winner;
   event(st, why === 'crows' ? 'crows' : 'win', winner);
-  log(st, `${nm(winner)} gana la batalla (${totals[winner]}) y se lleva la ficha ${color}.`);
+  log(st, `${nm(winner)} gana la batalla (${totals[winner]}) y se lleva la ficha ${COLOR_ONE[color]}.`);
   if (hasWon(st.chips[winner])) {
     st.winner = winner; st.done = true; st.phase = 'done';
     event(st, 'done', winner);
@@ -269,6 +298,7 @@ function apply(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
     const k = kindOf(a.card);
     if (k === 'bait' && !(a.take && b.rows[p].includes(a.take) && isForce(a.take))) return false;
     st.hands[p].splice(st.hands[p].indexOf(a.card), 1);
+    st.last = { n: (st.last?.n ?? 0) + 1, by: p, card: a.card };
     if (k === 'bait') {
       // El Bait queda en la mesa, en el lugar de la carta que vuelve a la mano (vale 0, pero cuenta como carta jugada).
       b.rows[p][b.rows[p].indexOf(a.take!)] = a.card;
@@ -332,6 +362,7 @@ export interface View {
   winner: PlayerId | null;
   log: State['log'];
   ev: State['ev'];
+  last: State['last'];
   can: { pick: Color[]; play: CardId[]; take: CardId[]; pass: boolean; discardPass: boolean; next: boolean };
 }
 
@@ -346,7 +377,7 @@ export function view(st: State, p: PlayerId, ctx: { isHost: boolean }): View {
     chips: st.chips, supply: st.supply, favor: st.favor, phase: st.phase, chip: st.chip,
     battle: b ? { rows: b.rows, winter: b.winter, passed: b.passed, turn: b.turn, totals: totalsOf(st), result: b.result } : null,
     round: st.round, battleNo: st.battleNo, done: st.done, winner: st.winner,
-    log: st.log.slice(-12), ev: st.ev,
+    log: st.log.slice(-12), ev: st.ev, last: st.last ?? null,
     can: {
       pick: st.phase === 'pick' && p === st.favor ? COLORS.filter((c) => st.supply[c] > 0) : [],
       play: myTurn ? (st.hands[p] ?? []).filter((c) => playable(st, p, c)) : [],
