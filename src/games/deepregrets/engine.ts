@@ -90,8 +90,8 @@ export interface Ask {
   ordered?: boolean;
   /** Lo que ven los demás mientras esperan. */
   pub: string;
-  /** Pregunta del Refresco (no frena la cola). */
-  mus?: boolean;
+  /** Pregunta del Refresco (no frena la cola): tirar los dados o elegir cuáles quedan frescos. */
+  mus?: 'roll' | 'keep';
   /** Para la pantalla: cartas que se muestran arriba de las opciones. */
   show?: string[];
 }

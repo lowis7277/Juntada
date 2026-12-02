@@ -147,30 +147,31 @@ export function endGame(st: State, reason: 'week' | 'empty') {
 }
 
 // ---------- Refresco (en paralelo) ----------
-function musAsk(st: State, p: PlayerId, a: Omit<AskIn, 'mus'>) {
+function musAsk(st: State, p: PlayerId, mus: 'roll' | 'keep', a: Omit<AskIn, 'mus'>) {
   st.asks = st.asks.filter((x) => !(x.mus && x.pid === p));
-  st.asks.push({ ...a, mus: true, id: ++st.seq, pid: p });
+  st.asks.push({ ...a, mus, id: ++st.seq, pid: p });
 }
 export function startMuster(st: State, p: PlayerId) {
   const P = st.P[p];
-  if (P.fresh.length) {
-    st.mus[p] = 'pick';
-    musAsk(st, p, {
-      title: 'Refresco', text: 'Se tiran todos tus dados gastados. ¿Qué dados frescos querés volver a tirar?',
-      opts: P.fresh.map(dieOpt), min: 0, max: P.fresh.length, pub: `${nm(p)} está tirando sus dados`,
-    });
-  } else rollMuster(st, p, []);
+  // Cada uno tira sus dados: la pregunta espera a que toque "Tirar".
+  st.mus[p] = 'pick';
+  musAsk(st, p, 'roll', {
+    title: 'Refresco',
+    text: P.fresh.length ? 'Tirá tus dados gastados. Si querés, marcá también dados frescos para volver a tirarlos.' : 'Tirá tus dados.',
+    opts: P.fresh.map(dieOpt), min: 0, max: P.fresh.length, pub: `${nm(p)} está tirando sus dados`,
+  });
 }
 function rollMuster(st: State, p: PlayerId, ids: string[]) {
   const P = st.P[p];
   const rolled = P.spent.splice(0).concat(P.fresh.filter((d) => ids.includes(d.id)));
   rolled.forEach(roll);
+  bump(st, 'roll', p);
   const all = P.fresh.filter((d) => !ids.includes(d.id)).concat(rolled);
   P.fresh = all;
   const max = maxDice(st, p);
   if (all.length <= max) { delete st.mus[p]; return; }
   st.mus[p] = 'keep';
-  musAsk(st, p, {
+  musAsk(st, p, 'keep', {
     title: 'Refresco', text: `Elegí los ${max} dados que quedan frescos. El resto va a gastados.`,
     opts: all.map(dieOpt), min: max, max, pub: `${nm(p)} está eligiendo sus dados`,
   });
