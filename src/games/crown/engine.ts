@@ -258,12 +258,19 @@ export function ascend(st: State, a: PlayerId) {
   if (bomba >= 0) discardCard(st, st.hands[a].splice(bomba, 1)[0]);
   [st.hands[a], st.hands[old]] = [st.hands[old], st.hands[a]];
   st.king = a;
+  // Los caballeros duran lo que dura el mandato: los del rey anterior se descartan sin mostrarse.
+  const fallen = st.knights.filter((k) => k.by === old);
+  if (fallen.length) {
+    for (const k of fallen) discardCard(st, k.card);
+    st.knights = st.knights.filter((k) => k.by !== old);
+  }
   st.seals[a] = null; st.seals[old] = null;
   st.debts = st.debts.filter((d) => { if (d.creditor === a) { discardCard(st, d.card); return false; } return true; });
   if (st.phase === 'turns' || st.phase === 'negotiation' || st.phase === 'accuse') st.crownFell = true;
   if (st.neg) st.neg.offers = st.neg.offers.filter((o) => o.from !== a && o.to !== a);
   if (st.phase === 'turns' && (st.cur === a || st.cur === old)) st.playsLeft = 0;
   log(st, `👑 ${nm(st, a)} tiene más oro que ${nm(st, old)} y es el nuevo rey. Cambian de lugar y de mano.`);
+  if (fallen.length) log(st, `🛡️ Los caballeros de ${nm(st, old)} se retiran con su mandato (${fallen.length}).`);
   bump(st, 'crown', a);
 }
 

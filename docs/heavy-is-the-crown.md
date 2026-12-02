@@ -90,10 +90,11 @@ Los sellos se dan vuelta todos juntos y se paga:
 
 ## Caballeros
 
-- Se ponen **boca abajo**. Nadie sabe si es un caballero de verdad o cualquier otra carta: cualquiera puede farolear.
-- **Noble:** lo pone delante suyo y cuenta como jugada.
-- **Rey:** lo pone delante de cualquier jugador (que no lo puede mirar), **en cualquier momento** y sin gastar jugada. Al final de su turno vuelve a 8. El caballero sigue siendo del rey: cuando cae, vuelve a su descarte.
+- **Solo el rey pone caballeros.** Los nobles no tienen caballeros en su mazo.
+- El rey pone una carta **boca abajo** delante de cualquier jugador, él incluido, **en cualquier momento** y sin gastar jugada. Puede ser un Caballero de verdad o cualquier otra carta de su mano: nadie sabe cuál es, ni siquiera el protegido, que no la puede mirar. Al final de su turno el rey vuelve a 8.
+- **Duran lo que dura el mandato:** cuando cambia el rey, todas las cartas que puso el rey anterior se descartan sin mostrarse. El nuevo rey arranca sin caballeros en la mesa.
 - Cuando alguien juega una **Traición** contra un jugador protegido, el caballero se da vuelta. Si es de verdad, la Traición falla y el caballero se descarta. Si era otra carta, se descarta y la Traición sigue.
+- Así el caballero es una herramienta política del rey: protege a quien le conviene, a cambio de lealtad, y esa protección se termina si pierde la corona.
 
 ## Glosario
 
@@ -103,7 +104,7 @@ Los sellos se dan vuelta todos juntos y se paga:
 
 ---
 
-## Mazo de los nobles (72 cartas)
+## Mazo de los nobles (68 cartas)
 
 | Carta | Copias | Efecto |
 |---|---|---|
@@ -121,7 +122,6 @@ Los sellos se dan vuelta todos juntos y se paga:
 | **Endeudado** | 2 | Tirás un dado: de 3 a 6, un noble que elijas te paga 100 al comienzo de cada ronda, hasta que alguien lo libere pagándote 200 (en cualquier momento). |
 | **Aislamiento** | 2 | Hasta tu próximo turno nadie puede mirar tus cartas ni tu sello, ni sacarte oro. |
 | **Coronador** *(reacción)* | 2 | Cuando alguien juega una Traición al Rey, elegí un lado: **del lado del rey** (+1 a su dado) o **del lado del traidor** (−1). Si tu lado gana, ganás 100 del banco; si pierde, pagás 300 al banco. |
-| **Caballero** | 4 | Ponelo boca abajo delante tuyo: te protege de una Traición. Cuenta como jugada. |
 | **Ojo por Ojo** | 3 | Vos y otro noble tiran un dado. Si sacás más, le sacás 200. |
 | **Campeón de la Gente** | 1 | Nominá a un noble. Si todos los demás nobles están de acuerdo, él y el rey tiran un dado: si gana el nominado, intercambia oro y lugar con el rey. Solo en la ronda 4. |
 | **Bomba Real** | 1 | Vos y todos los demás nobles pierden 800 al banco. No te la pueden robar; solo se juega, se descarta o se intercambia en la negociación. Sirve sobre todo para presionar. |
@@ -131,7 +131,7 @@ Los sellos se dan vuelta todos juntos y se paga:
 | **Subsidios** | 1 | Cada noble gana del banco según su oro: con 0, 300; de 1 a 300, 200; de 301 a 500, 100. |
 | **Suprimir Rebeliones** | 2 | El rey tira un dado: si saca de 1 a 3, ganás 200 y cada otro noble 100, todo del banco. |
 | **Diezmo** | 2 | Elegí un jugador: tiene que elegir a un noble que te pague 100. |
-| **Desprotegido** | 2 | Tirás un dado: con 5 o 6 se descartan todos los caballeros boca abajo menos los tuyos. |
+| **Desprotegido** | 2 | Tirás un dado: con 5 o 6 se descartan todos los caballeros boca abajo, menos el que tengas delante vos. |
 | **Furia** | 2 | Elegí una: perdés 100 al banco y un noble que elijas pierde 300, **o** un jugador que elijas paga 100 al banco. |
 | **Susurros** | 2 | Mirá en secreto el sello de otro noble. |
 | **Doble Agente** | 2 | Cambiá tu sello en secreto. Se puede jugar en cualquier momento de la ronda, incluso fuera de tu turno. |
@@ -140,7 +140,7 @@ Los sellos se dan vuelta todos juntos y se paga:
 | **Ratero** | 4 | Robale 100 a un noble. |
 | **Contrabando** | 3 | Ganá 100 del banco. |
 | **Espía** | 2 | Mirá la mano o el sello de cualquier jugador. |
-| **Escudo Familiar** *(reacción)* | 4 | Cancelá una carta jugada contra vos. No sirve contra la Traición: para eso están los caballeros. |
+| **Escudo Familiar** *(reacción)* | 4 | Cancelá una carta jugada contra vos. No sirve contra la Traición: para eso están los caballeros del rey. |
 
 ## Mazo del rey (52 cartas)
 
@@ -150,7 +150,7 @@ Los sellos se dan vuelta todos juntos y se paga:
 | **Diente por Diente** | 2 | Perdés 100 al banco y un jugador que elijas pierde 400 al banco. |
 | **Hincar la Rodilla** | 2 | Un noble elige: **descarta** la carta de su mano que elijas vos, o paga 200 al banco. |
 | **Mano Amiga** | 2 | Robá 2 cartas y ganá 1 jugada extra este turno. |
-| **Caballero** | 4 | Ponelo boca abajo delante de cualquier jugador para protegerlo de una Traición. No lo puede mirar. |
+| **Caballero** | 4 | Ponelo boca abajo delante de cualquier jugador para protegerlo de una Traición. No lo puede mirar. En cualquier momento y sin gastar jugada. También podés poner cualquier otra carta como farol. Se descarta cuando dejás de ser rey. |
 | **Anclados** | 2 | Elegí un noble y a otro jugador. El noble elige: pierde 200 al banco, o el jugador que elegiste te da 100. |
 | **Can Leal** | 2 | Dale a un noble de 100 a 300 del banco (vos elegís cuánto). En el cobro, si resulta Conspirador, te lo devuelve. |
 | **Rey Loco** | 1 | Todos tiran un dado. El noble que saca 1 pierde 300 al banco. Vos también tirás: si sacás 1, perdés 500. |

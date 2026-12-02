@@ -388,7 +388,7 @@ function CardActions({ uid, id, why, view, api, close }: { uid: string; id: stri
   const nextSpec = specs && chosen.length < specs.length ? specs[chosen.length] : null;
   const doPlay = (targets: string[]) => { send(api, { t: 'play', uid, mode: mode?.k, targets }); close(); };
   const canPlay = myTurn && !why && !def.anytime && !def.reaction && !def.knight;
-  const canKnight = id !== 'bombaReal' && ((isKing && anyPhase) || (!isKing && myTurn));
+  const canKnight = id !== 'bombaReal' && isKing && anyPhase;
 
   let note: string | null = null;
   if (def.reaction) note = 'Se usa sola cuando te atacan: la app te la ofrece.';
@@ -408,10 +408,10 @@ function CardActions({ uid, id, why, view, api, close }: { uid: string; id: stri
       )}
       {def.anytime && view.me.seal && anyPhase && <button className="btn" onClick={() => { send(api, { t: 'anytime', uid }); close(); }}>Usar ahora</button>}
       {canKnight && (
-        placing && isKing
+        placing
           ? <TargetPicker spec={{ kind: 'player', label: '¿Delante de quién lo ponés?' }} specs={[]} chosen={[]} view={view} api={api} includeMe onPick={(x) => { send(api, { t: 'knight', uid, on: x }); close(); }} />
-          : <button className={`btn ${def.knight ? '' : 'ghost'} small`} onClick={() => { if (isKing) setPlacing(true); else { send(api, { t: 'knight', uid, on: api.me }); close(); } }}>
-              🛡️ Poner boca abajo como caballero{def.knight ? '' : ' (farol)'}{isKing ? '' : ' · gasta una jugada'}
+          : <button className={`btn ${def.knight ? '' : 'ghost'} small`} onClick={() => setPlacing(true)}>
+              🛡️ Poner boca abajo como caballero{def.knight ? '' : ' (farol)'}
             </button>
       )}
       {myTurn && <button className="btn ghost small" onClick={() => { send(api, { t: 'discard', uid }); close(); }}>Descartar (gasta una jugada)</button>}
