@@ -36,7 +36,7 @@ export function AvisoLayer({ hidden = false }: { hidden?: boolean }) {
     <div key={a.id} className={`aviso ${a.cls}`} onClick={() => avisos.next()} role="status" aria-live="assertive">
       {a.node}
       <div className="aviso-foot">
-        {more > 0 && <span className="aviso-more" aria-label={`Quedan ${more} avisos más`}>+{more}</span>}
+        {more > 0 && <span className="aviso-more" aria-label={more === 1 ? 'Queda 1 aviso más' : `Quedan ${more} avisos más`}>+{more}</span>}
         <span>{more > 0 ? 'Tocá para ver el siguiente' : 'Tocá para cerrar'}</span>
       </div>
     </div>,
