@@ -1,4 +1,4 @@
-// Arte propio de Deep Regrets: siluetas, cartas de peces, dorsos, dados, Regrets y objetos.
+// Arte propio de Deep Regrets: siluetas, cartas de peces, dorsos, dados, Remordimientos y objetos.
 // Nada sale de las imágenes del juego: formas simples en SVG y tipografía.
 import type { CSSProperties } from 'react';
 import { DIE_NAME, FISH_BY_ID, ITEM_BY_ID, REGRET_NAMES, SIZE_NAME, fishLines, itemText, type DieKind, type ItemKind, type Size } from './cards';
@@ -28,7 +28,7 @@ export function FishSil({ size, color = 'currentColor', w = 60 }: { size: Size |
 }
 
 /** Dorso de un pez del Mar: color de la profundidad y la sombra del tamaño. */
-export function FishBack({ depth, size, n }: { depth: number; size: Size | null; n?: number }) {
+export function FishBack({ depth, size, n }: { depth: number; size: Size; n?: number }) {
   return (
     <div className="dr-back" style={{ background: DEPTH_BG[depth - 1], color: DEPTH_INK[depth - 1] } as CSSProperties}>
       <span className="dr-back-d">{['I', 'II', 'III'][depth - 1]}</span>
@@ -73,7 +73,7 @@ export function FishInfo({ id, extra }: { id: string; extra?: string }) {
       <div className="dr-info-t">
         {extra && <p className="dr-info-x">{extra}</p>}
         {lines.length ? lines.map((l, i) => <p key={i}><b>{l.tag}:</b> {l.text}</p>) : <p>Sin habilidades.</p>}
-        <p className="dr-info-en">{f.en}</p>
+        <p className="dr-info-en"><b>{f.nameEn}</b> · {f.en}</p>
       </div>
     </div>
   );
@@ -97,7 +97,7 @@ export function DieFace({ kind, v, s = 40, dim }: { kind: DieKind; v: number; s?
   );
 }
 
-/** Carta de Regret: el valor solo lo ve su dueño. */
+/** Carta de remordimiento: el valor solo lo ve su dueño. */
 export function RegretCard({ v, small }: { v: number | null; small?: boolean }) {
   return (
     <div className={`dr-reg ${small ? 'small' : ''}`}>
@@ -120,7 +120,7 @@ export function ItemIcon({ kind, s = 22 }: { kind: ItemKind; s?: number }) {
     </svg>
   );
 }
-export const KIND_NAME: Record<ItemKind, string> = { rod: 'Caña', reel: 'Reel', supply: 'Provisión', dink: 'Dink' };
+export const KIND_NAME: Record<ItemKind, string> = { rod: 'Caña', reel: 'Reel', supply: 'Provisión', dink: 'Cachivache' };
 
 export function ItemCard({ id, on }: { id: string; on?: boolean }) {
   const it = ITEM_BY_ID[id];
@@ -141,7 +141,7 @@ export function ItemInfo({ id }: { id: string }) {
       <div className="dr-info-t">
         <p className="eyebrow">{KIND_NAME[it.kind]}</p>
         <p>{itemText(it)}</p>
-        <p className="dr-info-en">{it.en}</p>
+        <p className="dr-info-en"><b>{it.nameEn}</b> · {it.en}</p>
       </div>
     </div>
   );

@@ -280,7 +280,7 @@ describe('privacidad', () => {
     const [a, b] = st.seats;
     const t = st.sea[4][0];
     expect(view(st, b).sea[4].top!.id).toBeNull();
-    expect(view(st, b).sea[4].top!.size).toBe(FISH.find((f) => f.id === t.id)!.size);
+    expect(view(st, b).sea[4].top!.size).toBe(FISH.find((f) => f.id === t.id)!.back);
     st.known[a].push(t.uid);
     expect(view(st, a).sea[4].top!.id).toBe(t.id);
     expect(view(st, b).sea[4].top!.id).toBeNull();

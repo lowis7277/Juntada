@@ -235,7 +235,8 @@ Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden 
 - **Sábado:** el dado de equipo va a gastados y se tira en el Refresco.
 - **Parasitic Larvae / Gloom Orphan:** +1 Regret por cada vez que robás (no por carta).
 - **Iron Coffin:** acción libre; el otro acepta o rechaza; si acepta, refresca un dado.
-- **Dorso:** los eventos (sin tamaño) se ven con un dorso distinto (un arco en vez de un pez). No sé si en el juego físico el dorso los distingue: si no, hay que dibujarles una sombra de pez.
+- **Dorso:** como en el juego físico, los eventos no se distinguen boca abajo: su dorso muestra una sombra de pez (los mercaderes, mediana; las ballenas y El Tapón, grande). Recién se sabe que es un evento al revelarlo.
+- **Nombres:** las cartas usan nombres en castellano (`names.ts`). Al mantener apretada una carta se ve también el nombre original.
 - **Desempate:** la pantalla final ordena por puntos, después menor valor de Regrets y después menos cartas; los puntos de la noche usan solo el puntaje.
 
 ## Catálogo de cartas

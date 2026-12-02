@@ -161,7 +161,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
       if (!c || fishDef(c).size !== 'S') return false;
       P.hand = P.hand.filter((x) => x !== c);
       P.cloche = c;
-      log(st, `${nm(p)} pone ${fishDef(c).name} bajo la Cloche.`);
+      log(st, `${nm(p)} pone ${fishDef(c).name} bajo la campana de cristal.`);
       bump(st, 'mount', p);
       return true;
     }
@@ -169,7 +169,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
       if (!canFree(st, p) || !P.shown.some((c) => fishDef(c).display === 'coffin')) return false;
       if (a.to === p || !st.seats.includes(a.to) || !Array.isArray(a.regs) || a.regs.length < 1 || a.regs.length > 2) return false;
       if (new Set(a.regs).size !== a.regs.length || !a.regs.every((u) => P.regrets.some((r) => r.uid === u))) return false;
-      log(st, `${nm(p)} le ofrece ${a.regs.length === 1 ? 'un Regret' : '2 Regrets'} a ${nm(a.to)}.`);
+      log(st, `${nm(p)} le ofrece ${a.regs.length === 1 ? 'un remordimiento' : '2 remordimientos'} a ${nm(a.to)}.`);
       push(st, [sys('coffin', a.to, { from: p, regs: a.regs })]);
       return true;
     }
@@ -216,7 +216,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
   return false;
 }
 
-/** Descuento de un Dink en una tienda (0 si no sirve ahí). */
+/** Descuento de un cachivache en una tienda (0 si no sirve ahí). */
 export function shopDiscount(c: Card): number {
   const def = itemDef(c);
   if (!def.onShop) return 0;
@@ -276,7 +276,7 @@ function doShop(st: State, p: PlayerId, a: Extract<Action, { t: 'shop' }>): bool
 export interface SeaView {
   n: number;
   /** El pez de arriba: tamaño público; nombre si está revelado o si lo espiaste. */
-  top: { uid: string; up: boolean; size: Size | null; id: string | null; exact: number | null } | null;
+  top: { uid: string; up: boolean; size: Size; id: string | null; exact: number | null } | null;
   /** Otros peces del cardumen que conocés (posición desde arriba). */
   known: { i: number; id: string }[];
 }
@@ -366,7 +366,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
       const def = t ? fishDef(t) : null;
       return {
         n: sh.length,
-        top: t && def ? { uid: t.uid, up: t.up, size: def.size, id: t.up || known.has(t.uid) ? t.id : null, exact: t.up ? t.exact ?? null : null } : null,
+        top: t && def ? { uid: t.uid, up: t.up, size: def.back, id: t.up || known.has(t.uid) ? t.id : null, exact: t.up ? t.exact ?? null : null } : null,
         known: sh.map((c, i) => ({ c, i })).filter(({ c, i }) => i > 0 && known.has(c.uid)).map(({ c, i }) => ({ i, id: c.id })),
       };
     }),
