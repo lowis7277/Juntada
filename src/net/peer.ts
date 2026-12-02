@@ -117,6 +117,7 @@ export class ClientNet {
     private code: string,
     private pid: PlayerId,
     private name: string,
+    private look: number,
     private h: { onMsg: (m: HostToClient) => void; onStatus: (s: NetStatus) => void },
   ) {}
 
@@ -155,7 +156,7 @@ export class ClientNet {
       clearTimeout(openT);
       if (this.conn !== c) return;
       this.fails = 0; this.lastHeard = Date.now(); this.setStatus('online');
-      void c.send({ t: 'hello', pid: this.pid, name: this.name, v: BUILD.at } satisfies ClientToHost);
+      void c.send({ t: 'hello', pid: this.pid, name: this.name, look: this.look, v: BUILD.at } satisfies ClientToHost);
     });
     c.on('data', (raw) => {
       const m = raw as HostToClient;

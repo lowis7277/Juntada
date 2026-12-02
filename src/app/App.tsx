@@ -1,10 +1,13 @@
 // Pantallas de la app: inicio, conectando, sala y juego, más la barra del modo prueba.
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Fish, Hook, Logo, Speaker } from '../components/art';
-import type { GameDef, ViewMsg } from '../core/types';
+import { FichaPicker } from '../components/FichaPicker';
+import { InviteSheet, QR } from '../components/Invite';
+import { Ficha, MomentSplash, NowBar, Sheet } from '../components/ui';
+import type { GameApi, GameDef, Moment, NowLine, ViewMsg } from '../core/types';
 import { versionLabel } from '../core/version';
 import { GAME_LIST, GAMES } from '../games';
-import { fx } from '../lib/fx';
+import { fx, type SoundName } from '../lib/fx';
 import { plural } from '../lib/util';
 import { app, useApp, type AppState } from './controller';
 
@@ -12,15 +15,17 @@ export function App() {
   const s = useApp();
   const v = app.current;
   let screen;
+  let key = 'home';
   if (s.screen === 'home') screen = <Home s={s} />;
-  else if (s.update) screen = <Update s={s} />;
-  else if (!v) screen = <Connecting s={s} />;
-  else if (v.room.phase === 'game' && v.game && v.room.gameId) screen = <GameScreen v={v} s={s} />;
-  else screen = <Room v={v} s={s} />;
+  else if (s.update) { screen = <Update s={s} />; key = 'update'; }
+  else if (!v) { screen = <Connecting s={s} />; key = 'connecting'; }
+  else if (v.room.phase === 'game' && v.game && v.room.gameId) { screen = <GameScreen v={v} s={s} />; key = 'game-' + v.room.gameId; }
+  else { screen = <Room v={v} s={s} />; key = 'room'; }
   return (
     <>
       {s.role === 'debug' && s.screen === 'live' && <DebugBar s={s} />}
-      <main className="wrap" onPointerDown={() => fx.unlock()}>{screen}</main>
+      {/* key: al cambiar de pantalla, todo entra con su animación. */}
+      <main key={key} className="wrap" onPointerDown={() => fx.unlock()}>{screen}</main>
       <div id="toast" className={s.toast ? 'on' : ''} role="status" aria-live="polite">{s.toast}</div>
     </>
   );
@@ -30,6 +35,7 @@ export function App() {
 function Home({ s }: { s: AppState }) {
   const [code, setCode] = useState('');
   const [bots, setBots] = useState(5);
+  const [picker, setPicker] = useState(false);
   const taps = useRef({ n: 0, t: 0 });
   const inv = app.invited;
 
@@ -56,35 +62,45 @@ function Home({ s }: { s: AppState }) {
 
   return (
     <>
-      <header className="hero">
-        <button className="logo" onClick={logoTap} aria-label="Juntada"><Logo s={72} /></button>
-        <div><h1>Juntada</h1><p className="sub">Juegos para jugar en persona, cada uno desde su celu.</p></div>
+      <header className="home-hero">
+        <Stars />
+        <button className="logo" onClick={logoTap} aria-label="Juntada"><Logo s={84} /></button>
+        <h1>Juntada</h1>
+        <p className="sub">Juegos para jugar en persona, cada uno desde su celu.</p>
       </header>
-      <label className="lbl" htmlFor="nm">Tu nombre</label>
-      <input id="nm" className="inp" maxLength={16} autoComplete="nickname" placeholder="Cómo te van a ver" value={s.name} onChange={(e) => app.setName(e.target.value)} />
+
       {inv.length === 4 && (
-        <section className="panel invite">
+        <section className="panel invite pop-in">
           <p>Te invitaron a la sala <span className="code-inline">{inv}</span></p>
           <button className="btn" onClick={() => join(inv)}>Entrar a la sala</button>
         </section>
       )}
-      <div className="stack"><button className={`btn ${inv.length === 4 ? 'ghost' : ''}`} onClick={() => { if (!needName()) app.createRoom(); }}>Crear sala</button></div>
-      <label className="lbl" htmlFor="cd">¿Te pasaron un código?</label>
+
+      <label className="lbl" htmlFor="nm">Tu nombre</label>
+      <div className="name-row">
+        <button className="ficha-btn" onClick={() => setPicker(true)} aria-label="Elegir tu ficha"><Ficha look={s.look} s={58} /></button>
+        <input id="nm" className="inp" maxLength={16} autoComplete="nickname" placeholder="Cómo te van a ver" value={s.name} onChange={(e) => app.setName(e.target.value)} />
+      </div>
+      <p className="hint left">Tocá tu ficha para elegir color y dibujo.</p>
+
+      <div className="stack"><button className={`btn ${inv.length === 4 ? 'ghost' : ''}`} onClick={() => { if (!needName()) app.createRoom(); }}>Crear una sala</button></div>
+      <p className="or"><span>o entrá con un código</span></p>
       <form className="row" style={{ marginTop: 0 }} onSubmit={(e) => { e.preventDefault(); join(code); }}>
-        <input id="cd" className="inp code-inp" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABCD"
+        <input id="cd" aria-label="Código de la sala" className="inp code-inp" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABCD"
           value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} />
-        <button className="btn ghost" type="submit">Unirme</button>
+        <button className="btn ghost" type="submit" disabled={code.length !== 4}>Entrar</button>
       </form>
       <p className="err" role="alert">{s.err}</p>
+
       {s.debugOn && (
         <section className="panel debug">
           <p className="eyebrow">Modo prueba</p>
           <p className="sub" style={{ margin: '6px 0 10px' }}>Una sala falsa en este celu, con botones para ver la pantalla de cada jugador.</p>
           <div className="row">
             <select aria-label="Cantidad de jugadores" value={bots} onChange={(e) => setBots(Number(e.target.value))}>
-              {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n} jugadores</option>)}
+              {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n} jugadores</option>)}
             </select>
-            <button className="btn gold" onClick={() => app.startDebug(bots)}>Probar</button>
+            <button className="btn" onClick={() => app.startDebug(bots)}>Probar</button>
           </div>
           <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => app.setDebugOn(false)}>Desactivar modo prueba</button>
         </section>
@@ -92,7 +108,7 @@ function Home({ s }: { s: AppState }) {
       <details className="how">
         <summary>¿Cómo funciona?</summary>
         <ol>
-          <li>Uno crea la sala y les pasa el código, o el link por WhatsApp.</li>
+          <li>Uno crea la sala y les pasa el código, el QR o el link.</li>
           <li>Los demás entran desde su celu. Conviene estar todos en el mismo WiFi.</li>
           <li>El anfitrión elige un juego. Al terminar vuelven a la sala y eligen otro.</li>
           <li>Cada juego reparte puntos de la noche: 3 al primero, 2 al segundo y 1 al tercero.</li>
@@ -102,7 +118,18 @@ function Home({ s }: { s: AppState }) {
         ? <div className="stack"><button className="btn ghost small" onClick={() => app.install()}>Instalar la app en este celu</button></div>
         : <p className="install">Tip: desde el menú del navegador, "Agregar a pantalla de inicio" la deja como una app.</p>}
       <p className="version">Versión {versionLabel()}</p>
+      <FichaPicker look={s.look} open={picker} onClose={() => setPicker(false)} />
     </>
+  );
+}
+
+function Stars() {
+  return (
+    <svg className="stars" viewBox="0 0 390 200" aria-hidden="true">
+      {[[40, 30, 1.6], [120, 18, 1.2], [210, 50, 1.4], [350, 26, 1.8], [290, 90, 1.1], [70, 110, 1.2], [170, 120, 1], [330, 140, 1.3]].map(([x, y, r], i) => (
+        <circle key={i} cx={x} cy={y} r={r} fill="#fff" className="twinkle" style={{ animationDelay: `${i * 0.4}s` }} />
+      ))}
+    </svg>
   );
 }
 
@@ -146,8 +173,8 @@ function Update({ s }: { s: AppState }) {
       </section>
       <div className="stack">
         {mine
-          ? <button className="btn gold" onClick={() => app.reload()}>Actualizar</button>
-          : <button className="btn" onClick={() => app.joinRoom(u.code)}>Reintentar</button>}
+          ? <button className="btn" onClick={() => app.reload()}>Actualizar</button>
+          : <button className="btn blue" onClick={() => app.joinRoom(u.code)}>Reintentar</button>}
         <button className="btn ghost" onClick={() => app.stopAll()}>Salir</button>
       </div>
     </>
@@ -178,7 +205,7 @@ function HostOutdated({ s, v }: { s: AppState; v: ViewMsg }) {
   return (
     <div className="note update">
       <p><b>Hay una versión nueva de Juntada.</b> Alguien no pudo entrar porque tu app está desactualizada. Recargala: la partida no se pierde.</p>
-      <button className="btn gold small" onClick={() => app.reload()}>Recargar</button>
+      <button className="btn small" onClick={() => app.reload()}>Recargar</button>
     </div>
   );
 }
@@ -189,12 +216,13 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
   const online = r.players.filter((p) => p.online);
   const playing = r.phase === 'game';
   const anyNight = r.players.some((p) => r.night[p.id]);
-  const sorted = r.players.slice().sort((a, b) => (r.night[b.id] ?? 0) - (r.night[a.id] ?? 0));
-  const link = app.inviteLink(r.code);
-  const copy = () => {
-    (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject(new Error('sin portapapeles')))
-      .then(() => app.toast('Link copiado'), () => app.toast(link, 5000));
-  };
+  const [invite, setInvite] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const myLook = r.players.find((p) => p.id === v.me)?.look ?? s.look;
+
+  // Alguien entra: sonidito.
+  const count = useRef(r.players.length);
+  useEffect(() => { if (r.players.length > count.current) fx.play('pop'); count.current = r.players.length; }, [r.players.length]);
 
   return (
     <>
@@ -207,78 +235,93 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
         </section>
       )}
       {!r.debug && (
-        <section className="panel code-panel">
-          <p className="eyebrow">Código de la sala</p>
-          <div className="code">{r.code}</div>
-          <div className="row">
-            <a className="btn wa small" href={`https://wa.me/?text=${encodeURIComponent('¡Sumate a la juntada! Entrá acá: ' + link)}`} target="_blank" rel="noopener">Invitar por WhatsApp</a>
-            <button className="btn ghost small" onClick={copy}>Copiar link</button>
+        <section className="code-card">
+          <div className="code-row">
+            <div>
+              <p className="eyebrow">Código para entrar</p>
+              <div className="code">{r.code}</div>
+            </div>
+            <button className="qr-btn" onClick={() => setInvite(true)} aria-label="Ver el QR para invitar"><QR text={app.inviteLink(r.code)} s={76} /></button>
           </div>
+          <button className="btn invite-btn" onClick={() => setInvite(true)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" /></svg>
+            Invitar
+          </button>
         </section>
       )}
       {isHost && !r.debug && <p className="note">Sos el anfitrión: la partida vive en tu celu. Dejá la app abierta. Si bloqueás la pantalla o cambiás de app, los demás se desconectan hasta que vuelvas.</p>}
-      <section className="panel">
-        <h3>En la sala <span className="count">{online.length} {plural(online.length, 'conectado')}</span></h3>
-        {anyNight && <p className="sub" style={{ fontSize: 14, marginTop: 2 }}>Con el puntaje de la noche</p>}
-        <ul className="plist">
-          {sorted.map((p) => (
-            <li key={p.id} className={p.online ? '' : 'off'}>
-              <span className={`dot ${p.online ? '' : 'off'}`} />
-              <span className="nm">
-                {p.name}
-                {p.id === v.me && <span className="tag"> vos</span>}
-                {p.id === r.hostId && <span className="tag"> anfitrión</span>}
-                {!p.online && <span className="tag"> desconectado</span>}
-              </span>
-              {anyNight && <span className="np">{r.night[p.id] ?? 0}</span>}
-              {isHost && !playing && p.id !== r.hostId && !r.debug && (
-                <button className="iconbtn kick" aria-label={`Sacar a ${p.name}`}
-                  onClick={() => { if (confirm(`¿Sacar a ${p.name} de la sala?`)) app.send({ t: 'hub', a: 'kick', id: p.id }); }}>×</button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+
+      <div className="sec-h">
+        <h2>Están acá</h2>
+        <span className="sub">{online.length} {plural(online.length, 'conectado')}{anyNight ? ' · puntos de la noche' : ''}</span>
+      </div>
+      <ul className="people">
+        {r.players.map((p) => (
+          <li key={p.id} className={`pop-in ${p.online ? '' : 'off'} ${p.id === v.me ? 'me' : ''}`}>
+            {p.id === v.me
+              ? <button className="ficha-btn small" onClick={() => setPicker(true)} aria-label="Cambiar tu ficha"><Ficha look={p.look} s={38} crown={p.id === r.hostId} /></button>
+              : <Ficha look={p.look} s={38} crown={p.id === r.hostId} dim={!p.online} />}
+            <span className="pp">
+              <b>{p.name}</b>
+              <span>{p.id === v.me ? 'vos' : !p.online ? 'desconectado' : p.id === r.hostId ? 'anfitrión' : anyNight ? '' : 'listo'}{anyNight ? `${p.id === v.me || !p.online || p.id === r.hostId ? ' · ' : ''}${r.night[p.id] ?? 0} pts` : ''}</span>
+            </span>
+            {isHost && !playing && p.id !== r.hostId && !r.debug && (
+              <button className="iconbtn kick" aria-label={`Sacar a ${p.name}`}
+                onClick={() => { if (confirm(`¿Sacar a ${p.name} de la sala?`)) app.send({ t: 'hub', a: 'kick', id: p.id }); }}>×</button>
+            )}
+          </li>
+        ))}
+      </ul>
+
       <LastResults v={v} />
       {!playing && (
         <>
-          <h3 className="sec">Juegos</h3>
-          {GAME_LIST.map((G) => <GameCard key={G.id} G={G} isHost={isHost} n={online.length} />)}
+          <div className="sec-h"><h2>{isHost ? 'Elegí un juego' : 'Juegos'}</h2>{!isHost && <span className="sub">elige el anfitrión</span>}</div>
+          <div className="games stagger">{GAME_LIST.map((G) => <GameCard key={G.id} G={G} isHost={isHost} n={online.length} />)}</div>
         </>
       )}
       <div className="stack">
         <button className="btn ghost" onClick={() => app.leave()}>{isHost ? (r.debug ? 'Salir del modo prueba' : 'Cerrar la sala') : 'Salir de la sala'}</button>
       </div>
+      <InviteSheet code={r.code} open={invite} onClose={() => setInvite(false)} />
+      <FichaPicker look={myLook} open={picker} onClose={() => setPicker(false)} taken={r.players.filter((p) => p.id !== v.me).map((p) => p.look)} />
     </>
   );
 }
 
 function GameCard({ G, isHost, n }: { G: GameDef; isHost: boolean; n: number }) {
+  const [rules, setRules] = useState(false);
   let why = '';
-  if (n < G.min) why = `Faltan ${G.min - n} ${plural(G.min - n, 'jugador', 'jugadores')} conectados.`;
-  else if (n > G.max) why = `Son demasiados: el máximo es ${G.max}.`;
-  else if (G.counts && !G.counts.includes(n)) why = `Se juega con ${G.counts.join(', ').replace(/, (\d+)$/, ' o $1')} jugadores.`;
+  if (n < G.min) why = `Faltan ${G.min - n}`;
+  else if (n > G.max) why = `Máximo ${G.max}`;
+  else if (G.counts && !G.counts.includes(n)) why = `Con ${G.counts.join(', ').replace(/, (\d+)$/, ' o $1')}`;
+  const players = G.counts ? G.counts.join(', ').replace(/, (\d+)$/, ' o $1') : `${G.min} a ${G.max}`;
   return (
-    <article className="gcard">
-      <div className="art"><G.Art /></div>
-      <div className="body">
+    <article className="game">
+      <button className="game-art" onClick={() => setRules(true)} aria-label={`Cómo se juega ${G.name}`}><G.Art /></button>
+      <div className="game-t">
         <h3>{G.name}</h3>
-        <p className="meta">{G.counts ? G.counts.join(', ').replace(/, (\d+)$/, ' o $1') : `${G.min} a ${G.max}`} jugadores · {G.tagline}</p>
-        <details className="rules"><summary>Cómo se juega</summary><G.Rules /></details>
-        {isHost
-          ? <>
-              <button className="btn" disabled={!!why} onClick={() => app.send({ t: 'hub', a: 'start', game: G.id })}>Jugar {G.name}</button>
-              {why && <p className="why">{why}</p>}
-            </>
-          : <p className="why">El anfitrión elige el juego.</p>}
+        <p className="meta">{players} · {G.tagline}</p>
+        <button className="linkbtn" onClick={() => setRules(true)}>Cómo se juega</button>
       </div>
+      {isHost && (
+        <div className="game-go">
+          <button className="btn small" disabled={!!why} onClick={() => { fx.play('tap'); app.send({ t: 'hub', a: 'start', game: G.id }); }}>Jugar</button>
+          {why && <span className="why">{why}</span>}
+        </div>
+      )}
+      <Sheet open={rules} onClose={() => setRules(false)} title={G.name}>
+        <div className="rules-art"><G.Art /></div>
+        <p className="meta">{players} jugadores · {G.tagline}</p>
+        <div className="rules"><G.Rules /></div>
+      </Sheet>
     </article>
   );
 }
 
 function LastResults({ v }: { v: ViewMsg }) {
   const L = v.room.last; if (!L) return null;
-  const name = (id: string) => v.room.players.find((p) => p.id === id)?.name ?? 'Alguien que se fue';
+  const pl = (id: string) => v.room.players.find((p) => p.id === id);
   return (
     <section className="panel last">
       <p className="eyebrow">Último juego: {GAMES[L.game]?.name ?? ''}</p>
@@ -286,7 +329,8 @@ function LastResults({ v }: { v: ViewMsg }) {
         {L.results.filter((x) => x.rank <= 3).map((x) => (
           <li key={x.id}>
             <span className="np" style={{ textAlign: 'left' }}>{x.rank}</span>
-            <span className="nm">{name(x.id)} <span className="tag">{x.score} {plural(x.score, 'punto')}</span></span>
+            {pl(x.id) && <Ficha look={pl(x.id)!.look} s={26} />}
+            <span className="nm">{pl(x.id)?.name ?? 'Alguien que se fue'} <span className="tag">{x.score} {plural(x.score, 'punto')}</span></span>
             <span className="tag">+{x.night} noche</span>
           </li>
         ))}
@@ -296,14 +340,39 @@ function LastResults({ v }: { v: ViewMsg }) {
 }
 
 // ---------- juego ----------
+const MOMENT_SOUND: Record<string, SoundName> = { night: 'night', day: 'dawn', red: 'alarm', green: 'win', gold: 'phase', blue: 'phase' };
+
+function safe<T>(f: () => T): T | null { try { return f(); } catch (e) { console.error(e); return null; } }
+
 function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
   const G = GAMES[v.room.gameId!];
+  const api: GameApi = app.api(v);
+  const m: Moment | null = G.moment ? safe(() => G.moment!(v.game, api)) : null;
+  const now: NowLine | null = G.now ? safe(() => G.now!(v.game, api)) : null;
+
+  // Anuncio del momento: solo cuando cambia (no al entrar ni al cambiar de jugador en el modo prueba).
+  const [splash, setSplash] = useState<Moment | null>(null);
+  const seen = useRef<{ me: string; key: string } | null>(null);
+  useEffect(() => {
+    if (!m) return;
+    const prev = seen.current;
+    seen.current = { me: v.me, key: m.key };
+    if (!prev || prev.me !== v.me || prev.key === m.key) { if (prev?.me !== v.me) setSplash(null); return; }
+    setSplash(m);
+    fx.play(m.forMe ? (m.tone === 'red' ? 'alarm' : 'turn') : MOMENT_SOUND[m.tone ?? 'blue']);
+    fx.vib(m.forMe ? [90, 60, 180] : 70);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m?.key, v.me]);
+  const close = useCallback(() => setSplash(null), []);
+
   return (
     <>
       <Topbar v={v} s={s} inGame />
+      {now && <NowBar line={now} api={api} />}
       <HostOutdated s={s} v={v} />
       {/* key = jugador: en el modo prueba, cambiar de jugador no mezcla el estado de pantalla. */}
-      <G.Screen key={v.me} view={v.game} api={app.api(v)} />
+      <G.Screen key={v.me} view={v.game} api={api} />
+      {splash && <MomentSplash m={splash} api={api} onDone={close} />}
     </>
   );
 }
@@ -317,6 +386,7 @@ function DebugBar({ s }: { s: AppState }) {
       <span className="dbg-l">Ver como</span>
       {players.map((p) => (
         <button key={p.id} className={`chip ${p.id === s.sel ? 'on' : ''}`} onClick={() => app.selectDebug(p.id)}>
+          <Ficha look={p.look} s={20} />
           {info.pescador === p.id && <Hook h={18} />}
           {info.red === p.id && <span className="dot red" />}
           {p.name}

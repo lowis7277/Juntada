@@ -1,0 +1,169 @@
+/* Piezas compartidas del rework: fichas, encabezado de juego, pestañas, paneles, momentos y animaciones. */
+
+/* ---------- animaciones base ---------- */
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop-in{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}
+@keyframes slide-up{from{transform:translateY(100%)}}
+@keyframes float-up{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-34px)}}
+@keyframes flash-up{0%{color:#7dffb5;text-shadow:0 0 14px rgba(95,211,154,.8)}100%{}}
+@keyframes flash-down{0%{color:#ff8f80;text-shadow:0 0 14px rgba(240,80,60,.8)}100%{}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+@keyframes ring-pulse{0%{box-shadow:0 0 0 0 rgba(245,196,81,.55)}100%{box-shadow:0 0 0 14px rgba(245,196,81,0)}}
+@keyframes dot-pulse{0%,100%{transform:scale(.8);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+@keyframes now-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes splash-in{0%{opacity:0;transform:scale(.85) translateY(20px)}60%{opacity:1;transform:scale(1.03)}100%{transform:none}}
+@keyframes splash-bg{from{opacity:0}}
+@keyframes title-in{from{opacity:0;transform:translateY(-8px)}}
+
+/* Cada pantalla entra suave; las listas aparecen de a una. */
+.wrap>*{animation:enter .38s var(--ease-out) both}
+.wrap>*:nth-child(2){animation-delay:.03s}.wrap>*:nth-child(3){animation-delay:.06s}.wrap>*:nth-child(4){animation-delay:.09s}.wrap>*:nth-child(n+5){animation-delay:.12s}
+.stagger>*{animation:enter .35s var(--ease-out) both}
+.stagger>*:nth-child(2){animation-delay:.04s}.stagger>*:nth-child(3){animation-delay:.08s}.stagger>*:nth-child(4){animation-delay:.12s}.stagger>*:nth-child(5){animation-delay:.16s}.stagger>*:nth-child(6){animation-delay:.2s}.stagger>*:nth-child(7){animation-delay:.24s}.stagger>*:nth-child(n+8){animation-delay:.28s}
+.pop-in{animation:pop-in .4s var(--ease-pop) both}
+.shake{animation:shake .5s both}
+.attn{animation:ring-pulse 1.2s ease-out infinite}
+.btn:not(:disabled):hover{filter:brightness(1.06)}
+
+/* ---------- fichas ---------- */
+.ficha{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:50%;transition:transform .2s var(--ease-pop),opacity .2s}
+.ficha.dim{opacity:.35;filter:grayscale(.6)}
+.ficha-crown{position:absolute;top:-36%;left:15%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.who{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- encabezado de juego ---------- */
+.ghead{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.ghead-t{flex:1;min-width:0}
+.ghead .eyebrow{color:var(--mute)}
+.ghead-h{font-size:30px;line-height:1.02;margin-top:2px;animation:title-in .3s var(--ease-out) both}
+.ghead-r{display:flex;align-items:center;gap:8px;flex:none}
+.tring{position:relative;flex:none}
+.tring svg{display:block}
+.tring .tr-bg{fill:none;stroke:rgba(234,246,244,.14);stroke-width:5}
+.tring .tr-fg{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .5s linear,stroke .3s}
+.tring span{position:absolute;inset:0;display:grid;place-items:center;font-family:"Lilita One";font-size:17px}
+.tring.low .tr-fg{stroke:var(--red)}
+.tring.low span{color:#ffb4a8;animation:dot-pulse 1s ease-in-out infinite}
+
+/* ---------- barra de qué está pasando ---------- */
+.nowbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:46px;margin:0 -16px 12px;padding:8px 16px;
+  background:rgba(7,26,36,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-weight:800;font-size:15px}
+#debugbar~.wrap .nowbar{top:58px}
+.nowbar .now-t{animation:now-in .3s var(--ease-out) both;min-width:0}
+.nowbar .pulse{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none;animation:dot-pulse 1.4s ease-in-out infinite}
+.nowbar.me{background:linear-gradient(90deg,rgba(245,196,81,.22),rgba(7,26,36,.9));border-bottom-color:rgba(245,196,81,.5);color:#ffe7a6}
+.nowbar.me .pulse{background:var(--gold)}
+.nowbar.t-red{background:linear-gradient(90deg,rgba(240,80,60,.25),rgba(7,26,36,.9));border-bottom-color:rgba(240,80,60,.5)}
+.nowbar.t-night{background:linear-gradient(90deg,rgba(124,98,214,.25),rgba(7,26,36,.9))}
+
+/* ---------- pestañas ---------- */
+.tabs{display:flex;gap:4px;padding:4px;margin:16px 0 10px;border-radius:16px;background:var(--deep);border:1px solid var(--line)}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--mute);font:inherit;font-weight:900;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .2s,color .2s}
+.tabs button.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tabs .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;display:inline-grid;place-items:center;animation:pop-in .35s var(--ease-pop) both}
+.tabpane{animation:fade .25s both}
+
+/* ---------- panel que sube ---------- */
+.bsheet-bg{position:fixed;inset:0;z-index:70;background:rgba(2,8,12,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s both}
+.bsheet{position:relative;width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;
+  padding:10px 20px calc(24px + var(--safe-b));animation:slide-up .32s var(--ease-out) both}
+.bsheet .bsheet-grip{display:block;width:44px;height:5px;border-radius:3px;background:rgba(234,246,244,.25);margin:0 auto 10px}
+.bsheet-t{font-size:24px;margin:4px 44px 12px 0}
+.bsheet-x{position:absolute;top:14px;right:14px}
+
+/* ---------- números ---------- */
+.num{position:relative;display:inline-block;font-variant-numeric:tabular-nums}
+.num.up{animation:flash-up 1.2s both}.num.down{animation:flash-down 1.2s both}
+.num .delta{position:absolute;left:50%;top:-4px;font-family:"Lilita One";font-size:16px;white-space:nowrap;pointer-events:none;animation:float-up 1.5s ease-out both}
+.num.up .delta{color:#7dffb5}.num.down .delta{color:#ff8f80}
+
+/* ---------- el momento ---------- */
+.splash{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;text-align:center;cursor:pointer;animation:splash-bg .25s both;
+  background:radial-gradient(120% 70% at 50% 40%,var(--sp1,#174b5f) 0%,var(--sp2,#06202b) 70%)}
+.splash-in{display:flex;flex-direction:column;align-items:center;gap:10px;animation:splash-in .5s var(--ease-pop) both}
+.splash h2{font-size:52px;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.3)}
+.splash .eyebrow{color:rgba(234,246,244,.75);letter-spacing:.16em}
+.splash-sub{font-size:18px;font-weight:800;max-width:300px;color:rgba(234,246,244,.85)}
+.splash.t-night{--sp1:#2a1f5c;--sp2:#0b0a1c}
+.splash.t-day{--sp1:#7a5a1a;--sp2:#1d2a24}
+.splash.t-gold{--sp1:#6b4d10;--sp2:#1b140a}
+.splash.t-red{--sp1:#6e1d18;--sp2:#1a0807}
+.splash.t-blue{--sp1:#174b5f;--sp2:#06202b}
+.splash.t-green{--sp1:#1b5a3e;--sp2:#07201a}
+
+@media (prefers-reduced-motion:reduce){.splash{animation:none}.wrap>*,.stagger>*{animation:none}}
+
+/* ---------- inicio ---------- */
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes swing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.home-hero{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 0 10px}
+.home-hero .stars{position:absolute;inset:-14px -16px auto;width:calc(100% + 32px);height:200px;pointer-events:none}
+.home-hero .twinkle{animation:twinkle 3.2s ease-in-out infinite}
+.home-hero .logo svg{width:84px;height:84px;filter:drop-shadow(0 10px 24px rgba(245,196,81,.18));animation:swing 6s ease-in-out infinite;transform-origin:50% 10%}
+.home-hero h1{font-size:60px;line-height:1}
+.home-hero .sub{font-size:17px;font-weight:700;max-width:290px}
+.name-row{display:flex;gap:10px;align-items:center}
+.name-row .inp{flex:1}
+.ficha-btn{border:0;background:none;padding:0;border-radius:50%;cursor:pointer;flex:none;box-shadow:0 0 0 3px var(--ink);transition:transform .15s var(--ease-pop)}
+.ficha-btn:active{transform:scale(.92)}
+.ficha-btn.small{box-shadow:0 0 0 2px var(--gold)}
+.hint.left{text-align:left;margin-top:6px}
+.or{display:flex;align-items:center;gap:12px;color:#7f9fa4;font-weight:800;font-size:14px;margin:18px 0 10px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- sala ---------- */
+.code-card{margin-top:4px;border-radius:var(--r-lg);padding:16px;background:linear-gradient(160deg,#173f4f,#0d2a37);border:1px solid rgba(245,196,81,.35)}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.code-card .code{font-size:58px;text-align:left;margin:2px 0 0}
+.qr-btn{border:0;padding:0;background:none;cursor:pointer;border-radius:12px;overflow:hidden;flex:none;transition:transform .15s var(--ease-pop)}
+.qr-btn:active{transform:scale(.94)}
+.qr{display:block;border-radius:12px}
+.invite-btn{background:var(--ink);color:#0a2230;box-shadow:0 5px 0 #8fa9ac}
+.invite-btn:active:not(:disabled){box-shadow:0 1px 0 #8fa9ac}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:24px 0 10px}
+.sec-h h2{font-size:22px}
+.sec-h .sub{font-size:14px;font-weight:800}
+.people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.people li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:18px;background:var(--panel);border:1px solid var(--line);min-height:62px}
+.people li.me{border-color:rgba(245,196,81,.6)}
+.people li.off{opacity:.6}
+.people .pp{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.people .pp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people .pp span{font-size:12px;font-weight:800;color:var(--mute)}
+.people .kick{width:32px;height:32px;border-radius:10px;font-size:18px}
+.games{display:grid;gap:10px}
+.game{display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.game-art{flex:none;width:76px;height:64px;border-radius:14px;overflow:hidden;border:0;padding:0;background:var(--deep);cursor:pointer}
+.game-art svg{display:block;width:auto;height:100%;min-width:100%;transform:translateX(-12%)}
+.game-t{flex:1;min-width:0}
+.game-t h3{font-size:19px}
+.game-t .meta{color:var(--mute);font-weight:800;font-size:13px;margin:2px 0 0}
+.linkbtn{border:0;background:none;padding:4px 0 0;color:var(--gold);font:inherit;font-weight:800;font-size:13px;cursor:pointer;min-height:28px}
+.game-go{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.game-go .btn{width:auto;min-height:46px;padding:8px 18px;font-size:16px}
+.game-go .why{font-size:11px;font-weight:800;color:var(--mute);text-align:center;max-width:84px}
+.rules-art svg{display:block;width:100%;height:auto;border-radius:16px}
+.bsheet .rules ol{padding-left:22px;color:var(--ink)}
+.bsheet .rules li{margin:8px 0}
+
+/* ---------- invitar ---------- */
+.invite-top{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.invite-top .sub{font-size:14px;font-weight:700}
+.invite-code{font-family:"Lilita One";font-size:34px;letter-spacing:.14em;color:var(--gold);margin-top:6px}
+.share-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.share-app{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--ink);font:inherit;font-weight:800;font-size:13px;text-decoration:none;cursor:pointer;padding:4px 0}
+.share-app span{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;transition:transform .15s var(--ease-pop)}
+.share-app:active span{transform:scale(.9)}
+
+/* ---------- elegir ficha ---------- */
+.picker-prev{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.picker-prev .ficha{animation:pop-in .35s var(--ease-pop)}
+.swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0 16px}
+.swatch{aspect-ratio:1;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:transform .15s var(--ease-pop)}
+.swatch.on{border-color:var(--ink);transform:scale(1.08)}
+.swatch:disabled{opacity:.25;cursor:default}
+.glyphs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.glyph{display:grid;place-items:center;padding:8px 0;border-radius:16px;border:2px solid transparent;background:var(--deep);cursor:pointer}
+.glyph.on{border-color:var(--gold)}

@@ -1,5 +1,6 @@
 // El anfitrión: guarda la sala y la partida, recibe las acciones y le manda a cada jugador su propia vista.
 import { GAMES } from '../games';
+import { assignLook, isLook } from '../lib/looks';
 import { cleanName, ranks, store } from '../lib/util';
 import type { ClientToHost, HostState, HostToClient, NetStatus, PlayerId, ViewMsg } from './types';
 import { BUILD } from './version';
@@ -68,14 +69,15 @@ export class Host {
         if (m.v > this.build) this.onNewerSeen?.();
         return;
       }
-      return this.join(pid, m.name);
+      return this.join(pid, m.name, m.look);
     }
     if (!this.H.players.some((p) => p.id === pid)) return;
+    if (m.t === 'look') return this.setLook(pid, m.look);
     if (m.t === 'act') return this.gameAct(pid, m.a);
     if (m.t === 'hub') return this.hubAct(pid, m);
   }
 
-  private join(pid: PlayerId, name: string) {
+  private join(pid: PlayerId, name: string, look?: number) {
     const H = this.H;
     let nm = cleanName(name) || 'Jugador';
     let p = H.players.find((x) => x.id === pid);
@@ -85,6 +87,9 @@ export class Host {
       H.players.push(p);
       if (!(pid in H.night)) H.night[pid] = 0;
     }
+    if (p.look === undefined || (isLook(look) && look !== p.look)) {
+      p.look = assignLook(look, H.players.filter((x) => x.id !== pid && x.look !== undefined).map((x) => x.look!), H.players.indexOf(p));
+    }
     const base = nm.slice(0, 13); let n = 2;
     while (H.players.some((x) => x.id !== pid && x.name.toLowerCase() === nm.toLowerCase())) nm = `${base} ${n++}`;
     p.name = nm;
@@ -93,6 +98,13 @@ export class Host {
   }
 
   drop(pid: PlayerId) { if (this.online.delete(pid)) this.changed(); }
+
+  private setLook(pid: PlayerId, look: number) {
+    const p = this.H.players.find((x) => x.id === pid);
+    if (!p || !isLook(look)) return;
+    p.look = assignLook(look, this.H.players.filter((x) => x.id !== pid && x.look !== undefined).map((x) => x.look!), this.H.players.indexOf(p));
+    this.changed();
+  }
 
   private hubAct(pid: PlayerId, m: Extract<ClientToHost, { t: 'hub' }>) {
     const H = this.H;
@@ -162,7 +174,7 @@ export class Host {
       me: pid,
       room: {
         code: H.code, hostId: H.hostId, phase: H.phase, debug: this.debug,
-        players: H.players.map((p) => ({ id: p.id, name: p.name, online: this.online.has(p.id), inGame: !!g?.players.includes(p.id) })),
+        players: H.players.map((p, i) => ({ id: p.id, name: p.name, look: p.look ?? assignLook(undefined, [], i), online: this.online.has(p.id), inGame: !!g?.players.includes(p.id) })),
         night: H.night, last: H.last, gameId: g ? g.id : null,
       },
       game: gv,

@@ -6,6 +6,7 @@ import type { ClientToHost, DebugInfo, GameApi, HostToClient, NetStatus, PlayerI
 import { BUILD } from '../core/version';
 import { GAMES } from '../games';
 import { fx, wake } from '../lib/fx';
+import { makeLook, N_COLORS, N_GLYPHS } from '../lib/looks';
 import { cleanName, newCode, params, rid, store } from '../lib/util';
 import { ClientNet, HostNet } from '../net/peer';
 
@@ -22,6 +23,8 @@ export interface AppState {
   sel: PlayerId | null;
   err: string;
   name: string;
+  /** Mi ficha (color y dibujo). */
+  look: number;
   debugOn: boolean;
   canInstall: boolean;
   muted: boolean;
@@ -45,7 +48,7 @@ class Controller {
 
   state: AppState = {
     screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err: '',
-    name: store.get('name', ''), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toast: null, debugInfo: null,
+    name: store.get('name', ''), look: store.get<number | null>('look', null) ?? (() => { const l = makeLook(Math.floor(Math.random() * N_COLORS), Math.floor(Math.random() * N_GLYPHS)); store.set('look', l); return l; })(), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toast: null, debugInfo: null,
     update: null, hostOutdated: false,
   };
 
@@ -79,6 +82,10 @@ class Controller {
   }
 
   setName(n: string) { const name = cleanName(n); store.set('name', name); this.set({ name, err: '' }); }
+  setLook(look: number) {
+    store.set('look', look); this.set({ look });
+    if (this.state.screen === 'live') this.send({ t: 'look', look });
+  }
   setError(err: string) { this.set({ err }); }
 
   toast(msg: string, ms = 2600) {
@@ -107,7 +114,7 @@ class Controller {
     h.attachNet(net);
     net.start();
     h.startClock();
-    h.receive(this.pid, { t: 'hello', name: this.state.name });
+    h.receive(this.pid, { t: 'hello', name: this.state.name, look: this.state.look });
     this.saveSession(); void wake.on();
     if (saved) this.toast('Recuperaste tu sala ' + code);
   }
@@ -115,7 +122,7 @@ class Controller {
   joinRoom(code: string) {
     this.net?.stop();
     this.set({ role: 'client', code, screen: 'live', view: null, status: 'connecting', err: '', update: null });
-    this.net = new ClientNet(code, this.pid, this.state.name, {
+    this.net = new ClientNet(code, this.pid, this.state.name, this.state.look, {
       onMsg: (m) => this.onMsg(m),
       onStatus: (s) => this.set({ status: s }),
     });
@@ -129,7 +136,7 @@ class Controller {
     const ids = [this.pid, ...Array.from({ length: n - 1 }, (_, i) => 'bot' + i)];
     this.set({ role: 'debug', code: 'TEST', screen: 'live', views: {}, sel: this.pid, err: '' });
     ids.forEach((id) => h.attachLocal(id, (m) => this.onDebugMsg(id, m)));
-    ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Anfitrión' : BOT_NAMES[i - 1] }));
+    ids.forEach((id, i) => h.receive(id, { t: 'hello', name: i === 0 ? this.state.name || 'Anfitrión' : BOT_NAMES[i - 1], look: i === 0 ? this.state.look : makeLook(i * 3 + 1, i * 7 + 2) }));
     h.startClock();
   }
 
@@ -195,6 +202,7 @@ class Controller {
       isHost: v.me === v.room.hostId,
       debug: v.room.debug,
       name: (id) => v.room.players.find((p) => p.id === id)?.name ?? '¿?',
+      look: (id) => v.room.players.find((p) => p.id === id)?.look ?? 0,
       send: (a) => this.send({ t: 'act', a }),
       backToRoom: () => this.send({ t: 'hub', a: 'end' }),
       night: v.awarded,
