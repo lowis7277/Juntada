@@ -7,6 +7,8 @@ import type { ClientToHost, HostState, HostToClient, NetStatus, PlayerId, ViewMs
 import { BUILD } from './version';
 
 export const ROOM_MAX = 10;
+/** Tope de un dibujo (caracteres del data URL): unos 15 KB. */
+export const PIC_LIMIT = 16_000;
 
 /** Lo que el anfitrión necesita de la red (en el modo prueba no hay red). */
 export interface HostNetLike {
@@ -71,9 +73,13 @@ export class Host {
         if (m.v > this.build) this.onNewerSeen?.();
         return;
       }
-      return this.join(pid, m.name, m.look);
+      if (m.pic !== undefined) this.setPic(pid, m.pic, false);
+      this.join(pid, m.name, m.look);
+      this.sendPics();
+      return;
     }
     if (!this.H.players.some((p) => p.id === pid)) return;
+    if (m.t === 'pic') { this.setPic(pid, m.pic, true); return; }
     if (m.t === 'look') return this.setLook(pid, m.look);
     if (m.t === 'act') return this.gameAct(pid, m.a);
     if (m.t === 'hub') return this.hubAct(pid, m);
@@ -100,6 +106,19 @@ export class Host {
   }
 
   drop(pid: PlayerId) { if (this.online.delete(pid)) this.changed(); }
+
+  /** Dibujos de las fichas: viven en memoria (cada celu manda el suyo al entrar) y viajan aparte de las vistas. */
+  private pics: Record<PlayerId, string> = {};
+  private setPic(pid: PlayerId, pic: string | null, send: boolean) {
+    if (pic === null) delete this.pics[pid];
+    else if (typeof pic === 'string' && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(pic) && pic.length <= PIC_LIMIT) this.pics[pid] = pic;
+    else return;
+    if (send) this.sendPics();
+  }
+  private sendPics() {
+    const msg = { t: 'pics' as const, pics: { ...this.pics } };
+    for (const p of this.H.players) if (this.local.has(p.id) || this.online.has(p.id)) this.out(p.id, msg);
+  }
 
   private setLook(pid: PlayerId, look: number) {
     const p = this.H.players.find((x) => x.id === pid);

@@ -1,16 +1,32 @@
 // Piezas de interfaz compartidas por la sala y todos los juegos: fichas, encabezado, pestañas,
 // paneles que suben desde abajo, oro animado y la pantalla que anuncia cada momento del juego.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { GameApi, Moment, NowLine, PlayerId, Tone } from '../core/types';
 import { colorOf, glyphOf, LOOK_COLORS, LOOK_GLYPHS } from '../lib/looks';
 
+// ---------- dibujos de los jugadores ----------
+// Los dibujos viajan aparte (no en cada vista) y se guardan acá por ficha: en una sala no hay dos jugadores
+// con el mismo color, así que la ficha identifica al jugador y todas las <Ficha> muestran su dibujo sin cambiar nada.
+let PICS: Record<number, string> = {};
+const picSubs = new Set<() => void>();
+export function setPics(byLook: Record<number, string>) {
+  const keys = Object.keys(byLook);
+  if (keys.length === Object.keys(PICS).length && keys.every((k) => PICS[+k] === byLook[+k])) return;
+  PICS = byLook; picSubs.forEach((f) => f());
+}
+const usePics = () => useSyncExternalStore((f) => { picSubs.add(f); return () => { picSubs.delete(f); }; }, () => PICS);
+
 // ---------- fichas ----------
-export function Ficha({ look, s = 36, ring, crown, dim, title }: { look: number; s?: number; ring?: string; crown?: boolean; dim?: boolean; title?: string }) {
+export function Ficha({ look, s = 36, ring, crown, dim, title, noPic }: { look: number; s?: number; ring?: string; crown?: boolean; dim?: boolean; title?: string; noPic?: boolean }) {
   const color = LOOK_COLORS[colorOf(look)];
   const g = LOOK_GLYPHS[glyphOf(look)];
+  const pics = usePics();
+  const pic = noPic ? undefined : pics[look];
   return (
-    <span className={`ficha ${dim ? 'dim' : ''}`} style={{ width: s, height: s, background: color, boxShadow: ring ? `0 0 0 3px ${ring}` : undefined }} title={title} aria-hidden={title ? undefined : true}>
-      <svg width={s * 0.6} height={s * 0.6} viewBox="0 0 24 24" fill="none" stroke="#061520" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={g.d} /></svg>
+    <span className={`ficha ${dim ? 'dim' : ''} ${pic ? 'has-pic' : ''}`} style={{ width: s, height: s, background: color, boxShadow: ring ? `0 0 0 3px ${ring}` : undefined }} title={title} aria-hidden={title ? undefined : true}>
+      {pic
+        ? <img src={pic} alt="" width={s} height={s} draggable={false} style={{ width: s - Math.max(4, s * 0.1), height: s - Math.max(4, s * 0.1) }} />
+        : <svg width={s * 0.6} height={s * 0.6} viewBox="0 0 24 24" fill="none" stroke="#061520" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={g.d} /></svg>}
       {crown && (
         <svg className="ficha-crown" width={s * 0.7} height={s * 0.48} viewBox="0 0 26 18" aria-hidden="true">
           <path d="M2 16L1 4l6 5 6-8 6 8 6-5-1 12z" fill="#f5c451" stroke="#8a5f10" strokeWidth="1.5" strokeLinejoin="round" />

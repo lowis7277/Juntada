@@ -46,6 +46,7 @@ src/components/Hold.tsx        burbujas y botón de "mantener apretado para ver"
 src/components/ui.tsx          piezas comunes: Ficha, GameHeader, TimerRing, Tabs, Sheet, Count (números animados), MomentSplash y NowBar
 src/components/Invite.tsx      invitar a la sala: QR y compartir (menú del celu, WhatsApp, Telegram, Discord, copiar)
 src/components/FichaPicker.tsx elegir tu ficha
+src/components/DrawPad.tsx     dibujar tu ficha a mano (se achica a 96×96 y viaja aparte de las vistas)
 src/styles/app.css             estilos de toda la app (tokens en :root)
 src/styles/ui.css              estilos de las piezas comunes y las animaciones
 src/games/index.ts             registro de juegos (GAME_LIST)
@@ -91,7 +92,7 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 
 - Textos de la interfaz en **español rioplatense con voseo** ("tocá", "mantené"), cortos y claros.
 - Estética: lago de noche, peces en SVG propios, botones grandes para el pulgar. Colores siempre con las variables de `:root` en `src/styles/app.css`. La acción principal es dorada (`.btn`); `.btn.blue` y `.btn.ghost` para las secundarias.
-- Cada jugador tiene su ficha (color + dibujo) y se muestra con `<Ficha look={api.look(id)} />` en todos los juegos.
+- Cada jugador tiene su ficha (color + dibujito, o un dibujo hecho a mano) y se muestra con `<Ficha look={api.look(id)} />` en todos los juegos. Los dibujos los reparte el anfitrión aparte de las vistas (mensaje `pics`): nunca los metas en la vista de un juego.
 
 ### Preguntas de El Pescador
 

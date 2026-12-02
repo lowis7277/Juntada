@@ -124,7 +124,9 @@ export interface ByeMsg {
   /** Con why 'version': la versión del anfitrión (BUILD.at), para saber quién tiene que actualizar. */
   hostV?: number;
 }
-export type HostToClient = ViewMsg | ByeMsg | { t: 'ping' };
+/** Los dibujos de las fichas, aparte de las vistas (se mandan solo cuando cambian). */
+export interface PicsMsg { t: 'pics'; pics: Record<PlayerId, string> }
+export type HostToClient = ViewMsg | ByeMsg | PicsMsg | { t: 'ping' };
 
 export type HubAction =
   | { t: 'hub'; a: 'start'; game: string }
@@ -136,7 +138,9 @@ export type HubAction =
   | { t: 'hub'; a: 'resume' };
 export type ClientToHost =
   /** v: versión del jugador (BUILD.at). Los jugadores que viven en el celu del anfitrión no la mandan. */
-  | { t: 'hello'; pid?: PlayerId; name: string; v?: number; look?: number }
+  | { t: 'hello'; pid?: PlayerId; name: string; v?: number; look?: number; pic?: string | null }
+  /** Cambiar el dibujo de la ficha (null = volver al dibujito de siempre). */
+  | { t: 'pic'; pic: string | null }
   /** Cambiar la ficha desde la sala. */
   | { t: 'look'; look: number }
   | { t: 'act'; a: object }

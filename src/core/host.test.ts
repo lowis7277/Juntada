@@ -136,3 +136,30 @@ describe('pausa', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('dibujos de las fichas', () => {
+  const PIC = 'data:image/webp;base64,' + 'A'.repeat(200);
+  it('viajan aparte de las vistas, a todos, y se pueden quitar', () => {
+    const { h, inbox } = room(3);
+    h.receive('p1', { t: 'pic', pic: PIC });
+    const pics = (id: string) => inbox[id].filter((m) => m.t === 'pics').at(-1) as { pics: Record<string, string> } | undefined;
+    expect(pics('p0')!.pics).toEqual({ p1: PIC });
+    expect(pics('p2')!.pics).toEqual({ p1: PIC });
+    expect(JSON.stringify(h.view('p0'))).not.toContain('base64');
+    h.receive('p1', { t: 'pic', pic: null });
+    expect(pics('p2')!.pics).toEqual({});
+  });
+  it('al entrar, el dibujo llega con el saludo', () => {
+    const { h, inbox } = room(2);
+    h.attachLocal('p9', (m) => (inbox.p9 ??= []).push(m));
+    h.receive('p9', { t: 'hello', name: 'Nueva', pic: PIC });
+    const last = inbox.p0.filter((m) => m.t === 'pics').at(-1) as { pics: Record<string, string> };
+    expect(last.pics.p9).toBe(PIC);
+  });
+  it('no acepta cualquier cosa ni dibujos enormes', () => {
+    const { h, inbox } = room(2);
+    h.receive('p1', { t: 'pic', pic: 'javascript:alert(1)' });
+    h.receive('p1', { t: 'pic', pic: 'data:image/webp;base64,' + 'A'.repeat(20_000) });
+    expect(inbox.p0.some((m) => m.t === 'pics' && 'p1' in m.pics)).toBe(false);
+  });
+});

@@ -175,3 +175,22 @@
 .pause h2{font-size:48px}
 .pause .sub{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-weight:800}
 .pause .btn{margin-top:8px}
+
+/* ---------- dibujo de la ficha ---------- */
+.ficha.has-pic{overflow:hidden}
+.ficha.has-pic img{display:block;border-radius:50%;object-fit:cover;background:#fff}
+.picker-prev .pic-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.picker-prev .pic-actions .btn{width:auto;min-height:42px;font-size:14px;padding:6px 14px}
+.drawpad{display:flex;flex-direction:column;align-items:center;gap:10px}
+.dp-canvas{position:relative;width:260px;height:260px;border-radius:20px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.dp-canvas canvas{display:block;touch-action:none;cursor:crosshair}
+.dp-ring{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(7,26,36,.55);outline:2px dashed rgba(234,246,244,.6);outline-offset:-2px}
+.drawpad .hint{margin:0}
+.dp-inks{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;width:100%}
+.dp-ink{aspect-ratio:1;border-radius:50%;border:3px solid rgba(234,246,244,.2);cursor:pointer;transition:transform .15s var(--ease-pop)}
+.dp-ink.on{border-color:var(--gold);transform:scale(1.15)}
+.dp-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+.dp-size{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--deep);display:grid;place-items:center;cursor:pointer}
+.dp-size span{display:block;border-radius:50%;background:var(--ink)}
+.dp-size.on{border-color:var(--gold)}
+.drawpad .row{width:100%}

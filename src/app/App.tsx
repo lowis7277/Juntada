@@ -81,7 +81,7 @@ function Home({ s }: { s: AppState }) {
         <button className="ficha-btn" onClick={() => setPicker(true)} aria-label="Elegir tu ficha"><Ficha look={s.look} s={58} /></button>
         <input id="nm" className="inp" maxLength={16} autoComplete="nickname" placeholder="Cómo te van a ver" value={s.name} onChange={(e) => app.setName(e.target.value)} />
       </div>
-      <p className="hint left">Tocá tu ficha para elegir color y dibujo.</p>
+      <p className="hint left">Tocá tu ficha para elegir color y dibujito, o dibujarla vos.</p>
 
       <div className="stack"><button className={`btn ${inv.length === 4 ? 'ghost' : ''}`} onClick={() => { if (!needName()) app.createRoom(); }}>Crear una sala</button></div>
       <p className="or"><span>o entrá con un código</span></p>
@@ -118,7 +118,7 @@ function Home({ s }: { s: AppState }) {
         ? <div className="stack"><button className="btn ghost small" onClick={() => app.install()}>Instalar la app en este celu</button></div>
         : <p className="install">Tip: desde el menú del navegador, "Agregar a pantalla de inicio" la deja como una app.</p>}
       <p className="version">Versión {versionLabel()}</p>
-      <FichaPicker look={s.look} open={picker} onClose={() => setPicker(false)} />
+      <FichaPicker look={s.look} pic={s.pic} open={picker} onClose={() => setPicker(false)} />
     </>
   );
 }
@@ -289,7 +289,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
         <button className="btn ghost" onClick={() => app.leave()}>{isHost ? (r.debug ? 'Salir del modo prueba' : 'Cerrar la sala') : 'Salir de la sala'}</button>
       </div>
       <InviteSheet code={r.code} open={invite} onClose={() => setInvite(false)} />
-      <FichaPicker look={myLook} open={picker} onClose={() => setPicker(false)} taken={r.players.filter((p) => p.id !== v.me).map((p) => p.look)} />
+      <FichaPicker look={myLook} pic={s.pic} open={picker} onClose={() => setPicker(false)} taken={r.players.filter((p) => p.id !== v.me).map((p) => p.look)} />
     </>
   );
 }
