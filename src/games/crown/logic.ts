@@ -177,13 +177,9 @@ function doAct(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
     }
     case 'knight': {
       const c = st.hands[p].find((x) => x.uid === a.uid);
-      if (!c || c.id === 'bombaReal' || !st.players.includes(a.on)) return false;
-      if (p === st.king) {
-        if (!['turns', 'negotiation', 'accuse'].includes(st.phase)) return false;
-      } else {
-        if (!myTurn(st, p) || a.on !== p) return false;
-        st.playsLeft--;
-      }
+      // Solo el rey pone caballeros (de verdad o de farol), en cualquier momento y sin gastar jugada.
+      if (!c || c.id === 'bombaReal' || !st.players.includes(a.on) || p !== st.king) return false;
+      if (!['turns', 'negotiation', 'accuse'].includes(st.phase)) return false;
       removeFromHand(st, p, c.uid);
       st.knights.push({ card: c, on: a.on, by: p });
       st.lastPlay = { n: (st.lastPlay?.n ?? 0) + 1, by: p, card: null, t: [a.on] };

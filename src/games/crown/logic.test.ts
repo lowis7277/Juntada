@@ -44,9 +44,9 @@ describe('armado', () => {
     expect(st.hands[st.king].every((c) => CARDS.find((d) => d.id === c.id)!.deck === 'king')).toBe(true);
     expect(nobles(st).every((p) => st.hands[p].every((c) => CARDS.find((d) => d.id === c.id)!.deck === 'noble'))).toBe(true);
   });
-  it('los mazos tienen 72 y 52 cartas', () => {
+  it('los mazos tienen 68 y 52 cartas', () => {
     const count = (d: string) => CARDS.filter((c) => c.deck === d).reduce((s, c) => s + c.copies, 0);
-    expect(count('noble')).toBe(72);
+    expect(count('noble')).toBe(68);
     expect(count('king')).toBe(52);
   });
   it('arranca con los sellos y después juega el rey', () => {
@@ -241,7 +241,7 @@ describe('cartas', () => {
     expect(st.gold[n1]).toBe(1200);
 
     const st2 = game(); seal(st2); st2.round = 2; const [m1, m2] = nobles(st2);
-    st2.knights.push({ card: { uid: 'k1', id: 'caballero' }, on: m2, by: m2 });
+    st2.knights.push({ card: { uid: 'k1', id: 'caballeroRey' }, on: m2, by: st2.king });
     turnOf(st2, m1);
     act(st2, m1, { t: 'play', uid: give(st2, m1, 'traicion'), targets: [m2] }, no);
     expect(st2.pending).toHaveLength(0);
@@ -302,6 +302,25 @@ describe('cartas', () => {
     act(st, k, { t: 'knight', uid: st.hands[k][0].uid, on: n1 }, no);
     expect(st.knights).toHaveLength(1);
     expect(st.playsLeft).toBe(before);
+  });
+  it('los nobles no pueden poner caballeros, ni en su turno', () => {
+    const st = game(); seal(st); const [n1] = nobles(st);
+    turnOf(st, n1);
+    expect(act(st, n1, { t: 'knight', uid: st.hands[n1][0].uid, on: n1 }, no)).toBe(false);
+    expect(st.knights).toHaveLength(0);
+    expect(CARDS.some((c) => c.deck === 'noble' && c.knight)).toBe(false);
+  });
+  it('los caballeros del rey se descartan cuando pierde la corona', () => {
+    const st = game(); seal(st); const old = st.king; const [n1, n2] = nobles(st);
+    act(st, old, { t: 'knight', uid: st.hands[old][0].uid, on: n2 }, no);
+    act(st, old, { t: 'knight', uid: st.hands[old][0].uid, on: old }, no);
+    expect(st.knights).toHaveLength(2);
+    turnOf(st, n1);
+    st.gold[n1] = 950;
+    act(st, n1, { t: 'play', uid: give(st, n1, 'contrabando') }, no);
+    expect(st.king).toBe(n1);
+    expect(st.knights).toHaveLength(0);
+    expect(view(st, n2).players.every((p) => p.knights.length === 0)).toBe(true);
   });
   it('Destierro hace saltear el próximo turno', () => {
     const st = game(); seal(st); const k = st.king;
