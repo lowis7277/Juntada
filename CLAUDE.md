@@ -43,6 +43,8 @@ src/lib/looks.ts               fichas de los jugadores (color + dibujo) y cómo 
 src/lib/fx.ts                  sonidos sintetizados, vibración, pantalla encendida
 src/components/art.tsx         arte SVG original (peces, anzuelo, lago, logo, íconos)
 src/components/Hold.tsx        burbujas y botón de "mantener apretado para ver"
+src/components/Peek.tsx        cartas que se explican: tocar hace lo de siempre, mantener apretado las abre en grande
+src/components/Tutorial.tsx    tutorial salteable de un juego (aparece la primera vez en cada celu)
 src/components/ui.tsx          piezas comunes: Ficha, GameHeader, TimerRing, Tabs, Sheet, Count (números animados), MomentSplash y NowBar
 src/components/Invite.tsx      invitar a la sala: QR y compartir (menú del celu, WhatsApp, Telegram, Discord, copiar)
 src/components/FichaPicker.tsx elegir tu ficha
@@ -55,6 +57,8 @@ src/games/crown/               Heavy is the Crown: cards.ts, engine.ts (estado y
                                logic.ts (acciones, reloj y vistas), Screen.tsx y tests. Diseño en docs/heavy-is-the-crown.md
 src/games/truco/               Truco: logic.ts (reglas, envido y truco), Screen.tsx, art.tsx (baraja española) y tests
 src/games/lobos/               Noche de Lobos: logic.ts (roles, noche, día, votación, reloj), Screen.tsx, art.tsx y tests
+src/games/hilt/                Hilt: logic.ts (batallas, fuerza, cartas de destino, fichas, vista previa), Screen.tsx (la mesa),
+                               art.tsx, tutorial.tsx y tests. Diseño en docs/hilt.md
 docs/                          diseño de cada juego: si cambia una regla, se cambia ahí primero
 ```
 
