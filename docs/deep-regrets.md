@@ -160,7 +160,7 @@ El juego termina cuando todos pasan el sábado (o si el Mar se vacía).
    - 1 punto por cada 2 fishbucks.
 3. Desempate: menor valor de Regrets; después, menos cartas de Regret; si sigue, empatan.
 
-Los peces "a la vista" (Colossal Squid, Gloom Orphan, Parasitic Larvae, Eversquid, Orca) puntúan normalmente como si estuvieran en la mano. Amulet of Agartha, Whispering Skull e Iron Coffin no tienen valor: no se venden ni puntúan.
+Los peces "a la vista" (Colossal Squid, Gloom Orphan, Parasitic Larvae, Eversquid, Orca) puntúan normalmente como si estuvieran en la mano. Amulet of Agartha, Whispering Skull e Iron Coffin no tienen valor: no se venden ni puntúan (Iron Coffin no figura en el apéndice; se trata igual por decisión nuestra).
 
 ### Aclaraciones del apéndice
 
@@ -208,10 +208,16 @@ Ninguna vibración ni anuncio depende de un dato secreto (por ejemplo, "robaste 
 
 ## Preguntas abiertas
 
-1. Selkie y Midas Devil (cruz): "All other players $" sin número: ¿1 $ a cada uno? En todas las cartas un ícono sin número vale 1 (por ejemplo "All players" + ícono de Regret es 1 Regret).
-2. Iron Coffin (II-10) no tiene valor impreso (como Amulet y Whispering Skull): ¿no se vende ni puntúa?
+Ninguna. Resueltas (Lowis, 2026-12-02):
 
-Resueltas (Lowis, 2026-12-02): sin partida corta; cañas, reeles, provisiones y Dinks son públicos; si se acaba el mazo de Regrets se mezcla el descarte; Diving Lantern es una provisión normal.
+- Sin partida corta.
+- Cañas, reeles, provisiones y Dinks son públicos.
+- Si se acaba el mazo de Regrets se mezcla el descarte.
+- Diving Lantern es una provisión normal.
+- Selkie y Midas Devil, cruz: **cada uno de los otros jugadores gana 1 $** (no hay aclaración oficial; Sea Bishop usa el mismo formato con "2$").
+- Iron Coffin: como Amulet of Agartha y Whispering Skull, no se vende, no tiene valor y no puntúa.
+
+El reglamento usado es la última versión (PDF del 27/5/2025, el mismo que publica Tabletopia como "reglas actualizadas").
 
 ## Catálogo de cartas
 
@@ -297,7 +303,7 @@ Tipos sin tamaño (Tidal Trafficker, Deep Dealer, Profound Peddler, Humpback Wha
 | II-06 | Spider Crab | Mediano | Justo | 4 | 3 | EAT: 2▲ + 2✗R |
 | II-07 | Siren | Mediano | Maldito | 5 | 3 | REVEAL: All players at Sea may choose to R and move their boat to Depth II. |
 | II-08 | Amulet of Agartha | Chico | Maldito | — | 3 | CATCH: 3R. Display face up in front of you. Take the Omen Die and treat it as one of your player dice. |
-| II-10 | Iron Coffin | Mediano | Maldito | — **?** | 0 | CATCH: 2R. Display face up in front of you. At any time, you may offer up to two of your Regret cards to another player. If they accept, they may ⟲. |
+| II-10 | Iron Coffin | Mediano | Maldito | — | 0 | CATCH: 2R. Display face up in front of you. At any time, you may offer up to two of your Regret cards to another player. If they accept, they may ⟲. |
 | II-11 | Lamprey | Chico | Justo | 2 | 1 | REVEAL: Reveal a large Fish from your hand to catch this automatically. EAT: 2▲ |
 | II-12 | Frilled Shark | Mediano | Justo | 4 | 2 | CATCH: Discard one small Fish. EAT: 2▲ |
 | II-13 | Remora | Chico | Justo | 2 | 1 | REVEAL: Reveal a shark from your hand to catch this automatically. EAT: 2▲ |
@@ -305,7 +311,7 @@ Tipos sin tamaño (Tidal Trafficker, Deep Dealer, Profound Peddler, Humpback Wha
 | II-15 | Rotfish | Chico | Maldito | 3 | 2 | CATCH: R + Flip your Can of Worms. EAT: ⟲ + R + Flip your Can of Worms. |
 | II-16 | Northern Stargazer | Chico | Justo | 3 | 2 | REVEAL: If you don't catch Northern Stargazer, shuffle it into this Shoal. |
 | II-17 | Humpback Whale | — | — | — | — | REVEAL: All players 2✗R + ▲. Discard Humpback Whale. This does not count as an action. |
-| II-18 | Selkie | Grande | Maldito | 6 | 5 | CATCH: Flip coin — heads: 3$; tails: All other players $ **?** (¿1 $ cada uno?) |
+| II-18 | Selkie | Grande | Maldito | 6 | 5 | CATCH: Flip coin — heads: 3$; tails: All other players $ (= 1 $ a cada uno) |
 | II-19 | Stye Eel | Chico | Maldito | 3 | 3 | PERSIST: Must be caught with exactly one die. CATCH: R + Peek at one Fish. EAT: R + Peek at two Fish. |
 | II-20 | Green Moray | Mediano | Justo | 3 | 2 | PERSIST: Must be caught with exactly one die. EAT: 2▲ |
 | II-21 | Orca | Grande | Justo | 0 | 3 | CATCH: Display face-up in front of you. All Foul Fish cost 1 difficulty less to catch. |
@@ -316,7 +322,7 @@ Tipos sin tamaño (Tidal Trafficker, Deep Dealer, Profound Peddler, Humpback Wha
 | II-29 | Bluefin Tuna | Grande | Justo | 5 | 3 | CATCH: All players ✗R. EAT: 3▲ + 2✗R |
 | II-30 | Bathyphysa Conifera | Chico | Justo | 2 | — | REVEAL: Give this to another player of your choice. |
 | II-31 | Monkfish | Mediano | Justo | 4 | 3 | EAT: 2▲ + 2✗R |
-| II-32 | Midas Devil | Chico | Maldito | 3 | 3 | CATCH: Flip coin — heads: 3$; tails: All other players $ **?** (¿1 $ cada uno?) |
+| II-32 | Midas Devil | Chico | Maldito | 3 | 3 | CATCH: Flip coin — heads: 3$; tails: All other players $ (= 1 $ a cada uno) |
 | II-33 | Bowel Angel | Mediano | Maldito | 5 | 4 | REVEAL: All players R. EAT: 2⟲ + 3R |
 | II-34 | Sarcastic Fringehead | Chico | Justo | 3 | 2 | EAT: 2▲ |
 | II-35 | Fried Egg Jellyfish | Chico | Justo | 2 | 1 | REVEAL: Reroll one of your fresh dice. |
