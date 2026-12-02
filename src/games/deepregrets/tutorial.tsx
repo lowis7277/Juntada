@@ -175,6 +175,8 @@ export const TUTORIAL: TutorialStep[] = [
     body: (
       <ul>
         <li>Abajo están <b>tus dados</b> y lo que podés hacer ahora.</li>
+        <li>Con un pez en el anzuelo, <b>arrastrá tus dados</b> hasta la carta para pagarlo.</li>
+        <li>En <b>Bote</b> está el tablero de tu pescador: plata, dados, trofeos, caña y reel.</li>
         <li>Las pestañas muestran el <b>Mar</b> (o el Puerto), <b>tu mano</b>, <b>tu bote</b> y <b>qué pasó</b>.</li>
         <li>Arriba aparece un aviso con cada cosa que pasa y por qué.</li>
         <li><b>Mantené apretada</b> cualquier carta para leerla. El botón <b>?</b> vuelve a abrir esta ayuda.</li>
