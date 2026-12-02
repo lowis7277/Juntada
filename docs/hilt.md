@@ -1,0 +1,106 @@
+# Hilt — diseño
+
+Adaptación de **Hilt** (diseño de Dominique Ehrhard, editorial CMYK) a Juntada. Las reglas salen del reglamento oficial "How to play Hilt". El arte es propio de Juntada: no se usa nada del arte original.
+
+De 3 a 6 jugadores, unos 30 minutos. Cada uno juega desde su celu con su mano; la mesa (filas de cartas, fichas, Favor) es pública.
+
+## Idea
+
+Se juega una serie de **batallas**. En cada una se va por turnos jugando cartas o pasando, hasta que todos pasan. Gana la batalla quien tenga más **fuerza** total y se lleva una **ficha**. Gana el juego quien junta **3 fichas del mismo color** o **una de cada uno de los 3 colores**.
+
+Las cartas no se roban entre batallas: quedarse sin cartas (o ser el último con cartas) cuesta caro.
+
+## Componentes
+
+- **Mazo de 96 cartas** más la carta **Favor** (97 en total).
+  - Fuerza: 15 × `1`, y 8 × cada `2`, `3`, `4`, `5`, `6`, `10`.
+  - Destino: 15 × Bait, 6 × Fury, 3 × Legend, 3 × Winter, 3 × Crows, 3 × Doves.
+- **30 fichas**: 10 rojas, 10 azules y 10 doradas.
+
+## Preparación
+
+1. Cada jugador recibe 10 cartas, **más 1 por cada ficha que ya tenga**.
+2. La carta Favor arranca con un jugador al azar. Los asientos se ordenan al azar; el sentido es el de las agujas del reloj (el "izquierda" del reglamento).
+3. Todas las fichas quedan en la reserva.
+
+## Una batalla
+
+1. **El que tiene el Favor elige el color de la ficha** que se juega (solo colores que queden en la reserva). Se la pone en el centro.
+2. El Favor ya está en su fila y **vale 1 de fuerza**. Cuenta como una carta jugada.
+3. Arranca el jugador de la izquierda del Favor y se sigue en sentido horario. En su turno cada jugador elige:
+   - **Jugar una carta**: boca arriba, a la derecha de su fila (todos la ven).
+   - **Pasar**: ya no juega más cartas en esta batalla, pero las que jugó siguen valiendo.
+4. Si todos los demás pasaron, el que queda puede jugar todas las cartas que quiera, una tras otra, hasta que pase.
+5. Un jugador sin cartas pasa solo.
+6. **Pasar y descartar la mano**: si al pasar no tenés ninguna carta de fuerza en la mano, podés mostrarlas y descartar *todas* las que te quedan. Sirve para acelerar el fin de la ronda.
+7. La batalla termina cuando todos pasaron (o por Crows o Doves).
+
+### Quién gana
+
+- Gana la fuerza total más alta.
+- **Desempate**, en este orden:
+  1. quien jugó **menos cartas** (el Favor cuenta como una);
+  2. quien tiene la **carta más alta** en su fila (valor impreso: Legend 10, Favor 1);
+  3. el primero en sentido horario **desde el que tiene el Favor** (él incluido).
+- El ganador **se lleva la ficha y el Favor**. El Favor queda como su primera carta de la próxima batalla.
+
+### Después de la batalla
+
+- Todas las cartas jugadas se descartan. **No se roban cartas entre batallas.**
+- Si **gana alguien el juego** (ver abajo), se termina.
+- Si **a lo sumo un jugador conserva cartas en la mano**, termina la **ronda**: ese jugador descarta lo que le queda, se baraja todo el mazo (menos el Favor) y se reparte de nuevo (10 + 1 por ficha). El Favor sigue con quien ganó la última batalla.
+- Si no, el que tiene el Favor elige la próxima ficha y empieza otra batalla.
+
+## Fuerza
+
+```
+fuerza = (suma de cartas de fuerza) × (2 si jugó Fury) + 10 por cada Legend + 1 si tiene el Favor
+```
+
+- Con **Winter** en la mesa, **cada** carta de fuerza vale 1 (para todos). Fury sigue duplicando: queda 2 por carta.
+- **Legend** y **Favor** no se duplican ni los afecta Winter.
+
+## Cartas de destino
+
+| Carta | Efecto |
+|---|---|
+| **Bait** | Se descarta y volvés a tu mano **una** carta de fuerza que jugaste en esta batalla. Solo se puede jugar si tenés alguna carta de fuerza en tu fila. No sirve para Legend. |
+| **Crows** | La batalla termina al instante. Gana quien va con más fuerza en ese momento (mismo desempate). |
+| **Doves** | La batalla termina al instante. Nadie gana, el Favor queda donde estaba y **la ficha es la misma** para la próxima batalla (no se elige otra). |
+| **Fury** | Duplica la fuerza de todas tus cartas de fuerza. Un jugador solo puede jugar **una** Fury por batalla; varios jugadores pueden tener cada uno la suya. |
+| **Legend** | Vale 10. No la afectan Winter ni Fury. |
+| **Winter** | Se juega en el **centro** de la mesa (no en tu fila ni cuenta como carta tuya jugada). **Una sola por batalla.** |
+
+## Fin del juego
+
+Gana quien junta **3 fichas del mismo color** o **1 ficha de cada color**. Se mira apenas termina cada batalla.
+
+## Decisiones de la adaptación
+
+Cosas que el reglamento deja abiertas y acá quedaron así:
+
+- El **Favor cuenta como carta jugada** en el desempate de "menos cartas".
+- **Winter** no cuenta como carta de la fila del que la jugó.
+- Bait **sin** cartas de fuerza en tu fila no se puede jugar.
+- La mano se descarta **solo cuando elegís pasar y descartar**, y únicamente si no tenés cartas de fuerza. Nunca se descarta sola.
+- Tras **Doves**, la ficha queda igual aunque justo haya que redistribuir.
+- Si **nadie** conserva cartas tras una batalla, también termina la ronda.
+- Reserva de fichas: si un color se agota, deja de poder elegirse.
+
+## Puntos de la noche
+
+Resultado de la partida: `fichas + 1 si ganó`. Así el ganador siempre queda arriba aunque otro tenga la misma cantidad de fichas. Los tres primeros reciben 3, 2 y 1 puntos de la noche, como en el resto de los juegos.
+
+## Qué ve cada celu
+
+- **Público**: filas de cartas jugadas, Winter, Favor, fichas de cada uno, reserva, cantidad de cartas de cada mano, quién pasó, de quién es el turno.
+- **Privado**: tus propias cartas. `view()` nunca incluye las manos de los demás (hay un test).
+
+## Acciones
+
+Todas llevan `ti`, que sube con cada cambio de estado, para que un doble toque o una acción vieja no avance dos veces.
+
+- `{ t: 'pick', ti, color }`
+- `{ t: 'play', ti, card, take? }` (`take` solo con Bait: la carta de fuerza que vuelve a la mano)
+- `{ t: 'pass', ti, discard? }`
+- `{ t: 'next', ti }` (tras cada batalla; lo toca quien tiene el Favor o el anfitrión)

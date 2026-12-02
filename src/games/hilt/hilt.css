@@ -1,0 +1,75 @@
+/* Hilt: cartas de papel sobre el lago, fichas rojas, azules y doradas (colores de :root). */
+.hilt{--c-rojo:var(--red);--c-azul:var(--blue);--c-oro:var(--gold)}
+.hilt .c-rojo{color:var(--c-rojo)}.hilt .c-azul{color:var(--c-azul)}.hilt .c-oro{color:var(--c-oro)}
+.hchip{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.hchip svg{display:block}
+.hchip b{font-size:14px;color:var(--ink);font-weight:900}
+
+.h-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+.h-chipnow{display:inline-flex;align-items:center;gap:5px}
+.h-supply{margin-left:auto;display:inline-flex;gap:8px}
+
+.h-seats{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.h-seats li{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 10px;display:grid;gap:6px}
+.h-seats li.me{border-color:rgba(245,196,81,.5)}
+.h-seats li.turn{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,196,81,.25)}
+.h-seats li.won{border-color:var(--ok)}
+.h-seats li.passed{opacity:.72}
+.hs-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.hs-name{font-weight:900;font-size:16px;overflow-wrap:anywhere}
+.hs-tag{font-style:normal;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;background:rgba(255,255,255,.12);border-radius:99px;padding:2px 7px}
+.hs-tag.fav{background:var(--gold);color:var(--deep)}
+.hs-tag.turn{background:var(--blue);color:var(--deep)}
+.hs-cards{margin-left:auto;font-size:12px;font-weight:800;color:var(--mute)}
+.hs-chips{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
+.hs-row{display:flex;align-items:center;gap:8px}
+.hs-played{display:flex;flex-wrap:wrap;gap:3px;flex:1}
+.hs-total{font-family:"Lilita One";font-size:28px;line-height:1;min-width:30px;text-align:right}
+
+.hcard{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:.14em;border:0;padding:0;font-family:"Lilita One",sans-serif;flex:none;background:var(--card);color:var(--cardink);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.hcard .hc-n{font-size:.52em;font-weight:400;line-height:1}
+.hcard .hc-i{width:.5em;height:.5em}
+.hcard .hc-t{font-size:.17em;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.hcard.fate{background:#13303a;color:var(--gold);border:.03em solid currentColor}
+.hcard.k-fury{color:#ff8a5c}.hcard.k-winter{color:var(--blue)}.hcard.k-legend{color:var(--gold)}
+.hcard.k-crows{color:#c9b8ff}.hcard.k-doves{color:#bfeadf}.hcard.k-bait{color:#9bd36a}.hcard.k-favor{color:var(--gold)}
+.hcard.k-10{background:#fbe7a8}
+.hcard.tap{cursor:pointer;transition:transform .12s}
+.hcard.tap:active{transform:translateY(-4px) scale(1.03)}
+.hcard.dim{opacity:.4}
+.hcard.pick{outline:3px solid var(--gold)}
+.hc-tag{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:10px}
+
+.h-winter{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;border-radius:14px;background:rgba(79,179,232,.14);border:1px solid rgba(79,179,232,.4)}
+.h-winter p{margin:0;font-size:14px}
+
+.h-phase{margin-bottom:10px}
+.h-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.h-pick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:16px;border:2px solid currentColor;background:var(--deep);cursor:pointer;font:inherit;min-height:84px}
+.h-pick span{font-weight:900;text-transform:capitalize;color:var(--ink)}
+.h-pick small{color:var(--mute);font-size:11px}
+.h-pick:active{transform:scale(.97)}
+.h-result .btn{margin-top:10px}
+.h-turnbar{margin-bottom:10px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.h-turnbar.mine{border-color:var(--gold);background:rgba(245,196,81,.12)}
+
+.h-hand{margin:6px 0 10px;padding:10px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
+.hh-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.hh-cards{display:flex;flex-wrap:wrap;gap:8px;min-height:48px}
+.hh-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hh-actions .btn{flex:1}
+.h-bait{margin-bottom:10px;padding:10px;border-radius:14px;background:rgba(155,211,106,.12);border:1px solid rgba(155,211,106,.45)}
+.h-bait p{margin:0 0 8px}
+.h-bait-cards{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+
+.h-help{margin-bottom:10px}
+.h-help ul{margin:8px 0 0;padding-left:20px}
+.h-help li{margin:4px 0}
+
+.h-final{text-align:center}
+.h-final-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;text-align:left}
+.h-final-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg2)}
+.h-final-list b{margin-right:auto}
+
+.h-log ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
+.h-log li{margin:3px 0}
