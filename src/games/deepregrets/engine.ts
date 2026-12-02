@@ -105,6 +105,8 @@ export interface Job {
   s?: number;
   /** El pez se reveló al lanzar (ballenas, eventos, "si no lo atrapás"). */
   cast?: boolean;
+  /** Nombre de la carta que lo originó (para explicar los avisos). */
+  src?: string;
   /** Datos del paso en curso. */
   d?: Record<string, any>;
   ans?: string[];
@@ -162,7 +164,9 @@ export interface State {
   /** Contadores para que las acciones viejas o repetidas no hagan nada. */
   ti: number;
   seq: number;
-  log: { n: number; text: string }[];
+  log: LogLine[];
+  /** Carta o motivo que está obrando ahora (para explicar los avisos). No hace falta guardarlo. */
+  src?: string | null;
   ev: { n: number; type: string; who?: PlayerId };
   /** Último tiro de moneda, para mostrarlo. */
   coin: { n: number; heads: boolean; who: PlayerId } | null;
@@ -200,8 +204,16 @@ export const shoalCol = (s: number) => s % 3;
 const ROMAN = ['I', 'II', 'III'];
 export const shoalName = (s: number) => `${ROMAN[Math.floor(s / 3)]}·${(s % 3) + 1}`;
 
-export function log(st: State, text: string) {
-  st.log.push({ n: (st.log.at(-1)?.n ?? 0) + 1, text });
+/** Una línea del registro público: qué pasó, por qué y qué carta se ve en el aviso. */
+export interface LogLine { n: number; text: string; why?: string; fish?: string; item?: string; who?: PlayerId }
+export function log(st: State, text: string, x: { why?: string; fish?: string; item?: string; who?: PlayerId } = {}) {
+  const why = x.why ?? (st.src && !text.includes(st.src) ? `Por ${st.src}.` : undefined);
+  const line: LogLine = { n: (st.log.at(-1)?.n ?? 0) + 1, text };
+  if (why) line.why = why;
+  if (x.fish) line.fish = x.fish;
+  if (x.item) line.item = x.item;
+  if (x.who) line.who = x.who;
+  st.log.push(line);
   if (st.log.length > 60) st.log.splice(0, st.log.length - 60);
 }
 export function bump(st: State, type: string, who?: PlayerId) { st.ev = { n: st.ev.n + 1, type, who }; }

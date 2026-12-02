@@ -105,7 +105,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
       toGrave(st, c);
       log(st, `${nm(p)} se come ${fishDef(c).name}.`);
       bump(st, 'eat', p);
-      push(st, fishDef(c).eat!.map((op) => ({ op, p })));
+      push(st, fishDef(c).eat!.map((op) => ({ op, p, src: fishDef(c).name })));
       return true;
     }
     case 'use': {
@@ -125,9 +125,9 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
         E.removeItem(st, p, c.uid);
         bottom(st, c);
       }
-      log(st, `${nm(p)} usa ${def.name}.`);
+      log(st, `${nm(p)} usa ${def.name}.`, { item: c.id, who: p });
       bump(st, 'use', p);
-      push(st, def.use.map((op) => ({ op, p })));
+      push(st, def.use.map((op) => ({ op, p, src: def.name })));
       return true;
     }
     case 'ring': {
@@ -186,7 +186,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
       log(st, `${nm(p)} vende ${(cards as Card[]).map((c) => fishDef(c).name).join(', ')} por ${total} $.`);
       bump(st, 'sell', p);
       push(st, [sys('afterTurn', p)]);
-      if (foul) drawRegrets(st, p, foul);
+      if (foul) { st.src = foul === 1 ? 'vender un pez maldito' : 'vender peces malditos'; drawRegrets(st, p, foul); st.src = null; }
       return true;
     }
     case 'mount': {
@@ -331,7 +331,7 @@ export interface View {
   waiting: { pid: PlayerId; pub: string }[];
   can: { free: boolean; main: boolean; cast: number[] };
   notes: Note[];
-  log: { n: number; text: string }[];
+  log: E.LogLine[];
   ev: { n: number; type: string; who?: PlayerId };
   coin: State['coin'];
   final: (Final & { reveal: Record<PlayerId, { hand: string[]; regrets: number[] }> }) | null;

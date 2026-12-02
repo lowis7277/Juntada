@@ -61,15 +61,17 @@ describe('preparación y día', () => {
   it('cada jugador tira sus dados: el Refresco espera a que toque Tirar', () => {
     const st = create(['a', 'b']);
     expect(st.phase).toBe('muster');
-    expect(st.asks.map((a) => [a.pid, a.mus])).toEqual([['a', 'roll'], ['b', 'roll']]);
+    expect(st.asks.map((a) => a.mus)).toEqual(['roll', 'roll']);
+    expect(st.asks.map((a) => a.pid).sort()).toEqual(['a', 'b']);
     for (const p of st.seats) expect(st.P[p].fresh.length).toBe(0);
+    const [x, y] = st.asks.map((a) => a.pid);
     answerFirst(st, []);
-    expect(st.P.a.fresh.length).toBe(3);
-    expect(st.P.b.fresh.length).toBe(0);
+    expect(st.P[x].fresh.length).toBe(3);
+    expect(st.P[y].fresh.length).toBe(0);
     expect(st.phase).toBe('muster');
-    expect(view(st, 'b').ask?.mus).toBe('roll');
+    expect(view(st, y).ask?.mus).toBe('roll');
     answerFirst(st, []);
-    expect(st.P.b.fresh.length).toBe(3);
+    expect(st.P[y].fresh.length).toBe(3);
   });
   it('rechaza acciones viejas (ti)', () => {
     const st = start();

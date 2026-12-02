@@ -53,7 +53,7 @@ export function drawRegrets(st: State, p: PlayerId, n: number) {
     const r = takeRegret(st);
     if (r) { st.P[p].regrets.push(r); got++; } else steals.push(sys('steal', p));
   }
-  if (got) log(st, `${nm(p)} roba ${plural(got, 'Remordimiento', 'Remordimientos')}.`);
+  if (got) log(st, `${nm(p)} roba ${plural(got, 'remordimiento', 'remordimientos')}.`);
   bump(st, 'regret', p);
   if (steals.length) push(st, steals);
 }
@@ -71,7 +71,7 @@ function randomDiscard(st: State, p: PlayerId, n: number) {
   const P = st.P[p];
   let k = 0;
   for (; k < n && P.regrets.length; k++) discardRegret(st, p, P.regrets[rint(P.regrets.length)].uid);
-  if (k) { log(st, `${nm(p)} descarta ${plural(k, 'Remordimiento', 'Remordimientos')} al azar.`); bump(st, 'unregret', p); }
+  if (k) { log(st, `${nm(p)} descarta ${plural(k, 'remordimiento', 'remordimientos')} al azar.`); bump(st, 'unregret', p); }
 }
 
 // ---------- el Mar ----------
@@ -105,7 +105,7 @@ function revealTop(st: State, p: PlayerId, s: number, cast: boolean) {
   sc.up = true;
   if (cast && st.hook) st.hook.fresh = true;
   const def = fishDef(sc);
-  log(st, `${nm(p)} revela ${def.name} (${shoalName(s)}).`);
+  log(st, `${nm(p)} revela ${def.name} (${shoalName(s)}).`, { fish: sc.id, who: p, why: def.size === null ? 'Es un evento: no se pesca, pasa lo que dice la carta.' : undefined });
   bump(st, 'reveal', p);
   const has = !!def.reveal?.length || def.revealDiff !== undefined;
   if (!has) return;
@@ -118,7 +118,7 @@ function revealOps(st: State, p: PlayerId, s: number, uid: string, cast: boolean
   const sc = st.sea[at.s][at.i];
   const def = fishDef(sc);
   if (def.revealDiff !== undefined) sc.rd = { v: def.revealDiff, turn: st.turnNo };
-  push(st, (def.reveal ?? []).map((op) => J(op, p, { fish: uid, s, cast })));
+  push(st, (def.reveal ?? []).map((op) => J(op, p, { fish: uid, s, cast, src: def.name })));
 }
 /** Tops boca abajo, para espiar o revelar. */
 const hiddenTops = (st: State) => st.sea.map((_, s) => s).filter((s) => st.sea[s][0] && !st.sea[s][0].up);
@@ -207,7 +207,7 @@ function startTurn(st: State, p: PlayerId) {
     const s = st.sea.findIndex((sh) => sh.length > 0);
     if (s >= 0) {
       const c = discardTop(st, s);
-      if (c) log(st, `El Tapón se lleva ${fishDef(c).name} (${shoalName(s)}).`);
+      if (c) log(st, `El Tapón se lleva ${fishDef(c).name} (${shoalName(s)}).`, { fish: c.id, why: 'Al empezar cada turno, El Tapón descarta el primer pez del Mar.' });
     }
     if (seaEmpty(st)) { endGame(st, 'empty'); return; }
   }
@@ -278,7 +278,9 @@ export function run(st: State) {
     const job = st.queue[0];
     if (job.op.k === '$wait' && Object.keys(st.mus).length) return;
     st.queue.shift();
+    st.src = job.src ?? null;
     step(st, job);
+    st.src = null;
   }
 }
 
@@ -287,7 +289,7 @@ function step(st: State, job: Job) {
   // Operaciones para varios jugadores: una por jugador, en orden de turno.
   const who = (op as { who?: Who }).who;
   if (!op.k.startsWith('$') && who && who !== 'me') {
-    push(st, players(st, who, job.p).map((q) => J({ ...op, who: undefined } as Op, q, { fish: job.fish, s: job.s, cast: job.cast })));
+    push(st, players(st, who, job.p).map((q) => J({ ...op, who: undefined } as Op, q, { fish: job.fish, s: job.s, cast: job.cast, src: job.src })));
     return;
   }
   if (op.k.startsWith('$')) sysStep(st, job, op.k.slice(1));
@@ -464,10 +466,10 @@ function sysStep(st: State, job: Job, k: string) {
       const c: Card = { uid: sc.uid, id: sc.id };
       P.hand.push(c);
       P.caught++;
-      log(st, `${nm(p)} atrapa ${fishDef(c).name}.`);
+      log(st, `${nm(p)} atrapa ${fishDef(c).name}.`, { fish: c.id, who: p, why: fishDef(c).foul ? 'Es un pez maldito: vale más con locura, pero venderlo da remordimientos.' : undefined });
       bump(st, 'catch', p);
       overfish(st, p, h.s);
-      push(st, [...(fishDef(c).catch ?? []).map((op) => J(op, p, { fish: c.uid, s: h.s })), sys('afterTurn', p)]);
+      push(st, [...(fishDef(c).catch ?? []).map((op) => J(op, p, { fish: c.uid, s: h.s, src: fishDef(c).name })), sys('afterTurn', p)]);
       return;
     }
     case 'wormsPlace': {
@@ -502,7 +504,7 @@ function sysStep(st: State, job: Job, k: string) {
       const regs = (d.regs as string[]).filter((u) => st.P[from].regrets.some((r) => r.uid === u));
       if (!regs.length) return;
       if (!ans) {
-        ask(st, job, { title: 'Ataúd de hierro', text: `${nm(from)} te ofrece ${plural(regs.length, 'Remordimiento', 'Remordimientos')}. Si aceptás, refrescás un dado.`, opts: [textOpt('yes', 'Aceptar'), textOpt('no', 'Rechazar')], min: 1, max: 1, pub: `${nm(p)} está pensando la oferta de ${nm(from)}` });
+        ask(st, job, { title: 'Ataúd de hierro', text: `${nm(from)} te ofrece ${plural(regs.length, 'remordimiento', 'remordimientos')}. Si aceptás, refrescás un dado.`, opts: [textOpt('yes', 'Aceptar'), textOpt('no', 'Rechazar')], min: 1, max: 1, pub: `${nm(p)} está pensando la oferta de ${nm(from)}` });
         return;
       }
       if (ans[0] !== 'yes') { log(st, `${nm(p)} rechaza la oferta de ${nm(from)}.`); return; }
@@ -511,7 +513,7 @@ function sysStep(st: State, job: Job, k: string) {
         const i = F.regrets.findIndex((r) => r.uid === u);
         P.regrets.push(F.regrets.splice(i, 1)[0]);
       }
-      log(st, `${nm(p)} acepta ${plural(regs.length, 'Remordimiento', 'Remordimientos')} de ${nm(from)}.`);
+      log(st, `${nm(p)} acepta ${plural(regs.length, 'remordimiento', 'remordimientos')} de ${nm(from)}.`);
       bump(st, 'regret', p);
       push(st, [J({ k: 'refresh', n: 1 }, p)]);
       return;
@@ -633,7 +635,7 @@ function opStep(st: State, job: Job, op: Op) {
       if (op.n >= P.regrets.length) {
         const n = P.regrets.length;
         for (const r of P.regrets.slice()) discardRegret(st, p, r.uid);
-        log(st, `${nm(p)} descarta ${plural(n, 'Remordimiento', 'Remordimientos')}.`);
+        log(st, `${nm(p)} descarta ${plural(n, 'remordimiento', 'remordimientos')}.`);
         bump(st, 'unregret', p);
         return;
       }
@@ -642,12 +644,12 @@ function opStep(st: State, job: Job, op: Op) {
         return;
       }
       for (const u of ans) discardRegret(st, p, u);
-      log(st, `${nm(p)} descarta ${plural(ans.length, 'Remordimiento', 'Remordimientos')}.`);
+      log(st, `${nm(p)} descarta ${plural(ans.length, 'remordimiento', 'remordimientos')}.`);
       bump(st, 'unregret', p);
       return;
     }
     case 'inc': {
-      if (op.n > 1) { push(st, Array.from({ length: op.n }, () => J({ k: 'inc', n: 1 }, p, { fish: job.fish }))); return; }
+      if (op.n > 1) { push(st, Array.from({ length: op.n }, () => J({ k: 'inc', n: 1 }, p, { fish: job.fish, src: job.src }))); return; }
       const opts = P.fresh.filter((x) => nextFace(x) !== null);
       if (!opts.length) return;
       if (!ans) {
@@ -716,7 +718,7 @@ function opStep(st: State, job: Job, op: Op) {
       st.coin = { n: (st.coin?.n ?? 0) + 1, heads, who: p };
       log(st, `Moneda de ${nm(p)}: ${heads ? 'cara' : 'cruz'}.`);
       bump(st, 'coin', p);
-      push(st, (heads ? op.h : op.t).map((o) => J(o, p, { fish: job.fish, s: job.s })));
+      push(st, (heads ? op.h : op.t).map((o) => J(o, p, { fish: job.fish, s: job.s, src: job.src })));
       return;
     }
     case 'or': {
@@ -724,7 +726,7 @@ function opStep(st: State, job: Job, op: Op) {
         ask(st, job, { title: 'Elegí una', opts: [textOpt('a', opsText(op.a)), textOpt('b', opsText(op.b))], min: 1, max: 1, pub: `${nm(p)} está eligiendo` });
         return;
       }
-      push(st, (ans[0] === 'a' ? op.a : op.b).map((o) => J(o, p, { fish: job.fish, s: job.s })));
+      push(st, (ans[0] === 'a' ? op.a : op.b).map((o) => J(o, p, { fish: job.fish, s: job.s, src: job.src })));
       return;
     }
     case 'peek': {
@@ -847,7 +849,7 @@ function opStep(st: State, job: Job, op: Op) {
       P.caught++;
       const def = fishDef(c);
       if (def.display === 'squid' || def.display === 'gloom') P.col = shoalCol(at.s);
-      log(st, `${nm(p)} atrapa ${def.name} y queda a la vista.`);
+      log(st, `${nm(p)} atrapa ${def.name} y queda a la vista.`, { fish: c.id, who: p });
       bump(st, 'catch', p);
       overfish(st, p, at.s);
       return;
@@ -997,11 +999,15 @@ export function doDink(st: State, p: PlayerId, id: string | null): boolean {
   const P = st.P[p];
   if (P.fresh.length) {
     if (!id || !P.fresh.some((x) => x.id === id)) return false;
+    const sc0 = st.sea[h.s][0];
+    log(st, `${nm(p)} suelta ${fishDef(sc0).name}.`, { fish: sc0.id, who: p, why: 'No le alcanzaban los dados (o no quiso): gasta un dado y roba un cachivache.' });
     spendDice(st, p, [id]);
+    st.src = 'soltar el pez';
     drawDinks(st, p);
+    st.src = null;
   } else if (id) return false;
   const sc = st.sea[h.s][0];
-  log(st, `${nm(p)} no atrapa ${fishDef(sc).name}.`);
+  if (!id) log(st, `${nm(p)} suelta ${fishDef(sc).name}.`, { fish: sc.id, who: p });
   bump(st, 'dink', p);
   if (sc && h.fresh && sc.miss) {
     const then = sc.miss;
