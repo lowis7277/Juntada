@@ -96,6 +96,20 @@ Resultado de la partida: `fichas + 1 si ganó`. Así el ganador siempre queda ar
 - **Público**: filas de cartas jugadas, Winter, Favor, fichas de cada uno, reserva, cantidad de cartas de cada mano, quién pasó, de quién es el turno.
 - **Privado**: tus propias cartas. `view()` nunca incluye las manos de los demás (hay un test).
 
+## Pantalla
+
+La pantalla simula la mesa, porque se juega en persona y así cada uno se ubica enseguida.
+
+- **Vos abajo y los demás alrededor de una mesa de paño**, en el orden en que están sentados: el siguiente en sentido horario queda a tu izquierda. Cada asiento muestra el nombre, las cartas en la mano, las fichas, las cartas jugadas en chiquito y la fuerza. Tocar un asiento abre sus cartas en grande.
+- **En el centro** van la ficha en juego y el Winter, si hay.
+- **Arriba, una frase dice qué pasa**: de quién es el turno y quién va ganando. La fuerza de quien va ganando se resalta en dorado. "Va ganando" usa el mismo desempate que el final (`leader` en `logic.ts`).
+- **La mano queda fija abajo.** Tocar una carta la levanta y dice qué hace y qué pasaría si la jugás, por ejemplo "Vos: 16 → 19, pasás a ganar" (`preview` en `logic.ts`). Recién "Jugar" la baja. Si no se puede jugar, dice por qué.
+- **Mantener apretada cualquier carta**, de la mano o de la mesa, la abre en grande con su explicación (`src/components/Peek.tsx`). En la compu sirve el botón derecho.
+- **Cartas heráldicas:** las de fuerza son de pergamino con un escudo y el 10 es dorado. Las de destino son oscuras, con marco dorado, medallón, cinta con el nombre y un motivo propio (copos, llamas, luna…).
+- **Avisos:** cuando otro baja una carta de destino, se anuncia en grande unos segundos en todos los celus. Para eso, `last` guarda la última carta jugada, que es pública. Si ibas ganando y te pasan, la frase de arriba lo dice y el celu vibra.
+- **Animaciones:** la carta jugada cae sobre la fila, la fuerza cuenta hasta su valor nuevo, la ficha vuela al que ganó y las cartas entran a la mano al repartir. Con "reducir movimiento" activado en el celu, no se animan.
+- **El tutorial** (`tutorial.tsx`, con `src/components/Tutorial.tsx`) aparece la primera vez que el celu juega Hilt y se puede saltear. El botón "?" lo vuelve a abrir. La partida no lo espera.
+
 ## Acciones
 
 Todas llevan `ti`, que sube con cada cambio de estado, para que un doble toque o una acción vieja no avance dos veces.

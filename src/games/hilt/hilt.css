@@ -1,75 +1,147 @@
-/* Hilt: cartas de papel sobre el lago, fichas rojas, azules y doradas (colores de :root). */
-.hilt{--c-rojo:var(--red);--c-azul:var(--blue);--c-oro:var(--gold)}
-.hilt .c-rojo{color:var(--c-rojo)}.hilt .c-azul{color:var(--c-azul)}.hilt .c-oro{color:var(--c-oro)}
-.hchip{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+/* Hilt: una mesa de paño sobre el lago, cartas de papel y fichas rojas, azules y doradas. */
+.hilt{--felt:#0f5b47;--felt-d:#0a4233;--rim:#5a3a1e;--rim-l:#8a5a2b}
+/* Fuera de .hilt también (el tutorial y la carta en grande se dibujan sobre todo). */
+.hchip.c-rojo,.h-pick.c-rojo{color:var(--red)}.hchip.c-azul,.h-pick.c-azul{color:var(--blue)}.hchip.c-oro,.h-pick.c-oro{color:var(--gold)}
+.hchip{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
 .hchip svg{display:block}
-.hchip b{font-size:14px;color:var(--ink);font-weight:900}
+.hchip b{font-size:13px;color:var(--ink);font-weight:900}
+.tt-op{font-family:"Lilita One";font-weight:400;font-size:26px;color:var(--mute);margin:0 2px}
 
-.h-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
-.h-chipnow{display:inline-flex;align-items:center;gap:5px}
-.h-supply{margin-left:auto;display:inline-flex;gap:8px}
+/* ---------- arriba ---------- */
+.h-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.h-top .pill{font-size:13px;padding:5px 10px}
+.h-supply{display:inline-flex;gap:6px;margin-left:auto}
+.h-supply .hchip b{font-size:12px;color:var(--mute)}
+.h-help{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--deep);color:var(--ink);font:900 17px Nunito,sans-serif;cursor:pointer}
+.h-help:active{transform:scale(.94)}
+.h-status{margin:0 0 8px;padding:9px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px;line-height:1.35}
+.h-status.mine{border-color:var(--gold);background:rgba(245,196,81,.12)}
 
-.h-seats{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
-.h-seats li{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 10px;display:grid;gap:6px}
-.h-seats li.me{border-color:rgba(245,196,81,.5)}
-.h-seats li.turn{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,196,81,.25)}
-.h-seats li.won{border-color:var(--ok)}
-.h-seats li.passed{opacity:.72}
-.hs-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
-.hs-name{font-weight:900;font-size:16px;overflow-wrap:anywhere}
-.hs-tag{font-style:normal;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;background:rgba(255,255,255,.12);border-radius:99px;padding:2px 7px}
-.hs-tag.fav{background:var(--gold);color:var(--deep)}
-.hs-tag.turn{background:var(--blue);color:var(--deep)}
-.hs-cards{margin-left:auto;font-size:12px;font-weight:800;color:var(--mute)}
-.hs-chips{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
-.hs-row{display:flex;align-items:center;gap:8px}
-.hs-played{display:flex;flex-wrap:wrap;gap:3px;flex:1}
-.hs-total{font-family:"Lilita One";font-size:28px;line-height:1;min-width:30px;text-align:right}
+/* ---------- la mesa ---------- */
+.h-table{position:relative;height:min(360px,46vh);min-height:310px;margin:0 -6px 6px}
+.h-felt{position:absolute;inset:26px 18px 6px;border-radius:50%/46%;background:radial-gradient(ellipse at 50% 42%,#167a5f,var(--felt) 55%,var(--felt-d));border:7px solid var(--rim);box-shadow:inset 0 0 0 2px var(--rim-l),inset 0 8px 24px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.35)}
 
-.hcard{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:.14em;border:0;padding:0;font-family:"Lilita One",sans-serif;flex:none;background:var(--card);color:var(--cardink);box-shadow:0 2px 0 rgba(0,0,0,.35)}
-.hcard .hc-n{font-size:.52em;font-weight:400;line-height:1}
-.hcard .hc-i{width:.5em;height:.5em}
-.hcard .hc-t{font-size:.17em;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
-.hcard.fate{background:#13303a;color:var(--gold);border:.03em solid currentColor}
-.hcard.k-fury{color:#ff8a5c}.hcard.k-winter{color:var(--blue)}.hcard.k-legend{color:var(--gold)}
-.hcard.k-crows{color:#c9b8ff}.hcard.k-doves{color:#bfeadf}.hcard.k-bait{color:#9bd36a}.hcard.k-favor{color:var(--gold)}
-.hcard.k-10{background:#fbe7a8}
+.h-seat{position:absolute;transform:translate(-50%,-50%);width:80px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px 6px;border-radius:14px;border:2px solid rgba(234,246,244,.16);background:rgba(4,18,26,.86);color:var(--ink);font:inherit;cursor:pointer;z-index:2;transition:opacity .2s,border-color .2s}
+.h-seat:active{transform:translate(-50%,-50%) scale(.96)}
+.h-seat.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.28)}
+.h-seat.passed{opacity:.6}
+.hs-name{display:flex;align-items:center;gap:3px;max-width:100%;font-weight:900;font-size:13px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-name svg{flex:none;color:var(--gold)}
+.hs-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;font-size:12px;font-weight:800;color:var(--mute);min-height:14px}
+.hs-hand{display:inline-flex;align-items:center;gap:2px}
+.hs-meta .hchip b{font-size:11px}
+.hs-row{display:flex;align-items:center;gap:4px;min-height:28px}
+.hs-cards{display:flex;align-items:center}
+.hs-str{font-family:"Lilita One";font-weight:400;font-size:15px;line-height:1;min-width:22px;padding:3px 5px;border-radius:99px;background:rgba(234,246,244,.14);color:var(--ink);text-align:center}
+.lead .hs-str,.h-me.lead .hs-str{background:var(--gold);color:#3a2700;box-shadow:0 0 0 2px rgba(245,196,81,.35)}
+.hs-tag{position:absolute;top:-9px;right:-4px;font-style:normal;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:99px;background:var(--gold);color:#3a2700}
+.hs-tag.dim{background:#2c4a55;color:var(--ink)}
+
+.h-center{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;color:#d8efe6;text-align:center;z-index:1;width:120px}
+.h-center small{font-size:12px;font-weight:800}
+.hc-chip{display:inline-flex;padding:4px;border-radius:50%;background:rgba(0,0,0,.22);animation:rise .35s both}
+.hc-pending{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:2px dashed rgba(234,246,244,.45);font:900 20px Nunito,sans-serif}
+.hc-winter{position:absolute;left:calc(50% + 34px);top:2px;border:0;padding:0;background:none;cursor:pointer}
+.hc-dir{opacity:.7;font-size:14px!important}
+
+.h-me{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:210px;z-index:2}
+.hm-row{display:flex;align-items:flex-end;justify-content:center;min-height:43px}
+.hm-row .peek{border:0;padding:0;background:none;cursor:pointer}
+.hm-row .sub{font-size:12px;color:#bfe3d6;font-weight:700}
+.hm-line{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:rgba(4,18,26,.86);border:2px solid rgba(245,196,81,.5);font-size:14px}
+.hm-line > svg{color:var(--gold)}
+.h-me.turn .hm-line{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.28)}
+.h-me .hs-tag{position:static}
+
+/* ---------- cartas: heráldicas. Las de fuerza en pergamino; las de destino, oscuras con marco dorado ---------- */
+.hcard{position:relative;display:inline-block;flex:none;border:0;padding:0;border-radius:.07em;overflow:hidden;background:linear-gradient(160deg,#fbf3dc,#e9d8ad);color:#3b2410;box-shadow:0 2px 0 rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.25)}
+.hcard .hc-svg{display:block;width:100%;height:100%}
+.hcard.k-10{background:linear-gradient(160deg,#fff1bf,#e6c063 60%,#f3d88a)}
+.hcard.fate{background:radial-gradient(circle at 50% 44%,var(--hc-a),var(--hc-b) 75%);color:var(--hc-c)}
+.hcard.k-fury{--hc-a:#6a2010;--hc-b:#1c0806;--hc-c:#ff8a5c}
+.hcard.k-winter{--hc-a:#174566;--hc-b:#071725;--hc-c:#9fdcff}
+.hcard.k-legend{--hc-a:#4b2d68;--hc-b:#170c22;--hc-c:#f5c451}
+.hcard.k-crows{--hc-a:#382d57;--hc-b:#0e0b18;--hc-c:#c9b8ff}
+.hcard.k-doves{--hc-a:#1a4a40;--hc-b:#071814;--hc-c:#c8f2e6}
+.hcard.k-bait{--hc-a:#2a5220;--hc-b:#0b1a08;--hc-c:#a6dd72}
+.hcard.k-favor{--hc-a:#661a2e;--hc-b:#1e0610;--hc-c:#f5c451}
 .hcard.tap{cursor:pointer;transition:transform .12s}
 .hcard.tap:active{transform:translateY(-4px) scale(1.03)}
-.hcard.dim{opacity:.4}
+.hcard.dim{filter:grayscale(.6) brightness(.55)}
 .hcard.pick{outline:3px solid var(--gold)}
 .hc-tag{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:10px}
-
-.h-winter{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;border-radius:14px;background:rgba(79,179,232,.14);border:1px solid rgba(79,179,232,.4)}
-.h-winter p{margin:0;font-size:14px}
-
-.h-phase{margin-bottom:10px}
-.h-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.h-pick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:16px;border:2px solid currentColor;background:var(--deep);cursor:pointer;font:inherit;min-height:84px}
-.h-pick span{font-weight:900;text-transform:capitalize;color:var(--ink)}
-.h-pick small{color:var(--mute);font-size:11px}
+/* ---------- tu mano (fija abajo) ---------- */
+.h-dock-space{height:250px}
+.h-dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 0 calc(8px + var(--safe-b));background:linear-gradient(180deg,rgba(5,19,27,.9),#04121a 28%);border-top:1px solid rgba(245,196,81,.35);backdrop-filter:blur(6px)}
+.hd-in{max-width:520px;margin:0 auto;padding:0 14px}
+.hd-info{margin:0 0 4px;min-height:38px;font-size:14px;line-height:1.35}
+.hd-info.sub{font-weight:700}
+.hd-prev{color:#f8e3ae;font-weight:800}
+.hd-why{color:var(--mute);font-weight:800}
+.hd-fan{display:flex;align-items:flex-end;justify-content:center;padding-top:14px}
+.hd-card{border:0;padding:0;background:none;cursor:pointer;transition:transform .14s cubic-bezier(.2,1.2,.4,1);position:relative}
+.hd-card.up{transform:translateY(-14px)}
+.hd-card.up .hcard{outline:3px solid var(--gold);outline-offset:1px}
+.hd-acts{display:flex;gap:8px;margin-top:8px}
+.hd-acts .btn{flex:1;min-height:50px}
+.hd-acts .btn.ghost{flex:0 0 34%}
+.hd-acts .btn.ghost:only-child{flex:1}
+.hd-discard{display:block;width:100%;margin-top:6px;background:none;border:0;color:var(--mute);font:inherit;font-weight:800;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px}
+.hd-wait{margin:8px 0 0;min-height:50px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-weight:800}
+.hd-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.h-pick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:6px;border-radius:14px;border:2px solid currentColor;background:var(--deep);cursor:pointer;font:inherit}
+.h-pick span{font-weight:900;text-transform:capitalize;color:var(--ink);font-size:14px}
 .h-pick:active{transform:scale(.97)}
-.h-result .btn{margin-top:10px}
-.h-turnbar{margin-bottom:10px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px}
-.h-turnbar.mine{border-color:var(--gold);background:rgba(245,196,81,.12)}
+.hd-bait p{margin:0 0 6px;font-size:14px}
+.hd-bait-cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.hd-take{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:96px;padding:6px;border-radius:12px;border:2px solid rgba(155,211,106,.55);background:rgba(155,211,106,.1);color:var(--ink);font:inherit;cursor:pointer}
+.hd-take small{font-size:11px;line-height:1.2;color:#f8e3ae;font-weight:800}
 
-.h-hand{margin:6px 0 10px;padding:10px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
-.hh-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
-.hh-cards{display:flex;flex-wrap:wrap;gap:8px;min-height:48px}
-.hh-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.hh-actions .btn{flex:1}
-.h-bait{margin-bottom:10px;padding:10px;border-radius:14px;background:rgba(155,211,106,.12);border:1px solid rgba(155,211,106,.45)}
-.h-bait p{margin:0 0 8px}
-.h-bait-cards{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+/* ---------- jugador en grande ---------- */
+.h-sheet-back{position:fixed;inset:0;z-index:62;background:rgba(3,8,14,.55);display:flex;align-items:flex-end;justify-content:center;animation:fadein .15s both}
+.h-sheet{position:relative;width:100%;max-width:520px;max-height:80vh;overflow-y:auto;padding:16px 18px calc(18px + var(--safe-b));border-radius:24px 24px 0 0;background:linear-gradient(180deg,#14303d,#0b2430);border:1px solid var(--line);border-bottom:0;animation:rise .25s cubic-bezier(.2,1.1,.4,1) both}
+.h-sheet h3{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-family:"Lilita One";font-weight:400;font-size:24px}
+.h-sheet h3 > svg{color:var(--gold)}
+.h-sheet p{margin:6px 0}
+.h-sheet .sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.h-sheet-x{position:absolute;right:10px;top:8px;width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--mute);font-size:28px;line-height:1;cursor:pointer}
+.h-sheet-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.h-sheet-row .peek{border:0;padding:0;background:none;cursor:pointer}
 
-.h-help{margin-bottom:10px}
-.h-help ul{margin:8px 0 0;padding-left:20px}
-.h-help li{margin:4px 0}
-
+/* ---------- final y registro ---------- */
 .h-final{text-align:center}
 .h-final-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;text-align:left}
 .h-final-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg2)}
 .h-final-list b{margin-right:auto}
-
+.h-log{margin-top:6px}
 .h-log ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
 .h-log li{margin:3px 0}
+
+/* ---------- animaciones y avisos ---------- */
+/* Carta recién jugada: cae sobre la fila. Solo "backwards", para no pisar otros transform después. */
+.h-in{animation:h-in .45s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes h-in{from{transform:translateY(-26px) scale(1.6) rotate(-8deg);opacity:0}}
+/* Reparto: las cartas entran a la mano una tras otra. */
+.h-deal{animation:h-deal .38s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes h-deal{from{transform:translateY(60px) rotate(8deg);opacity:0}}
+/* La fuerza salta cuando cambia. */
+.hs-str{animation:h-bump .35s ease-out}
+@keyframes h-bump{40%{transform:scale(1.35)}}
+/* La ficha del centro vuela al que ganó. */
+.h-fly{position:absolute;z-index:6;transform:translate(-50%,-50%);animation:h-fly 1.1s .3s cubic-bezier(.5,0,.3,1) both;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+@keyframes h-fly{0%{left:50%;top:47%;transform:translate(-50%,-50%) scale(1.15)}35%{transform:translate(-50%,-50%) scale(1.6)}85%{opacity:1}100%{left:var(--x);top:var(--y);transform:translate(-50%,-50%) scale(.7);opacity:0}}
+.hc-pending.gone{border-color:transparent}
+/* Te pasaron. */
+.h-status.alert{border-color:var(--red);background:rgba(240,80,60,.14);animation:h-shake .4s}
+.hs-alert{color:#ffb3a6}
+.h-me.hit .hm-line{border-color:var(--red);animation:h-shake .4s}
+@keyframes h-shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.h-me.hit .hm-line{transform:none}
+/* Anuncio de carta de destino. */
+.h-flash{position:fixed;left:50%;top:22%;z-index:55;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px 12px;border-radius:20px;background:rgba(4,18,26,.92);border:1px solid rgba(245,196,81,.5);box-shadow:0 12px 40px rgba(0,0,0,.5);pointer-events:none;text-align:center;max-width:280px;animation:h-flash 2.3s cubic-bezier(.2,1.2,.4,1) both}
+.h-flash p{margin:4px 0 0;font-size:17px}
+.h-flash small{color:var(--mute);font-weight:800;font-size:13px}
+.h-flash .hcard{animation:h-flash-card .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes h-flash{0%{opacity:0;transform:translateX(-50%) translateY(-20px) scale(.8)}12%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+@keyframes h-flash-card{from{transform:rotateY(90deg) scale(.6)}}
+@media (prefers-reduced-motion:reduce){.h-in,.h-deal,.hs-str,.h-fly,.h-flash,.h-flash .hcard,.h-status.alert,.h-me.hit .hm-line{animation-duration:.01s}}
