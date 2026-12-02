@@ -10,7 +10,7 @@ import { fx } from '../../lib/fx';
 import { plural, ranks } from '../../lib/util';
 import { Crown, SealIcon } from './art';
 import { CARD, targetsOf, type CardDef, type Mode, type TargetSpec } from './cards';
-import { Die, DiceShow, PeekModal, PlayFlash } from './Fx';
+import { Die, DiceShow, PeekModal, PlayFlash, ReportShow } from './Fx';
 import { T_ACCUSE, T_COBRO, T_NEG, T_SEALS } from './engine';
 import type { Action, StepView, View } from './logic';
 import './crown.css';
@@ -80,6 +80,7 @@ export function Screen({ view, api }: P) {
       )}
       <PlayFlash view={view} api={api} />
       <DiceShow view={view} api={api} />
+      <ReportShow view={view} api={api} />
       <PeekModal view={view} api={api} />
     </div>
   );
@@ -109,14 +110,41 @@ function Hud({ view, api, now }: P & { now: number }) {
   );
 }
 
+/** Las parejas (o grupos) de una tirada, con el dado de cada uno a medida que tiran. */
+function Groups({ step, api }: { step: StepView; api: GameApi }) {
+  if (!step.groups) return null;
+  const ans = step.answers ?? {};
+  return (
+    <div className="groups">
+      {step.groups.map((g, i) => [g, i] as const).sort((a, b) => Number(b[0].includes(api.me)) - Number(a[0].includes(api.me))).map(([g, i]) => {
+        const mine = g.includes(api.me);
+        const bad = g.some((p) => ans[p] === '1');
+        return (
+          <div key={i} className={`group ${mine ? 'mine' : ''} ${bad ? 'bad' : ''}`}>
+            <span className="glabel">{mine ? 'Tu pareja' : g.length === 1 ? 'Sin pareja' : `Pareja ${i + 1}`}</span>
+            {g.map((p) => (
+              <span key={p} className="gmember">
+                <Ficha look={api.look(p)} s={30} />
+                <b>{who(api, p)}</b>
+                {ans[p] ? <span key={ans[p]} className="pop-in"><Die value={Number(ans[p])} s={30} /></span> : <span className="gwait">…</span>}
+              </span>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function WaitBar({ step, api, now }: { step: StepView; api: GameApi; now: number }) {
   const names = step.who.map((p) => who(api, p)).join(', ');
-  const ans = step.answers ? Object.entries(step.answers) : [];
+  const ans = step.groups ? [] : step.answers ? Object.entries(step.answers) : [];
   const label = (v: string) => (step.kind === 'roll' ? `🎲 ${v}` : step.kind === 'chivo' ? `→ ${api.name(v)}` : ({ si: 'sí', no: 'no', rey: 'con el rey', traidor: 'con el traidor', pass: 'paso' } as Record<string, string>)[v] ?? v);
   return (
     <div className="waitbar">
       <div className="prompt-h"><span>⏳ <b>{step.title}</b> · esperando a {names}{step.answered ? ' (ya respondiste)' : ''}</span><Countdown deadline={step.deadline} now={now} /></div>
       {ans.length > 0 && <div className="wait-ans">{ans.map(([p, v]) => <span key={p} className="chip-s"><b>{who(api, p)}</b> {label(v)}</span>)}</div>}
+      <Groups step={step} api={api} />
     </div>
   );
 }
@@ -131,6 +159,7 @@ function Prompt({ step, api, now }: { step: StepView; api: GameApi; now: number 
       <div className="prompt roll">
         {head}
         <p>{fmt(api, step.text)}</p>
+        <Groups step={step} api={api} />
         <button className="rollbtn" onClick={() => send(api, { t: 'answer', step: step.id, v: 'roll' })} aria-label="Tirar el dado">
           <Die value={5} s={96} />
           <span>Tocá para tirar el dado</span>

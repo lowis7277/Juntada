@@ -303,6 +303,21 @@ describe('cartas', () => {
     expect(st.knights).toHaveLength(1);
     expect(st.playsLeft).toBe(before);
   });
+  it('Peste Negra: todos ven las parejas y al final un resumen por pareja', () => {
+    const st = game(); seal(st); const k = st.king;
+    act(st, k, { t: 'play', uid: give(st, k, 'pesteNegra') }, no);
+    const groups = view(st, nobles(st)[0]).steps[0].groups!;
+    expect(groups).toHaveLength(2);
+    expect(groups.flat().sort()).toEqual(nobles(st).slice().sort());
+    const [a, b] = groups[0]; const [c, d] = groups[1];
+    for (const [p, v] of [[a, 1], [b, 5], [c, 4], [d, 6]] as const) { dice(v); answer(st, p, 'roll'); }
+    expect(st.gold[a]).toBe(400);
+    expect(st.gold[b]).toBe(400);
+    expect(st.gold[c]).toBe(600);
+    const rep = view(st, k).report!;
+    expect(rep.lines).toHaveLength(2);
+    expect(rep.lines.map((l) => l.tone)).toEqual(['bad', 'good']);
+  });
   it('los nobles no pueden poner caballeros, ni en su turno', () => {
     const st = game(); seal(st); const [n1] = nobles(st);
     turnOf(st, n1);
