@@ -219,6 +219,25 @@ Ninguna. Resueltas (Lowis, 2026-12-02):
 
 El reglamento usado es la última versión (PDF del 27/5/2025, el mismo que publica Tabletopia como "reglas actualizadas").
 
+### Interpretaciones de la implementación
+
+Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden cambiar):
+
+- **Refresco:** elegís qué dados frescos volver a tirar (los gastados se tiran todos) y, si pasás tu máximo, cuáles quedan frescos. Con 2 jugadores el salvavidas va solo al otro.
+- **Acciones libres** (comer, Dinks, provisiones, reeles, salvavidas, Skull, Cloche, Iron Coffin) solo en tu turno.
+- **"Si no lo atrapás"** (Scrat, Skitterfin, Northern Stargazer, Brittle Lung) vale solo para el que lo reveló al lanzar y lo soltó con un Dink.
+- **Eventos revelados por un objeto** (Deep Dealer y compañía, revelados con Heart of the Fathoms, Diving Lantern, etc.): se resuelven y se descartan, pero tu turno sigue. Al lanzar, terminan el turno.
+- **Revelar con objetos o habilidades** dispara las habilidades "al revelar" para quien revela. The Mollusk revela el pez de arriba de cada cardumen de su columna.
+- **Espiar** siempre mira el pez de arriba de un cardumen (salvo Lanternfish y Anglerfish, que miran el de abajo).
+- **Flip your Can of Worms** = queda boca arriba (se puede volver a usar).
+- **Bone Wheel:** el dado más alto que pagaste queda fresco con la cara más alta que no supere lo que sobró.
+- **The Plug** descarta al empezar el turno de cada jugador que no pasó (también en los 2 turnos finales).
+- **Sábado:** el dado de equipo va a gastados y se tira en el Refresco.
+- **Parasitic Larvae / Gloom Orphan:** +1 Regret por cada vez que robás (no por carta).
+- **Iron Coffin:** acción libre; el otro acepta o rechaza; si acepta, refresca un dado.
+- **Dorso:** los eventos (sin tamaño) se ven con un dorso distinto (un arco en vez de un pez). No sé si en el juego físico el dorso los distingue: si no, hay que dibujarles una sombra de pez.
+- **Desempate:** la pantalla final ordena por puntos, después menor valor de Regrets y después menos cartas; los puntos de la noche usan solo el puntaje.
+
 ## Catálogo de cartas
 
 Transcripción de las imágenes del mod. El texto de las habilidades está tal cual (en inglés); la app lo va a mostrar en castellano.

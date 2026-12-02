@@ -352,7 +352,7 @@ function Actions({ view, api, me, mode, setMode, open }: P & { me: PlayerView; m
             {main && me.depth < 3 && me.fresh.length > 0 && <button type="button" className="btn blue small" onClick={() => open('dive')}>Plomadas ⬇</button>}
             {main && me.worms && <button type="button" className="btn blue small" onClick={() => setMode('worms')}>Can of Worms</button>}
           </div>
-          {main && me.lifeboat && <button type="button" className="btn ghost small" onClick={() => { if (confirm('¿Abandonar el barco? Llegás al Puerto ya, pero al final suma 10 a tu valor de Regrets.')) send(api, view, { t: 'lifeboat' }); }}>Abandonar el barco (Lifeboat)</button>}
+          {main && me.lifeboat && <ArmBtn className="btn ghost small" armedText="Tocá de nuevo: al final suma 10 a tus Regrets" onGo={() => send(api, view, { t: 'lifeboat' })}>Abandonar el barco (Lifeboat)</ArmBtn>}
         </>
       ) : main && (
         <>
@@ -367,7 +367,7 @@ function Actions({ view, api, me, mode, setMode, open }: P & { me: PlayerView; m
         {hasSkull && <button type="button" className="btn ghost small" onClick={() => setMode('skull')}>Whispering Skull</button>}
         {hasCoffin && <button type="button" className="btn ghost small" onClick={() => open('coffin')}>Iron Coffin</button>}
       </div>
-      {main && <button type="button" className="btn ghost" onClick={() => { if (confirm('¿Pasás? No jugás más hasta mañana.')) send(api, view, { t: 'pass' }); }}>Pasar</button>}
+      {main && <ArmBtn className="btn ghost" armedText="Tocá de nuevo para pasar hasta mañana" onGo={() => send(api, view, { t: 'pass' })}>Pasar</ArmBtn>}
     </section>
   );
 }
@@ -408,6 +408,13 @@ function Coffin({ view, api, onDone }: P & { onDone: () => void }) {
       <button type="button" className="btn" disabled={!sel.length || !to} onClick={() => { send(api, view, { t: 'coffin', to: to!, regs: sel }); onDone(); }}>Ofrecer</button>
     </div>
   );
+}
+
+/** Botón de dos toques para lo que no tiene vuelta atrás. */
+function ArmBtn({ className, armedText, onGo, children }: { className: string; armedText: string; onGo: () => void; children: ReactNode }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t); }, [armed]);
+  return <button type="button" className={armed ? `${className} armed` : className} onClick={() => { if (armed) { setArmed(false); onGo(); } else setArmed(true); }}>{armed ? armedText : children}</button>;
 }
 
 // ---------- tu bote ----------
