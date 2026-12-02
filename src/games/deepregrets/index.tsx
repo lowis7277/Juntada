@@ -35,6 +35,11 @@ function moment(v: View, api: GameApi): Moment | null {
 
 function now(v: View, api: GameApi): NowLine | null {
   if (v.final) return { text: 'Terminó la semana' };
+  if (v.phase === 'pick') {
+    const left = v.players.filter((p) => !p.capt);
+    if (left.some((p) => p.id === api.me)) return { text: 'Elegí tu pescador', me: true, tone: 'gold' };
+    return left.length ? { text: `Eligiendo pescador: ${left.map((p) => api.name(p.id)).join(', ')}`, who: left[0].id } : null;
+  }
   if (v.ask) return { text: fmt(api, v.ask.title), me: true, tone: 'gold' };
   if (v.waiting.length) return { text: fmt(api, v.waiting[0].pub), who: v.waiting[0].pid };
   if (v.phase === 'act' && v.cur) {

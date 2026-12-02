@@ -8,11 +8,12 @@ import { Count, Ficha, GameHeader, Sheet } from '../../components/ui';
 import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { fx } from '../../lib/fx';
-import { DAYS, DIFF_RANGE, FISH_BY_ID, ITEM_BY_ID, MOUNTS, SHOP_PRICES, SIZE_NAME, madness } from './cards';
+import { CAPTAINS, CAPTAIN_NAME, DAYS, DIFF_RANGE, FISH_BY_ID, ITEM_BY_ID, MOUNTS, SHOP_PRICES, SIZE_NAME, madness } from './cards';
 import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, RegretCard } from './art';
 import { SHOP_KEEP, SHOP_LOOK, shopDiscount, type Action, type PlayerView, type ShopKind, type View } from './logic';
 import type { Ask, Card, Die, LogLine, Opt } from './engine';
 import { TUTORIAL } from './tutorial';
+import { img } from './img';
 import './deepregrets.css';
 
 type P = { view: View; api: GameApi };
@@ -81,6 +82,7 @@ export function Screen({ view, api }: P) {
   if (tab === 'log') seenLog.current = view.log.at(-1)?.n ?? 0;
   const newLog = view.log.filter((l) => l.n > seenLog.current).length;
   if (view.final) return <Final view={view} api={api} />;
+  if (view.phase === 'pick') return <Pick view={view} api={api} />;
   const atPort = me?.loc === 'port';
   const tabs: { id: Tab; label: string; icon: ReactNode; badge?: number }[] = [
     { id: 'mar', label: atPort ? 'Puerto' : 'Mar', icon: atPort ? <PortIcon /> : <BoatIcon /> },
@@ -891,4 +893,30 @@ export function feedback(prev: View, v: View, api: GameApi) {
   const mine = v.cur === api.me && v.phase === 'act';
   if (mine && (prev.cur !== api.me || prev.turnNo !== v.turnNo)) fx.vib(30);
   if (v.ask && v.ask.id !== prev.ask?.id) fx.vib(15);
+}
+
+/** Antes del lunes: cada uno elige su pescador (sin repetir). */
+function Pick({ view, api }: P) {
+  const owner = (c: string) => view.players.find((p) => p.capt === c)?.id;
+  const mine = view.players.find((p) => p.id === api.me)?.capt ?? null;
+  const missing = view.players.filter((p) => !p.capt);
+  return (
+    <div className="dr dr-pick">
+      <h2>Elegí tu pescador</h2>
+      <p className="sub">{mine ? (missing.length ? `Esperando a ${missing.map((p) => api.name(p.id)).join(', ')}.` : 'Arranca el lunes…') : 'Es solo el dibujo de tu tablero: todos juegan igual.'}</p>
+      <div className="dr-pick-grid">
+        {CAPTAINS.map((c) => {
+          const o = owner(c);
+          const taken = !!o && o !== api.me;
+          return (
+            <button key={c} type="button" aria-label={CAPTAIN_NAME(c)} className={`dr-capt ${o === api.me ? 'on' : ''} ${taken ? 'taken' : ''}`} disabled={taken || !view.mine}
+              onClick={() => { fx.play('tap'); send(api, view, { t: 'capt', c }); }}>
+              <img src={img.captain(c)} alt="" draggable={false} />
+              {o && <span className="dr-capt-who"><Ficha look={api.look(o)} s={22} />{o === api.me ? 'vos' : api.name(o)}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

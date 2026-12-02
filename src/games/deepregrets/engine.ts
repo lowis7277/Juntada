@@ -127,7 +127,7 @@ export interface Hook {
 
 export interface Note { n: number; text: string; fish?: string }
 
-export type Phase = 'muster' | 'ring' | 'declare' | 'act' | 'done';
+export type Phase = 'pick' | 'muster' | 'ring' | 'declare' | 'act' | 'done';
 
 export interface State {
   seats: PlayerId[];
@@ -158,6 +158,8 @@ export interface State {
   asks: Ask[];
   /** Estado del Refresco de cada jugador. */
   mus: Record<PlayerId, 'pick' | 'keep'>;
+  /** Pescador que eligió cada uno (fase 'pick', antes del primer día). */
+  capt: Record<PlayerId, string>;
   /** Peces que cada uno conoce boca abajo (por uid) y lo que vio. */
   known: Record<PlayerId, string[]>;
   notes: Record<PlayerId, Note[]>;
@@ -438,7 +440,7 @@ export function create(ids: PlayerId[], opts: { debug: boolean } = { debug: fals
     sea, grave: [[], [], []], regDeck, regDisc: [],
     decks: { rod: deck('rod'), reel: deck('reel'), supply: deck('supply'), dink: deck('dink') },
     bag, omen: { id: 'omen', kind: 'omen', v: 1 }, ring: null, plug: false, hook: null,
-    queue: [], asks: [], mus: {},
+    queue: [], asks: [], mus: {}, capt: {},
     known: Object.fromEntries(seats.map((p) => [p, []])), notes: Object.fromEntries(seats.map((p) => [p, []])),
     ti: 0, seq: 0, log: [], ev: { n: 0, type: 'start' }, coin: null, shopping: null, final: null, again: false, uidN: ids0.uidN, debug: opts.debug,
   };

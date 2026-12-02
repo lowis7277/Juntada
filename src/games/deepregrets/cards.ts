@@ -346,6 +346,10 @@ export const ITEMS: ItemDef[] = [
 export const ITEM_BY_ID: Record<string, ItemDef> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
 // ---------------- Remordimientos ----------------
+/** Pescadores: cada uno elige el suyo al empezar (solo cambia el dibujo del tablero). */
+export const CAPTAINS = ['alba', 'balb', 'berp', 'bert', 'eela', 'fred', 'frod', 'hogu', 'hugo', 'isla'] as const;
+export const CAPTAIN_NAME = (c: string) => c.charAt(0).toUpperCase() + c.slice(1);
+
 export const REGRET_NAMES = ['Remordimiento pasajero', 'Remordimiento persistente', 'Remordimiento pesado', 'Remordimiento profundo'];
 /** Valores del mazo completo: 0 ×10, 1 ×20, 2 ×20, 3 ×10. En la partida se usan 10 por jugador. */
 export const REGRET_COUNTS = [10, 20, 20, 10];

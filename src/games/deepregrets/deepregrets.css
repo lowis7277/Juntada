@@ -48,21 +48,8 @@
 .dr-tab{padding-bottom:8px}
 
 /* cartas */
-.dr-card{width:120px;min-height:150px;border-radius:12px;background:var(--card);color:var(--cardink);padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;
   box-shadow:0 3px 0 rgba(0,0,0,.35);border:3px solid #20606b}
-.dr-card.foul{border-color:#6b2f5e;background:#f1e6ee}
-.dr-card.event{border-color:#a3873a;background:#f4ecd6}
-.dr-card.small{width:84px;min-height:112px;padding:4px 5px}
-.dr-card-top{display:flex;justify-content:space-between;width:100%;font-weight:900;font-size:12px}
-.dr-card-diff{background:var(--cardink);color:var(--card);border-radius:8px;padding:0 5px}
-.dr-card-name{font-family:"Lilita One",sans-serif;font-weight:400;font-size:15px;line-height:1.05;text-align:center}
-.dr-card.small .dr-card-name{font-size:12px}
-.dr-card-foot{margin-top:auto;display:flex;justify-content:space-between;width:100%;font-size:10px;font-weight:800;color:var(--cardmute);gap:4px}
-.dr-card-val{color:#7a5a00;background:#f5c451;border-radius:6px;padding:0 4px}
-.dr-back{width:84px;height:112px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
   border:2px solid rgba(255,255,255,.12);box-shadow:inset 0 -18px 30px rgba(0,0,0,.35)}
-.dr-back-d{position:absolute;top:4px;left:7px;font-family:"Lilita One",sans-serif;font-size:14px;opacity:.8}
-.dr-back-n{position:absolute;bottom:4px;right:7px;font-weight:900;font-size:12px}
 
 .dr-info{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;margin:0 auto}
 .dr-info .dr-card{width:170px;min-height:210px}
@@ -73,15 +60,6 @@
 
 .dr-die{display:block}
 .dr-die.dim{opacity:.55}
-.dr-reg{width:58px;height:78px;border-radius:10px;background:linear-gradient(160deg,#3b2140,#1a0f22);border:2px solid #6b2f5e;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f1d7ea}
-.dr-reg.small{width:40px;height:54px}
-.dr-reg-v{font-family:"Lilita One",sans-serif;font-size:26px;line-height:1}
-.dr-reg.small .dr-reg-v{font-size:20px}
-.dr-reg-n{font-size:9px;font-weight:800;text-align:center;line-height:1.1;padding:0 3px}
-.dr-item{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:var(--panel2);border:2px solid var(--line);font-size:13px;font-weight:800;color:var(--ink);min-height:44px}
-.dr-item.on{border-color:var(--gold)}
-.dr-item.k-rod{color:#ffd99a}.dr-item.k-reel{color:#9fd8ff}.dr-item.k-supply{color:#b8f0c8}.dr-item.k-dink{color:#e8c8f0}
-.dr-item.big{font-size:18px;padding:12px 16px}
 
 /* el Mar */
 .dr-sea{padding:6px 6px 8px;border-radius:var(--r-lg);background:linear-gradient(180deg,#123c48 0%,#0d2440 55%,#140f2e 100%);position:relative;overflow:hidden}
@@ -336,3 +314,31 @@
   .dr-roll,.dr-flip>.dr-card,.dr-land,.dr-regin,.dr-spend,.dr-aviso,.dr-aviso-card,.dr-hook-card,.dr-boat,.dr-cup.shake,.dr-diebtn.fly{animation-duration:.01s;transition-duration:.01s}
   .dr-cupdie,.dr-boat .ficha,[class^="tt-"],[class^="tt-"] *{animation:none!important}
 }
+
+/* Cartas con el arte original */
+.dr-card{position:relative;width:120px;aspect-ratio:1000/1406;border-radius:9px;overflow:hidden;background:#0b1a22;box-shadow:0 3px 10px rgba(0,0,0,.45);flex:none}
+.dr-card.small{width:84px;border-radius:7px}
+.dr-card img,.dr-back img,.dr-reg img,.dr-item img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.dr-card-diff,.dr-card-val{position:absolute;font-weight:900;font-size:12px;border-radius:8px;padding:1px 5px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.dr-card-diff{top:22%;right:4%;background:#0d2440;color:#8fe0e6;border:1.5px solid #8fe0e6}
+.dr-card-val{top:22%;left:4%;background:#f5c451;color:#3a2a00}
+.dr-card-name{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-family:"Lilita One",sans-serif;font-weight:400;font-size:14px;text-align:center}
+.dr-back{position:relative;width:84px;aspect-ratio:1000/1406;border-radius:7px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.45);flex:none}
+.dr-back-n{position:absolute;bottom:4px;right:5px;font-weight:900;font-size:12px;background:rgba(0,0,0,.6);color:#fff;border-radius:7px;padding:0 5px}
+.dr-reg{width:58px;aspect-ratio:1000/1406;border-radius:6px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.45);flex:none}
+.dr-reg.small{width:40px;border-radius:4px}
+.dr-item{position:relative;width:72px;aspect-ratio:1000/1406;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid transparent;flex:none}
+.dr-item.on{border-color:var(--gold)}
+.dr-item>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.dr-item.big{width:120px}
+
+/* Elegir pescador */
+.dr-pick{padding:4px 0 24px}
+.dr-pick h2{margin:6px 0 2px}
+.dr-pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.dr-capt{position:relative;padding:0;border:3px solid transparent;border-radius:14px;overflow:hidden;background:#3a1416;aspect-ratio:.8;cursor:pointer}
+.dr-capt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;transform:scale(1.02)}
+.dr-capt.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.3)}
+.dr-capt.taken{filter:grayscale(.8) brightness(.55)}
+.dr-capt-n{position:absolute;left:0;right:0;bottom:0;padding:16px 4px 5px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-family:"Lilita One",sans-serif;font-size:16px}
+.dr-capt-who{position:absolute;top:5px;left:5px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:2px 7px 2px 2px;font-size:11px;font-weight:800}

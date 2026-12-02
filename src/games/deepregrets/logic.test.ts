@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FACES, FISH, ITEMS, madness } from './cards';
+import { CAPTAINS, FACES, FISH, ITEMS, madness } from './cards';
 import { finalScores, regretValue, type Die, type State } from './engine';
 import { __setRng, act, create, results, view, type Action } from './logic';
 
@@ -18,12 +18,36 @@ function drain(st: State) { let g = 0; while (st.asks.length && g++ < 200) answe
 const die = (v: number, id = `t${v}${Math.random()}`): Die => ({ id, kind: 'player', v });
 const top = (st: State, s: number, id: string, up = false) => { st.sea[s].unshift({ uid: `u-${id}-${s}`, id, up }); return `u-${id}-${s}`; };
 
+/** Crea la partida y cada uno elige pescador, en orden. */
+function begin(ids: string[]) {
+  const st = create(ids);
+  ids.forEach((p, i) => act(st, p, { t: 'capt', ti: st.ti, c: CAPTAINS[i] }));
+  return st;
+}
+
 function start(n = 2) {
   const ids = ['a', 'b', 'c', 'd', 'e'].slice(0, n);
-  const st = create(ids);
+  const st = begin(ids);
   drain(st);
   return st;
 }
+
+describe('pescadores', () => {
+  it('cada uno elige el suyo, sin repetir, y cuando eligen todos empieza el lunes', () => {
+    const st = create(['a', 'b']);
+    expect(st.phase).toBe('pick');
+    expect(act(st, 'a', { t: 'cast', ti: st.ti, s: 0 })).toBe(false);
+    expect(act(st, 'a', { t: 'capt', ti: st.ti, c: 'alba' })).toBe(true);
+    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'alba' })).toBe(false);
+    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'nadie' })).toBe(false);
+    expect(act(st, 'a', { t: 'capt', ti: st.ti, c: 'hugo' })).toBe(true);
+    expect(st.phase).toBe('pick');
+    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'alba' })).toBe(true);
+    expect(st.phase).toBe('muster');
+    expect(view(st, 'b').players.map((p) => p.capt)).toEqual(st.seats.map((p) => (p === 'a' ? 'hugo' : 'alba')));
+    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'isla' })).toBe(false);
+  });
+});
 
 describe('cartas', () => {
   it('117 peces, 39 por profundidad, ids únicos', () => {
@@ -59,7 +83,7 @@ describe('preparación y día', () => {
     expect(st.cur).toBe(st.seats[0]);
   });
   it('cada jugador tira sus dados: el Refresco espera a que toque Tirar', () => {
-    const st = create(['a', 'b']);
+    const st = begin(['a', 'b']);
     expect(st.phase).toBe('muster');
     expect(st.asks.map((a) => a.mus)).toEqual(['roll', 'roll']);
     expect(st.asks.map((a) => a.pid).sort()).toEqual(['a', 'b']);
@@ -319,7 +343,7 @@ describe('partida entera al azar', () => {
     for (let seed = 1; seed <= 6; seed++) {
       let x = seed;
       __setRng(() => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; });
-      const st = create(['a', 'b', 'c'].slice(0, 2 + (seed % 2)));
+      const st = begin(['a', 'b', 'c'].slice(0, 2 + (seed % 2)));
       let g = 0;
       while (st.phase !== 'done' && g++ < 5000) {
         if (st.asks.length) {

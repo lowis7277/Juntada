@@ -1,10 +1,6 @@
-// Arte propio de Deep Regrets: siluetas, cartas de peces, dorsos, dados, Remordimientos y objetos.
-// Nada sale de las imágenes del juego: formas simples en SVG y tipografía.
-import type { CSSProperties } from 'react';
+// Cartas de Deep Regrets con el arte original (public/dr), más dados, íconos y el dibujo de la sala.
 import { DIE_NAME, FISH_BY_ID, ITEM_BY_ID, REGRET_NAMES, SIZE_NAME, fishLines, itemText, type DieKind, type ItemKind, type Size } from './cards';
-
-const DEPTH_BG = ['#1d5a6b', '#173f5c', '#1c1f45'];
-const DEPTH_INK = ['#8fe0e6', '#7fb4f0', '#b39bf0'];
+import { img } from './img';
 
 /** Silueta de pez: chico, mediano o grande (la sombra que muestra el dorso). */
 export function FishSil({ size, color = 'currentColor', w = 60 }: { size: Size | null; color?: string; w?: number }) {
@@ -27,37 +23,28 @@ export function FishSil({ size, color = 'currentColor', w = 60 }: { size: Size |
   );
 }
 
-/** Dorso de un pez del Mar: color de la profundidad y la sombra del tamaño. */
+/** Dorso de un pez del Mar: la sombra muestra el tamaño. */
 export function FishBack({ depth, size, n }: { depth: number; size: Size; n?: number }) {
   return (
-    <div className="dr-back" style={{ background: DEPTH_BG[depth - 1], color: DEPTH_INK[depth - 1] } as CSSProperties}>
-      <span className="dr-back-d">{['I', 'II', 'III'][depth - 1]}</span>
-      <FishSil size={size} w={46} />
+    <div className="dr-back" role="img" aria-label={`Pez ${SIZE_NAME[size]} boca abajo`}>
+      <img src={img.fishBack(depth, size)} alt="" draggable={false} />
       {n !== undefined && <span className="dr-back-n">{n}</span>}
     </div>
   );
 }
 
-/** Frente de un pez: nombre, tamaño, tipo, valor y dificultad. */
+/** Frente de un pez. Si la locura cambia el valor o algo baja la dificultad, se marca encima. */
 export function FishCard({ id, small, value, diff }: { id: string; small?: boolean; value?: number | null; diff?: number | null }) {
   const f = FISH_BY_ID[id];
   if (!f) return null;
-  const foul = f.foul === true;
-  const event = f.size === null;
-  const v = value !== undefined ? value : f.value;
-  const d = diff !== undefined ? diff : f.diff;
+  const v = value !== undefined && value !== f.value ? value : null;
+  const d = diff !== undefined && diff !== f.diff ? diff : null;
   return (
-    <div className={`dr-card ${foul ? 'foul' : event ? 'event' : 'fair'} ${small ? 'small' : ''}`}>
-      <div className="dr-card-top">
-        <span className="dr-card-d">{['I', 'II', 'III'][f.depth - 1]}</span>
-        {d !== null && <span className="dr-card-diff" title="Dificultad">⚓{d}</span>}
-      </div>
-      <FishSil size={f.size} w={small ? 40 : 64} color={foul ? '#6b2f5e' : event ? '#7a6a3a' : '#20606b'} />
-      <b className="dr-card-name">{f.name}</b>
-      <div className="dr-card-foot">
-        <span>{event ? 'Evento' : `${SIZE_NAME[f.size!]} · ${foul ? 'maldito' : 'justo'}`}</span>
-        {v !== null && <span className="dr-card-val">{v}$</span>}
-      </div>
+    <div className={`dr-card ${f.foul ? 'foul' : f.size === null ? 'event' : 'fair'} ${small ? 'small' : ''}`} role="img" aria-label={f.name}>
+      <img src={img.fish(id)} alt="" draggable={false} loading="lazy" />
+      {d !== null && <span className="dr-card-diff" title="Dificultad">⚓{d}</span>}
+      {v !== null && <span className="dr-card-val" title="Valor con tu locura">{v}$</span>}
+      {!small && <b className="dr-card-name">{f.name}</b>}
     </div>
   );
 }
@@ -97,12 +84,11 @@ export function DieFace({ kind, v, s = 40, dim, hide }: { kind: DieKind; v: numb
   );
 }
 
-/** Carta de remordimiento: el valor solo lo ve su dueño. */
+/** Carta de remordimiento: el valor solo lo ve su dueño (si no, el dorso). */
 export function RegretCard({ v, small }: { v: number | null; small?: boolean }) {
   return (
-    <div className={`dr-reg ${small ? 'small' : ''}`}>
-      <span className="dr-reg-v">{v === null ? '?' : v}</span>
-      {!small && v !== null && <span className="dr-reg-n">{REGRET_NAMES[v]}</span>}
+    <div className={`dr-reg ${small ? 'small' : ''}`} role="img" aria-label={v === null ? 'Remordimiento' : REGRET_NAMES[v]}>
+      <img src={v === null ? img.back('regret') : img.regret(v)} alt="" draggable={false} />
     </div>
   );
 }
@@ -126,8 +112,8 @@ export function ItemCard({ id, on }: { id: string; on?: boolean }) {
   const it = ITEM_BY_ID[id];
   if (!it) return null;
   return (
-    <div className={`dr-item k-${it.kind} ${on ? 'on' : ''}`}>
-      <ItemIcon kind={it.kind} />
+    <div className={`dr-item k-${it.kind} ${on ? 'on' : ''}`} role="img" aria-label={it.name}>
+      <img src={img.item(id)} alt="" draggable={false} loading="lazy" />
       <span>{it.name}</span>
     </div>
   );
@@ -137,7 +123,7 @@ export function ItemInfo({ id }: { id: string }) {
   if (!it) return null;
   return (
     <div className="dr-info">
-      <div className={`dr-item big k-${it.kind}`}><ItemIcon kind={it.kind} s={40} /><span>{it.name}</span></div>
+      <div className={`dr-item big k-${it.kind}`}><img src={img.item(id)} alt="" draggable={false} /><span>{it.name}</span></div>
       <div className="dr-info-t">
         <p className="eyebrow">{KIND_NAME[it.kind]}</p>
         <p>{itemText(it)}</p>
