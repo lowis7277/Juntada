@@ -411,3 +411,110 @@
 .dr-hook-dice .dr-diebtn{pointer-events:auto;padding:0;min-height:0;background:none;border:0}
 .dr-drop-hint{position:absolute;left:4px;right:4px;bottom:8px;text-align:center;font-size:10px;font-weight:900;color:#fff;background:rgba(0,0,0,.65);border-radius:6px;padding:2px;pointer-events:none;animation:dr-pulse 1.6s ease-in-out infinite}
 @keyframes dr-pulse{50%{opacity:.55}}
+
+/* ===== Pantalla de juego tipo mesa: arriba el Mar/Puerto, abajo tu tablero y tu mano (siempre a la vista) ===== */
+.wrap:has(.dr-play){padding-bottom:0}
+.dr-play{display:flex;flex-direction:column;overflow:hidden;padding:4px 10px 0}
+.dr-hud{display:flex;align-items:center;gap:4px;flex:none}
+.dr-hud-t{flex:1;display:grid;min-width:0}
+.dr-hud-t b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:21px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-hud .iconbtn{width:36px;height:36px;position:relative}
+.dr-logbtn .dr-badge{position:absolute;top:-4px;right:-4px}
+.dr-play .dr-players{flex:none;padding:4px 2px}
+.dr-play .dr-pl{padding:2px 8px 2px 4px}
+.dr-table{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.dr-seg{display:flex;gap:4px;flex:none}
+.dr-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:inherit;font-weight:900;font-size:13px}
+.dr-seg button.on{color:var(--ink);border-color:var(--gold);background:#14323f}
+.dr-seg-who{display:inline-flex;gap:1px}
+.dr-panes{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--r-lg)}
+.dr-panes::-webkit-scrollbar{display:none}
+.dr-pane{flex:0 0 100%;scroll-snap-align:start;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain}
+.dr-pane.port{background:linear-gradient(180deg,#3a1f1a,#0e2a36 40%);padding:8px}
+.dr-play .dr-sea{height:100%;display:flex;flex-direction:column;gap:3px;padding:4px}
+.dr-play .dr-row{flex:1;min-height:0;height:auto;display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr));gap:4px;align-items:stretch}
+.dr-play .dr-row-l{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0 0;font-size:13px}
+.dr-row-boats{display:flex;flex-direction:column;gap:1px;align-items:center}
+.dr-play .dr-shoal{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:0}
+.dr-play .dr-sea .dr-card.small,.dr-play .dr-sea .dr-back,.dr-play .dr-sea .dr-empty{height:100%;width:auto;max-width:100%;min-height:0;padding:0}
+.dr-play .dr-flipwrap{height:100%;display:flex;justify-content:center}
+.dr-play .dr-sea .dr-card-name{display:none}
+.dr-hookfi{position:absolute;top:-4px;left:50%;transform:translateX(-50%)}
+.dr-play .dr-shoal.hooked .dr-card,.dr-play .dr-shoal.hooked .dr-back{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(245,196,81,.6)}
+.dr-me{flex:none;display:flex;flex-direction:column;padding:4px 0 0;border-top:1px solid rgba(245,196,81,.25);margin:4px -10px 0;padding-left:10px;padding-right:10px;background:linear-gradient(180deg,#0a1f29,#04121a)}
+.dr-strip{max-height:38vh;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 4px}
+.dr-strip .dr-acts{display:grid;gap:4px}
+.dr-strip .dr-dock-t{margin:0;font-size:13px}
+.dr-strip .dr-acts-row{display:flex;gap:6px;flex-wrap:wrap}
+.dr-strip .dr-acts-row .btn{flex:1;width:auto;min-height:38px;padding:6px 10px;font-size:14px}
+.dr-strip .dr-dock-wait{min-height:28px;margin:0;font-size:13px}
+.dr-strip .dr-hook-top{align-items:flex-start;gap:10px}
+.dr-strip .dr-hook-card .dr-card.small{width:78px}
+.dr-strip .dr-hook-acts .btn{min-height:40px;font-size:14px}
+.dr-strip .dr-cost{font-size:18px;margin:0}
+.dr-strip .dr-ask h2{font-size:17px;margin:0 0 4px}
+/* tablero */
+.dr-play .dr-cb{margin:0}
+.dr-cb-mounts{display:grid;grid-template-columns:31.5% 32% 32%;gap:1.5%;padding:0 1.5%;height:22px;overflow:hidden;position:relative;z-index:1;margin-bottom:-2px}
+.dr-cb-m{display:flex;justify-content:center;align-items:flex-start}
+.dr-cb-m .dr-card.small{width:70px;border-radius:6px 6px 0 0}
+.dr-cb-m-e{align-self:flex-end;font-size:11px;font-weight:900;color:var(--mute);border:1.5px dashed var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:1px 14px}
+.dr-cb-board{cursor:pointer}
+.dr-cb.paying .dr-cb-fresh{outline:2px dashed var(--gold);outline-offset:-2px;border-radius:8px;background:rgba(245,196,81,.12)}
+.dr-cb-fresh .dr-diebtn{padding:0;min-height:0;background:none;border:0;line-height:0}
+.dr-cb-foot{display:flex;align-items:center;gap:5px;margin-top:3px;min-height:24px}
+.dr-cb-tok{width:20px;border-radius:3px}
+.dr-cb-tok.used{filter:grayscale(1) brightness(.5)}
+.dr-cb-foot .grow{flex:1}
+.dr-cb-gear{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:#ffd99a;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-cb-gear.empty{color:var(--mute);border-style:dashed}
+/* mano en abanico */
+.dr-fan{display:flex;justify-content:safe center;align-items:flex-end;height:74px;overflow-x:auto;overflow-y:hidden;padding:6px 12px 0;margin:2px -10px 0;scrollbar-width:none}
+.dr-fan::-webkit-scrollbar{display:none}
+.dr-fan-c{flex:none;margin-left:-12px;transform:rotate(var(--r,0deg)) translateY(16px);transform-origin:50% 120%;transition:transform .2s var(--ease-out),opacity .2s;position:relative}
+.dr-fan-c:first-child{margin-left:0}
+.dr-fan-c .dr-card.small,.dr-fan-c .dr-item{width:58px}
+.dr-fan-c .dr-reg{width:46px}
+.dr-fan-c.sel{transform:rotate(0deg) translateY(-2px);z-index:2}
+.dr-fan-c.sel .dr-card{box-shadow:0 0 0 3px var(--gold),0 6px 14px rgba(0,0,0,.6)}
+.dr-fan-c.off{opacity:.35}
+.dr-fan-c:active{transform:rotate(0deg) translateY(4px)}
+.dr-fan-c .dr-tag{position:absolute;top:2px;left:2px;font-size:9px}
+.dr-fan-empty{align-self:center;color:var(--mute);font-size:13px;font-weight:700}
+.dr-sheet-acts{display:grid;gap:8px;margin-top:10px}
+
+.dr-pane{container-type:size}
+.dr-play .dr-sea{height:100cqh}
+.dr-play .dr-row{flex:none;height:calc((100cqh - 16px) / 3)}
+.dr-play .dr-shoal{height:calc((100cqh - 16px) / 3)}
+.dr-hud-t{display:flex;align-items:center}
+.dr-hud-t .dr-days span{font-family:"Lilita One",sans-serif;font-size:18px;color:var(--ink);margin-left:4px}
+.dr-strip:has(.dr-dock-wait:empty){display:none}
+
+/* más lugar para el Mar */
+.dr-hud{gap:2px;min-height:40px}
+.dr-day{display:grid;justify-items:start;line-height:1;flex:none;margin-right:4px}
+.dr-day b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:18px}
+.dr-day small{font-size:10px;color:var(--gold);font-weight:800}
+.dr-day .dr-days i{width:6px;height:4px}
+.dr-day .dr-days i.now{width:10px}
+.dr-hud .dr-players{flex:1;min-width:0;padding:2px;margin:0}
+.dr-hud .dr-pl{grid-template-columns:auto auto;grid-template-rows:auto;padding:2px 6px 2px 2px;border-radius:999px;gap:3px}
+.dr-hud .dr-pl>:first-child{grid-row:auto}
+.dr-hud .dr-pl-s{font-size:11px}
+.dr-hud .iconbtn{width:34px;height:34px;flex:none}
+.dr-cb-foot{position:absolute;left:1.5%;right:1.5%;bottom:2%;margin:0;min-height:0}
+.dr-cb-foot .dr-cb-gear{max-width:30%;font-size:10px;padding:1px 6px;background:rgba(4,18,26,.85)}
+.dr-cb-foot .dr-cb-gear:last-child{margin-left:2%}
+.dr-cb-tok{width:18px}
+.dr-cb-foot .dr-cb-gear{position:absolute;bottom:0;max-width:29%}
+.dr-cb-foot .dr-cb-gear.rod{left:36%}
+.dr-cb-foot .dr-cb-gear.reel{left:68%;margin:0}
+.dr-strip .dr-hook-more .btn{flex:0 1 auto;min-height:34px;font-size:13px;padding:4px 12px}
+.dr-cb-fresh{gap:0}
+.dr-play .dr-shoal.hooked{outline:none;box-shadow:none}
+/* Fichas de la barra: ficha arriba y plata/remordimientos abajo, para que entren todos. */
+.dr-hud .dr-pl{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 4px 1px;border-radius:10px;line-height:1}
+.dr-hud .dr-pl-s{font-size:10px;line-height:1.1}
+.dr-hud .dr-pl-s svg{width:9px;height:9px}
+.dr-hud .dr-players{gap:3px}
