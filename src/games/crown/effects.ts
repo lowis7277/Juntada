@@ -4,7 +4,7 @@ import type { PlayerId } from '../../core/types';
 import { CARD } from './cards';
 import {
   T_REACT, cardName, canTouch, discardCard, draw, gain, hit, holds, isNoble, lose, log, move, nm, nobles, peek,
-  push, removeFromHand, rollFor, rshuffle, take, type Card, type Ctx, type Seal, type State, type Step,
+  push, removeFromHand, report, rollFor, rshuffle, take, type Card, type Ctx, type Report, type Seal, type State, type Step,
 } from './engine';
 
 const SEAL_NAME: Record<Seal, string> = { leal: 'Lealtad', cons: 'Conspiración' };
@@ -227,7 +227,7 @@ export function run(st: State, ctx: Ctx) {
       const pairs: PlayerId[][] = [];
       for (let i = 0; i < ns.length; i += 2) pairs.push(ns.slice(i, i + 2));
       log(st, '☠️ Peste Negra. Parejas: ' + pairs.map((pr) => pr.map((p) => nm(st, p)).join(' y ')).join('; ') + '.');
-      askRoll(st, ctx, ns, 'Peste Negra', 'Tiren todos. Si en tu pareja alguno saca 1, los dos pierden 200.', 'peste', { pairs });
+      askRoll(st, ctx, ns, 'Peste Negra', 'La app armó las parejas al azar. Tiren todos: si en una pareja alguno saca 1, los dos pierden 200.', 'peste', { pairs });
       return;
     }
     case 'dientePorDiente': { lose(st, by, 100); const x = hit(st, by, t[0], 400); log(st, `Diente por Diente: el rey pierde 100 y ${nm(st, t[0])} pierde ${x}.`); return; }
@@ -499,14 +499,19 @@ export function resume(st: State, step: Step) {
       else log(st, 'El rey mantiene el orden.');
       return;
     case 'desprotegido':
-      if (r1 >= 5) { for (const k of st.knights.filter((x) => x.on !== by)) dropKnight(st, k.card.uid); log(st, 'Todos los caballeros de la mesa (menos los suyos) se descartan.'); }
+      if (r1 >= 5) { for (const k of st.knights.filter((x) => x.on !== by)) dropKnight(st, k.card.uid); log(st, 'Todos los caballeros de la mesa (menos el que tenía delante) se descartan.'); }
       return;
     case 'diezmo': { const x = take(st, by, one, 100); log(st, `Diezmo: ${nm(st, one)} le paga ${x} a ${nm(st, by)}.`); return; }
     case 'peste': {
+      const lines: Report['lines'] = [];
       for (const pair of ctx.data.pairs as PlayerId[][]) {
-        if (!pair.some((p) => rolls[p] === 1)) continue;
-        for (const p of pair) if (isNoble(st, p)) { const x = hit(st, by, p, 200); log(st, `☠️ ${nm(st, p)} pierde ${x}.`); }
+        const desc = pair.map((p) => `${nm(st, p)} (🎲 ${rolls[p]})`).join(' y ') + (pair.length === 1 ? ' (sin pareja)' : '');
+        if (!pair.some((p) => rolls[p] === 1)) { lines.push({ text: `${desc}: ${pair.length > 1 ? 'se salvan' : 'se salva'}.`, tone: 'good' }); log(st, `☠️ ${desc}: ${pair.length > 1 ? 'se salvan' : 'se salva'}.`); continue; }
+        const lost = pair.filter((p) => isNoble(st, p)).map((p) => `${nm(st, p)} pierde ${hit(st, by, p, 200)}`);
+        lines.push({ text: `${desc}: salió un 1. ${lost.join(', ')}.`, tone: 'bad' });
+        log(st, `☠️ ${desc}: salió un 1 y ${pair.length > 1 ? 'pierden' : 'pierde'} 200.`);
       }
+      report(st, '☠️ Peste Negra', lines);
       return;
     }
     case 'reyLoco':

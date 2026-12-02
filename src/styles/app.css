@@ -2,8 +2,10 @@
    carta de papel crema. Lilita One para títulos, Nunito para todo lo demás. */
 :root{
   color-scheme:dark;
-  --bg:#071a24;--bg2:#0c2733;--deep:#04121a;--panel:#0b2430;
-  --ink:#eaf6f4;--mute:#9dbcc0;--line:rgba(234,246,244,.13);
+  --bg:#071a24;--bg2:#0c2733;--deep:#04121a;--panel:#0e2a36;--panel2:#13323f;
+  --ink:#eaf6f4;--mute:#a9c6ca;--line:rgba(234,246,244,.13);
+  --r-lg:24px;--r-md:18px;--r-sm:14px;
+  --ease-out:cubic-bezier(.2,.9,.3,1);--ease-pop:cubic-bezier(.2,1.4,.4,1);
   --blue:#4fb3e8;--blue-d:#2b7fb6;--red:#f0503c;--red-d:#b8301f;
   --gold:#f5c451;--gold-d:#b98a1d;--ok:#5fd39a;
   --card:#f6f1e4;--cardink:#13303a;--cardmute:#5b7a80;
@@ -29,10 +31,12 @@ a{color:inherit}
 .note{background:rgba(245,196,81,.1);border:1px solid rgba(245,196,81,.35);color:#f8e3ae;border-radius:14px;padding:10px 14px;font-size:14px;margin:14px 0 0}
 
 /* botones */
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:12px 18px;border:0;border-radius:16px;
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;padding:12px 18px;border:0;border-radius:var(--r-md);
   font:inherit;font-weight:900;font-size:18px;line-height:1.15;text-align:center;text-decoration:none;cursor:pointer;
-  background:var(--blue);color:#04202c;box-shadow:0 4px 0 var(--blue-d);transition:transform .08s,box-shadow .08s,opacity .15s;user-select:none}
-.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--blue-d)}
+  background:var(--gold);color:#3a2700;box-shadow:0 5px 0 var(--gold-d);transition:transform .08s,box-shadow .08s,opacity .15s,filter .15s;user-select:none}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--gold-d)}
+.btn.blue{background:var(--blue);color:#04202c;box-shadow:0 5px 0 var(--blue-d)}
+.btn.blue:active:not(:disabled){box-shadow:0 1px 0 var(--blue-d)}
 .btn.red{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-d)}
 .btn.red:active:not(:disabled){box-shadow:0 1px 0 var(--red-d)}
 .btn.gold{background:var(--gold);color:#3a2700;box-shadow:0 4px 0 var(--gold-d)}
@@ -58,7 +62,7 @@ a{color:inherit}
 .logo{border:0;background:none;padding:0;cursor:pointer;flex:none;border-radius:18px}
 .logo svg{display:block;width:72px;height:72px}
 .hero .sub{margin-top:4px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-top:16px}
 .invite p{font-weight:800;margin-bottom:10px}
 .code-inline{font-family:"Lilita One";letter-spacing:.12em;color:var(--gold)}
 .how{margin-top:26px;border-top:2px solid var(--line);padding-top:6px}
@@ -255,3 +259,19 @@ div.fishb{cursor:default}
 .tuto-note{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(245,196,81,.16);color:#f8e3ae;font-weight:800}
 .tuto-nav{display:flex;gap:8px;margin-top:14px}
 .tuto-nav .btn.ghost{flex:0 0 34%}
+
+/* ---------- El Pescador: rework ---------- */
+@keyframes caught{0%{transform:none}40%{transform:translateY(-14px) rotate(-20deg) scale(1.1)}100%{transform:rotate(180deg) scaleX(-1)}}
+@keyframes redfish{0%{transform:translateX(-30px) scale(.6);opacity:0}60%{transform:translateX(4px) scale(1.15);opacity:1}100%{transform:none}}
+.pesc-badge{position:relative;display:inline-flex}
+.pesc-hook{position:absolute;right:-8px;bottom:-6px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.fishb .fficha{position:absolute;right:8px;top:6px}
+.fishb.caught svg{animation:caught .6s var(--ease-out) both}
+.fishb .fficha svg,.fishb.caught .fficha svg{animation:none;transform:none}
+.fishb.sel{animation:pop-in .3s var(--ease-pop)}
+.speak li .ficha{margin-right:2px}
+.pot b .num{font-family:"Lilita One"}
+.reveal-red{animation:enter .45s .25s var(--ease-out) both}
+.reveal-red .redfish{display:inline-flex;animation:redfish .6s .4s var(--ease-pop) both}
+.deltas li .ficha,.board li .ficha{flex:none}
+.final-ficha{display:flex;justify-content:center;margin:14px 0 -4px}

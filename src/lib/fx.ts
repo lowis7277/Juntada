@@ -1,7 +1,7 @@
 // Sonidos sintetizados (sin archivos), vibración y pantalla encendida.
 import { store } from './util';
 
-export type SoundName = 'bubble' | 'blue' | 'red' | 'coin' | 'chime';
+export type SoundName = 'bubble' | 'blue' | 'red' | 'coin' | 'chime' | 'phase' | 'night' | 'dawn' | 'turn' | 'alarm' | 'win' | 'tap' | 'pop';
 
 let ctx: AudioContext | null = null;
 let muted = store.get('muted', false);
@@ -63,6 +63,22 @@ const SOUNDS: Record<SoundName, () => void> = {
   red: () => { noise(0.35, { freq: 1800, to: 260, gain: 0.3 }); tone(330, 0.7, { type: 'sawtooth', to: 62, gain: 0.1, delay: 0.1 }); },
   coin: () => { tone(988, 0.09, { type: 'square', gain: 0.05 }); tone(1319, 0.3, { type: 'square', gain: 0.05, delay: 0.08 }); },
   chime: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { type: 'triangle', gain: 0.09, delay: i * 0.09 })); },
+  /** Cambio de fase: un barrido suave. */
+  phase: () => { noise(0.35, { freq: 600, to: 2400, gain: 0.12 }); tone(440, 0.25, { type: 'triangle', to: 660, gain: 0.07, delay: 0.12 }); },
+  /** Cae la noche: dos notas graves. */
+  night: () => { tone(220, 0.7, { type: 'sine', gain: 0.14 }); tone(165, 0.9, { type: 'sine', gain: 0.12, delay: 0.25 }); noise(0.6, { freq: 400, to: 150, gain: 0.08 }); },
+  /** Amanece: arpegio que sube. */
+  dawn: () => { [392, 494, 587, 784].forEach((f, i) => tone(f, 0.35, { type: 'triangle', gain: 0.08, delay: i * 0.1 })); },
+  /** Te toca: campanita doble. */
+  turn: () => { tone(880, 0.25, { type: 'triangle', gain: 0.12 }); tone(1175, 0.4, { type: 'triangle', gain: 0.12, delay: 0.14 }); },
+  /** Te atacan: campana de alarma. */
+  alarm: () => { for (let i = 0; i < 3; i++) { tone(660, 0.16, { type: 'square', gain: 0.06, delay: i * 0.2 }); tone(990, 0.16, { type: 'square', gain: 0.04, delay: i * 0.2 + 0.08 }); } },
+  /** Victoria: fanfarria corta. */
+  win: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.18, { type: 'square', gain: 0.05, delay: i * 0.12 })); tone(1047, 0.6, { type: 'square', gain: 0.06, delay: 0.38 }); },
+  /** Toque de botón. */
+  tap: () => tone(660, 0.05, { type: 'triangle', to: 880, gain: 0.05 }),
+  /** Aparece algo (alguien entra, llega un voto). */
+  pop: () => tone(520, 0.09, { type: 'sine', to: 1040, gain: 0.08 }),
 };
 
 export const fx = {

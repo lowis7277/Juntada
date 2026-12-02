@@ -1,11 +1,12 @@
 // Motor de Heavy is the Crown: estado, oro, corona, turnos, pasos pendientes y sellos.
 // Corre en el celu del anfitrión y no depende de React ni del navegador.
+import { gameNow } from '../../core/clock';
 import type { PlayerId, Result } from '../../core/types';
 import { shuffle } from '../../lib/util';
 import { CARD, CARDS, type Deck } from './cards';
 
 // ---------- reloj y azar (los tests los reemplazan) ----------
-let clock = () => Date.now();
+let clock = () => gameNow();
 let rng = () => Math.random();
 export function __setClock(fn: () => number) { clock = fn; }
 export function __setRng(fn: () => number) { rng = fn; }
@@ -57,6 +58,8 @@ export type StepKind = 'react' | 'choice' | 'vote' | 'support' | 'coronador' | '
 
 /** Una tirada de dado, para que todos los celus la animen. */
 export interface Roll { n: number; pid: PlayerId; value: number; label: string }
+/** Resumen público de algo que tocó a varios a la vez (por ejemplo, la Peste Negra), para mostrarlo claro en todos los celus. */
+export interface Report { n: number; title: string; lines: { text: string; tone?: 'good' | 'bad' }[] }
 /** La última carta jugada, para mostrarla en todas las pantallas (card null = caballero boca abajo). */
 export interface LastPlay { n: number; by: PlayerId; card: string | null; t: PlayerId[] }
 
@@ -116,6 +119,7 @@ export interface State {
   priv: Record<PlayerId, Peek[]>;
   ev: { n: number; type: string; who?: PlayerId };
   rolls: Roll[];
+  report: Report | null;
   lastPlay: LastPlay | null;
   done: boolean;
   debug: boolean;
@@ -142,6 +146,10 @@ export function peek(st: State, pid: PlayerId, title: string, lines: string[], c
 export function bump(st: State, type: string, who?: PlayerId) { st.ev = { n: st.ev.n + 1, type, who }; }
 
 /** Tira un dado por un jugador: queda en el registro y todos los celus lo animan. */
+export function report(st: State, title: string, lines: Report['lines']) {
+  st.report = { n: (st.report?.n ?? 0) + 1, title, lines };
+}
+
 export function rollFor(st: State, pid: PlayerId, label: string): number {
   const value = d6();
   st.rolls.push({ n: (st.rolls.at(-1)?.n ?? 0) + 1, pid, value, label });
@@ -258,12 +266,19 @@ export function ascend(st: State, a: PlayerId) {
   if (bomba >= 0) discardCard(st, st.hands[a].splice(bomba, 1)[0]);
   [st.hands[a], st.hands[old]] = [st.hands[old], st.hands[a]];
   st.king = a;
+  // Los caballeros duran lo que dura el mandato: los del rey anterior se descartan sin mostrarse.
+  const fallen = st.knights.filter((k) => k.by === old);
+  if (fallen.length) {
+    for (const k of fallen) discardCard(st, k.card);
+    st.knights = st.knights.filter((k) => k.by !== old);
+  }
   st.seals[a] = null; st.seals[old] = null;
   st.debts = st.debts.filter((d) => { if (d.creditor === a) { discardCard(st, d.card); return false; } return true; });
   if (st.phase === 'turns' || st.phase === 'negotiation' || st.phase === 'accuse') st.crownFell = true;
   if (st.neg) st.neg.offers = st.neg.offers.filter((o) => o.from !== a && o.to !== a);
   if (st.phase === 'turns' && (st.cur === a || st.cur === old)) st.playsLeft = 0;
   log(st, `👑 ${nm(st, a)} tiene más oro que ${nm(st, old)} y es el nuevo rey. Cambian de lugar y de mano.`);
+  if (fallen.length) log(st, `🛡️ Los caballeros de ${nm(st, old)} se retiran con su mandato (${fallen.length}).`);
   bump(st, 'crown', a);
 }
 
@@ -283,7 +298,7 @@ export function create(ids: PlayerId[], opts: { debug: boolean }): State {
     crownFell: false, flags: { llamado: false, edicto: false },
     knights: [], statuses: [], feuds: [], debts: [], bets: [], marks: [],
     pending: [], seq: 0, neg: null, accused: null, cobro: null,
-    log: [], priv: {}, ev: { n: 0, type: 'start' }, done: false, debug: !!opts.debug, rolls: [], lastPlay: null,
+    log: [], priv: {}, ev: { n: 0, type: 'start' }, done: false, debug: !!opts.debug, rolls: [], report: null, lastPlay: null,
   };
   ids.forEach((p) => refill(st, p));
   log(st, `👑 ${nm(st, king)} arranca con 1000 de oro y es el rey. El resto arranca con 600.`);

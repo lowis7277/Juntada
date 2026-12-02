@@ -53,7 +53,6 @@ export const CARDS: CardDef[] = [
   N('endeudado', 'Endeudado', 2, 'Dado: de 3 a 6, un noble te paga 100 al comienzo de cada ronda, hasta que alguien te pague 200 para liberarlo.', { targets: [T('noble', 'El deudor')] }),
   N('aislamiento', 'Aislamiento', 2, 'Hasta tu próximo turno nadie puede mirar tus cartas ni tu sello, ni sacarte oro.'),
   N('coronador', 'Coronador', 2, 'Cuando alguien juega una Traición al Rey, elegí un lado (+1 o −1 al dado del rey). Si ganás, +100; si perdés, pagás 300.', { reaction: true }),
-  N('caballero', 'Caballero', 4, 'Ponelo boca abajo delante tuyo: te protege de una Traición. Cuenta como jugada.', { knight: true }),
   N('ojoPorOjo', 'Ojo por Ojo', 3, 'Vos y otro noble tiran un dado. Si sacás más, le sacás 200.', { targets: [T('noble', 'Rival')] }),
   N('campeon', 'Campeón de la Gente', 1, 'Nominá a un noble. Si todos los demás nobles están de acuerdo, tira contra el rey: si gana, se queda con su oro y su lugar. Solo en la ronda 4.', { targets: [T('nobleAny', 'Nominado')], rounds: [4] }),
   N('bombaReal', 'Bomba Real', 1, 'Vos y todos los demás nobles pierden 800. No te la pueden robar. Sirve para presionar.'),
@@ -69,7 +68,7 @@ export const CARDS: CardDef[] = [
   N('subsidios', 'Subsidios', 1, 'Cada noble gana según su oro: con 0, 300; hasta 300, 200; hasta 500, 100.'),
   N('suprimir', 'Suprimir Rebeliones', 2, 'El rey tira un dado: si saca de 1 a 3, ganás 200 y cada otro noble 100.'),
   N('diezmo', 'Diezmo', 2, 'Un jugador tiene que elegir a un noble que te pague 100.', { targets: [T('player', 'Quién elige')] }),
-  N('desprotegido', 'Desprotegido', 2, 'Con 5 o 6 en el dado se descartan todos los caballeros de la mesa, menos los tuyos.'),
+  N('desprotegido', 'Desprotegido', 2, 'Con 5 o 6 en el dado se descartan todos los caballeros de la mesa, menos el que tengas delante.'),
   N('furia', 'Furia', 2, 'Elegí una: perdés 100 y un noble pierde 300, o un jugador paga 100 al banco.', {
     modes: [{ k: 'a', label: 'Perder 100 y que un noble pierda 300', targets: [T('noble', 'Quién pierde 300')] }, { k: 'b', label: 'Que un jugador pague 100', targets: [T('player', 'Quién paga')] }],
   }),
@@ -87,7 +86,7 @@ export const CARDS: CardDef[] = [
   K('dientePorDiente', 'Diente por Diente', 2, 'Perdés 100 y un jugador pierde 400.', { targets: [T('noble', 'Quién pierde 400')] }),
   K('hincar', 'Hincar la Rodilla', 2, 'Un noble elige: descarta la carta de su mano que elijas vos, o paga 200.', { targets: [T('noble', 'Quién se arrodilla')] }),
   K('manoAmigaRey', 'Mano Amiga', 2, 'Robá 2 cartas y ganá 1 jugada extra este turno.'),
-  K('caballeroRey', 'Caballero', 4, 'Ponelo boca abajo delante de cualquiera para protegerlo de una Traición. En cualquier momento, sin gastar jugada.', { knight: true }),
+  K('caballeroRey', 'Caballero', 4, 'Ponelo boca abajo delante de cualquiera para protegerlo de una Traición. En cualquier momento, sin gastar jugada. Se descarta cuando dejás de ser rey.', { knight: true }),
   K('anclados', 'Anclados', 2, 'Un noble elige: pierde 200, o el jugador que vos elijas te da 100.', { targets: [T('noble', 'Quién elige'), T('player', 'Quién te paga si elige eso')] }),
   K('canLeal', 'Can Leal', 2, 'Dale a un noble de 100 a 300 del banco. En el cobro, si resulta Conspirador, te lo devuelve.', {
     modes: [100, 200, 300].map((n) => ({ k: String(n), label: `Dar ${n}`, targets: [T('noble', 'A quién')] })),

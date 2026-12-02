@@ -114,6 +114,33 @@ export function DiceShow({ view, api }: P) {
   );
 }
 
+// ---------- resumen de algo que tocó a varios ----------
+/** Aparece después de los dados (para no taparlos) y queda hasta que lo tocás o pasan unos segundos. */
+export function ReportShow({ view, api }: P) {
+  const rep = view.report ?? null;
+  const seen = useSeen(rep?.n ?? 0);
+  const [show, setShow] = useState<typeof rep>(null);
+  useEffect(() => {
+    if (!rep || rep.n <= seen.current) return;
+    seen.current = rep.n;
+    const t1 = setTimeout(() => { setShow(rep); fx.vib(rep.lines.some((l) => l.tone === 'bad') ? [60, 40, 60] : 30); }, 2700);
+    const t2 = setTimeout(() => setShow(null), 2700 + 7000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [rep, seen]);
+  if (!show) return null;
+  return (
+    <Layer className="report" onClose={() => setShow(null)}>
+      <div className="report-in">
+        <h2>{show.title}</h2>
+        <ul>
+          {show.lines.map((l, i) => <li key={i} className={l.tone ?? ''} style={{ animationDelay: `${i * 0.12}s` }}>{fmt(api, l.text)}</li>)}
+        </ul>
+        <p className="ov-hint">Tocá para cerrar</p>
+      </div>
+    </Layer>
+  );
+}
+
 // ---------- lo que espiaste ----------
 export function PeekModal({ view, api }: P) {
   const last = view.peeks.at(-1)?.n ?? 0;

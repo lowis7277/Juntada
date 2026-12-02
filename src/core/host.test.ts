@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Host } from './host';
 import type { HostToClient, ViewMsg } from './types';
 import type { State, View } from '../games/pescador/logic';
@@ -95,5 +95,71 @@ describe('puntos de la noche', () => {
     h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
     h.receive('p0', { t: 'hub', a: 'end' });
     expect(Object.values(h.H.night).every((n) => n === 0)).toBe(true);
+  });
+});
+
+describe('fichas', () => {
+  it('cada uno tiene su ficha y no se repiten colores', () => {
+    const h = new Host({ code: 'TEST', hostId: 'a', debug: true });
+    ['a', 'b', 'c'].forEach((id) => h.attachLocal(id, () => {}));
+    h.receive('a', { t: 'hello', name: 'Ana', look: 15 });
+    h.receive('b', { t: 'hello', name: 'Beto', look: 12 }); // mismo color que Ana
+    h.receive('c', { t: 'hello', name: 'Caro' });
+    const looks = h.view('a').room.players.map((p) => p.look);
+    expect(looks[0]).toBe(15);
+    expect(new Set(looks.map((l) => Math.floor(l / 10))).size).toBe(3);
+  });
+});
+
+describe('pausa', () => {
+  it('cualquiera pausa: se frena el reloj, no se puede jugar y al seguir el plazo sigue donde estaba', () => {
+    vi.useFakeTimers(); vi.setSystemTime(1_000_000);
+    try {
+      const { h, last } = room(5);
+      h.receive('p0', { t: 'hub', a: 'start', game: 'crown' });
+      const st = h.H.game!.st as { phase: string; deadline: number };
+      expect(st.phase).toBe('seals');
+      vi.setSystemTime(1_010_000); // pasan 10 s de los 30 de los sellos
+      h.receive('p3', { t: 'hub', a: 'pause' });
+      expect(last('p1').room.paused).toEqual({ by: 'p3' });
+      vi.setSystemTime(1_600_000); // 10 minutos en pausa
+      h.tick(Date.now());
+      expect(st.phase).toBe('seals');
+      h.receive('p2', { t: 'hub', a: 'resume' });
+      expect(last('p1').room.paused).toBeNull();
+      vi.setSystemTime(1_615_000); // 15 s más: todavía quedan 5
+      h.tick(Date.now());
+      expect(st.phase).toBe('seals');
+      vi.setSystemTime(1_621_000);
+      h.tick(Date.now());
+      expect(st.phase).not.toBe('seals');
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('dibujos de las fichas', () => {
+  const PIC = 'data:image/webp;base64,' + 'A'.repeat(200);
+  it('viajan aparte de las vistas, a todos, y se pueden quitar', () => {
+    const { h, inbox } = room(3);
+    h.receive('p1', { t: 'pic', pic: PIC });
+    const pics = (id: string) => inbox[id].filter((m) => m.t === 'pics').at(-1) as { pics: Record<string, string> } | undefined;
+    expect(pics('p0')!.pics).toEqual({ p1: PIC });
+    expect(pics('p2')!.pics).toEqual({ p1: PIC });
+    expect(JSON.stringify(h.view('p0'))).not.toContain('base64');
+    h.receive('p1', { t: 'pic', pic: null });
+    expect(pics('p2')!.pics).toEqual({});
+  });
+  it('al entrar, el dibujo llega con el saludo', () => {
+    const { h, inbox } = room(2);
+    h.attachLocal('p9', (m) => (inbox.p9 ??= []).push(m));
+    h.receive('p9', { t: 'hello', name: 'Nueva', pic: PIC });
+    const last = inbox.p0.filter((m) => m.t === 'pics').at(-1) as { pics: Record<string, string> };
+    expect(last.pics.p9).toBe(PIC);
+  });
+  it('no acepta cualquier cosa ni dibujos enormes', () => {
+    const { h, inbox } = room(2);
+    h.receive('p1', { t: 'pic', pic: 'javascript:alert(1)' });
+    h.receive('p1', { t: 'pic', pic: 'data:image/webp;base64,' + 'A'.repeat(20_000) });
+    expect(inbox.p0.some((m) => m.t === 'pics' && 'p1' in m.pics)).toBe(false);
   });
 });

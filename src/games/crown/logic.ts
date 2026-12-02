@@ -177,13 +177,9 @@ function doAct(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
     }
     case 'knight': {
       const c = st.hands[p].find((x) => x.uid === a.uid);
-      if (!c || c.id === 'bombaReal' || !st.players.includes(a.on)) return false;
-      if (p === st.king) {
-        if (!['turns', 'negotiation', 'accuse'].includes(st.phase)) return false;
-      } else {
-        if (!myTurn(st, p) || a.on !== p) return false;
-        st.playsLeft--;
-      }
+      // Solo el rey pone caballeros (de verdad o de farol), en cualquier momento y sin gastar jugada.
+      if (!c || c.id === 'bombaReal' || !st.players.includes(a.on) || p !== st.king) return false;
+      if (!['turns', 'negotiation', 'accuse'].includes(st.phase)) return false;
       removeFromHand(st, p, c.uid);
       st.knights.push({ card: c, on: a.on, by: p });
       st.lastPlay = { n: (st.lastPlay?.n ?? 0) + 1, by: p, card: null, t: [a.on] };
@@ -321,6 +317,8 @@ export interface StepView {
   mine: boolean; answered: boolean; options: { k: string; label: string }[];
   answers: Record<PlayerId, string> | null; need: number;
   cards: { uid: string; id: string }[] | null;
+  /** Tiradas en grupos (las parejas de la Peste Negra): públicas, para que se vea con quién quedó cada uno. */
+  groups: PlayerId[][] | null;
 }
 
 export interface View {
@@ -342,6 +340,7 @@ export interface View {
   final: Result[] | null;
   ev: State['ev'];
   rolls: State['rolls'];
+  report: State['report'];
   lastPlay: State['lastPlay'];
 }
 
@@ -374,6 +373,7 @@ export function view(st: State, p: PlayerId): View {
         mine, answered: p in s.answers, options: mine && !picker ? s.options : [],
         answers: s.open ? s.answers : null,
         cards: picker && mine ? st.hands[s.owner ?? p].map((c) => ({ uid: c.uid, id: c.id })) : null,
+        groups: s.kind === 'roll' && Array.isArray(s.ctx.data?.pairs) ? (s.ctx.data.pairs as PlayerId[][]) : null,
       };
     }),
     offers: (neg?.offers ?? []).filter((o) => o.from === p || o.to === p).map((o) => ({ ...o, cards: o.uids.map((u) => st.hands[o.from].find((c) => c.uid === u)?.id ?? '?') })),
@@ -383,6 +383,7 @@ export function view(st: State, p: PlayerId): View {
     final: st.done ? results(st) : null,
     ev: st.ev,
     rolls: st.rolls,
+    report: st.report,
     lastPlay: st.lastPlay,
   };
 }

@@ -35,15 +35,22 @@ src/main.tsx                   arranca la app
 src/app/controller.ts          roles (anfitrión, jugador, prueba), red, sesión y recuperación; useApp()
 src/app/App.tsx                pantallas: inicio, conectando, sala, juego y barra del modo prueba
 src/core/types.ts              tipos compartidos: GameDef, GameApi, vistas y mensajes
-src/core/host.ts               Host: estado de la sala y del juego, vistas por jugador, puntos de la noche
+src/core/host.ts               Host: estado de la sala y del juego, vistas por jugador, puntos de la noche, pausa
+src/core/clock.ts              reloj de los juegos (gameNow), que se frena mientras la partida está en pausa
 src/net/peer.ts                PeerJS: HostNet (anfitrión) y ClientNet (jugadores), pings y reconexión
 src/lib/util.ts                almacenamiento, azar, nombres, posiciones con empate
+src/lib/looks.ts               fichas de los jugadores (color + dibujo) y cómo se reparten sin repetir color
 src/lib/fx.ts                  sonidos sintetizados, vibración, pantalla encendida
 src/components/art.tsx         arte SVG original (peces, anzuelo, lago, logo, íconos)
 src/components/Hold.tsx        burbujas y botón de "mantener apretado para ver"
 src/components/Peek.tsx        cartas que se explican: tocar hace lo de siempre, mantener apretado las abre en grande
 src/components/Tutorial.tsx    tutorial salteable de un juego (aparece la primera vez en cada celu)
+src/components/ui.tsx          piezas comunes: Ficha, GameHeader, TimerRing, Tabs, Sheet, Count (números animados), MomentSplash y NowBar
+src/components/Invite.tsx      invitar a la sala: QR y compartir (menú del celu, WhatsApp, Telegram, Discord, copiar)
+src/components/FichaPicker.tsx elegir tu ficha
+src/components/DrawPad.tsx     dibujar tu ficha a mano (se achica a 96×96 y viaja aparte de las vistas)
 src/styles/app.css             estilos de toda la app (tokens en :root)
+src/styles/ui.css              estilos de las piezas comunes y las animaciones
 src/games/index.ts             registro de juegos (GAME_LIST)
 src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (pantallas), preguntas.ts, index.tsx y tests
 src/games/crown/               Heavy is the Crown: cards.ts, engine.ts (estado y fases), effects.ts (cada carta),
@@ -72,14 +79,15 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
    - `index.tsx`: exporta el `GameDef` (ver `src/core/types.ts`).
    - `logic.test.ts`: tests de las reglas y de que nadie vea lo que no debe.
 2. Sumalo a `GAME_LIST` en `src/games/index.ts`.
-3. `api` trae: `me`, `isHost`, `debug`, `name(id)`, `send(accion)`, `backToRoom()` y `night`.
-4. Si el juego tiene plazos (votos, reacciones, negociación con reloj), implementá `tick(estado, ahora)`: el anfitrión lo llama cada medio segundo. Guardá los plazos como hora del anfitrión y mandá `now` en la vista para que cada celu corrija la diferencia de reloj. Heavy is the Crown es el ejemplo.
+3. `api` trae: `me`, `isHost`, `debug`, `name(id)`, `look(id)` (la ficha, para `<Ficha>`), `send(accion)`, `backToRoom()` y `night`.
+4. Si el juego tiene plazos (votos, reacciones, negociación con reloj), implementá `tick(estado, ahora)`: el anfitrión lo llama cada medio segundo. Guardá los plazos con el reloj de `src/core/clock.ts` (`gameNow()`, que se frena en las pausas) y mandá `now` en la vista para que cada celu corrija la diferencia de reloj. Heavy is the Crown es el ejemplo.
+5. Para que siempre se entienda qué está pasando: implementá `moment(vista, api)` (cada vez que cambia su `key`, la app muestra una pantalla corta con sonido y vibración: "Cae la noche", "Tu turno") y `now(vista, api)` (la línea de arriba: "Juega Caro"). Usá `GameHeader`, `TimerRing` y `Ficha` de `src/components/ui.tsx` para que todos los juegos se vean parecidos. Noche de Lobos es el ejemplo. Ninguno de los dos puede depender de un dato secreto.
 
 Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescador no lo permite.
 
 ## Cómo probar
 
-- `npm run dev` y abrí `http://localhost:8765/Juntada/?debug`. "Probar" crea una sala falsa con 4 a 8 jugadores. La barra de arriba cambia de jugador y marca al pescador y al rojo. También está en `.claude/launch.json` para el panel de previsualización.
+- `npm run dev` y abrí `http://localhost:8765/Juntada/?debug`. "Probar" crea una sala falsa con 2 a 10 jugadores. La barra de arriba cambia de jugador y marca al pescador y al rojo. También está en `.claude/launch.json` para el panel de previsualización.
 - **Online real:** varias pestañas con `?p=a`, `?p=b`… Cada una usa su propio almacenamiento, así que funcionan como celus distintos. Una crea la sala y las otras se unen con el código. Usa el servidor público de PeerJS, así que hace falta internet.
 - Probá en vista de celular (unos 375 px de ancho): la app se usa en vertical.
 - Revisá la consola: no tiene que haber errores.
@@ -87,7 +95,8 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 ## Estilo y contenido
 
 - Textos de la interfaz en **español rioplatense con voseo** ("tocá", "mantené"), cortos y claros.
-- Estética: lago de noche, peces en SVG propios, botones grandes para el pulgar. Colores siempre con las variables de `:root` en `src/styles/app.css`.
+- Estética: lago de noche, peces en SVG propios, botones grandes para el pulgar. Colores siempre con las variables de `:root` en `src/styles/app.css`. La acción principal es dorada (`.btn`); `.btn.blue` y `.btn.ghost` para las secundarias.
+- Cada jugador tiene su ficha (color + dibujito, o un dibujo hecho a mano) y se muestra con `<Ficha look={api.look(id)} />` en todos los juegos. Los dibujos los reparte el anfitrión aparte de las vistas (mensaje `pics`): nunca los metas en la vista de un juego.
 
 ### Preguntas de El Pescador
 
