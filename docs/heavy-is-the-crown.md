@@ -187,3 +187,16 @@ Decisiones tomadas al programarlo, para casos que las reglas no cubrían:
 - **Chivo Expiatorio:** votan en orden empezando por el noble que sigue al rey en el sentido de la ronda.
 - **Doble Agente** no cuenta como jugada.
 - **El anfitrión** puede saltear el turno de alguien que se quedó sin conexión.
+
+## Pantalla
+
+La corte se muestra como una mesa, porque se juega en persona y así cada uno se ubica enseguida.
+
+- **El rey arriba, como en un trono**, con la corona encima. Los demás van alrededor en el orden en que están sentados, empezando por el rey en sentido horario. La mesa es igual en todos los celus. Cuando cambia el rey, los asientos se deslizan a su lugar nuevo, porque el nuevo rey y el viejo cambian de lugar.
+- **Cada asiento** muestra la ficha y el nombre, el oro (cuenta hasta el valor nuevo cuando cambia), las cartas en la mano, los caballeros boca abajo y los estados (🔒 aislado, 🚪 desterrado, 👁️ protegido, 🌊 marea). El de turno brilla en azul. El reloj de arena marca a quién espera una pregunta. Tocar un asiento abre todo lo de ese jugador, con los botones para pagar una Mala Sangre o liberar una deuda.
+- **Entre los asientos:** una Mala Sangre es una línea roja punteada entre los dos nobles y una deuda es una flecha dorada del deudor al acreedor.
+- **En el centro** van el sentido de la ronda (↻ o ↺) durante los turnos y el Edicto o el Llamado si están en juego. La ronda, la fase, el reloj y las jugadas que quedan van en el encabezado, y la barra de arriba dice qué pasa.
+- **Cartas:** las del rey son púrpura con marco dorado y las de los nobles, verde azulado con marco plateado. Cada una lleva un ícono según lo que hace (oro, daga, dado, ojo, escudo, pergamino, yelmo, reloj de arena, corona, calavera, cartas, cadena, bomba o máscara) y el texto en un pergamino.
+- **Avisos:** la carta jugada se muestra en grande en todos los celus ("¡Contra vos!" si te toca). Los cambios de fase, de turno y de rey los anuncia la app (`moment` en `index.tsx`); el cambio de rey se anuncia en cualquier fase, también si pasa en la negociación. Los dados ruedan en grande.
+- **Animaciones:** las cartas entran a la mano, los caballeros caen delante del asiento y los sellos se dan vuelta de a uno en el cobro. Con "reducir movimiento" activado en el celu, no se animan.
+- **El tutorial** (`tutorial.tsx`) aparece la primera vez que el celu juega y se puede saltear. El botón "?" lo vuelve a abrir. La partida no lo espera.

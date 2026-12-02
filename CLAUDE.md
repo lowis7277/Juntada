@@ -54,7 +54,8 @@ src/styles/ui.css              estilos de las piezas comunes y las animaciones
 src/games/index.ts             registro de juegos (GAME_LIST)
 src/games/pescador/            El Pescador: logic.ts (reglas), Screen.tsx (pantallas), preguntas.ts, index.tsx y tests
 src/games/crown/               Heavy is the Crown: cards.ts, engine.ts (estado y fases), effects.ts (cada carta),
-                               logic.ts (acciones, reloj y vistas), Screen.tsx y tests. Diseño en docs/heavy-is-the-crown.md
+                               logic.ts (acciones, reloj y vistas), Screen.tsx (la mesa), art.tsx (cartas), Fx.tsx (avisos),
+                               tutorial.tsx y tests. Diseño en docs/heavy-is-the-crown.md
 src/games/truco/               Truco: logic.ts (reglas, envido y truco), Screen.tsx, art.tsx (baraja española) y tests
 src/games/lobos/               Noche de Lobos: logic.ts (roles, noche, día, votación, reloj), Screen.tsx, art.tsx y tests
 src/games/hilt/                Hilt: logic.ts (batallas, fuerza, cartas de destino, fichas, vista previa), Screen.tsx (la mesa),

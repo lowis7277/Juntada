@@ -1,18 +1,21 @@
 // Pantallas de Heavy is the Crown (corren en cada celu con la vista de ese jugador).
-// Diseño para celu: arriba el estado de la ronda, en el medio la corte, abajo la mano fija;
-// las preguntas y las acciones de cada carta se abren en un panel desde abajo.
+// Diseño para celu: arriba el estado de la ronda; la corte es una mesa con el rey arriba, como en un trono,
+// y los nobles alrededor en el orden en que están sentados. Debajo va lo de cada fase y abajo, fija, tu mano.
+// Las preguntas y las acciones de cada carta se abren en un panel desde abajo.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HoldButton } from '../../components/Hold';
+import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { Count, Ficha, GameHeader, TimerRing } from '../../components/ui';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { plural, ranks } from '../../lib/util';
-import { Crown, SealIcon } from './art';
-import { CARD, targetsOf, type CardDef, type Mode, type TargetSpec } from './cards';
+import { Crown, CrownCard, SealIcon } from './art';
+import { CARD, targetsOf, type Mode, type TargetSpec } from './cards';
 import { Die, DiceShow, PeekModal, PlayFlash, ReportShow } from './Fx';
 import { T_ACCUSE, T_COBRO, T_NEG, T_SEALS } from './engine';
 import type { Action, StepView, View } from './logic';
+import { TUTORIAL } from './tutorial';
 import './crown.css';
 
 type P = { view: View; api: GameApi };
@@ -20,6 +23,13 @@ const send = (api: GameApi, a: Action) => api.send(a);
 const SEAL = { leal: 'Lealtad', cons: 'Conspiración' } as const;
 const PHASE = { seals: 'Sellos', turns: 'Turnos', negotiation: 'Negociación', accuse: 'Acusación', cobro: 'Cobro' } as const;
 const STATUS: Record<string, string> = { aislado: '🔒 aislado', desterrado: '🚪 desterrado', ojo: '👁️ protegido', marea: '🌊 marea' };
+const STATUS_ICON: Record<string, string> = { aislado: '🔒', desterrado: '🚪', ojo: '👁️', marea: '🌊' };
+const STATUS_INFO: Record<string, string> = {
+  aislado: '🔒 Aislamiento: hasta su próximo turno nadie puede mirar sus cartas ni su sello, ni sacarle oro.',
+  desterrado: '🚪 Destierro: se saltea su próximo turno.',
+  ojo: '👁️ El Ojo del Rey: el noble que lo mire o le saque oro paga 100.',
+  marea: '🌊 Marea Cambiante: hasta el próximo turno del rey, solo se puede sacar oro con el otro noble de la marea.',
+};
 
 /** Reemplaza {{id}} por el nombre del jugador. */
 const fmt = (api: GameApi, text: string) => text.replace(/\{\{([^}]+)\}\}/g, (_, id: string) => api.name(id));
@@ -57,17 +67,20 @@ function Sheet({ children, onClose, tone }: { children: ReactNode; onClose?: () 
 export function Screen({ view, api }: P) {
   const now = useClock(view.now, view);
   const [open, setOpen] = useState<string | null>(null);
+  const [seat, setSeat] = useState<PlayerId | null>(null);
+  const [tuto, openTuto, closeTuto] = useTutorial('crown');
   if (view.done) return <Final view={view} api={api} />;
   const head = view.steps[0];
   const card = view.me.hand.find((c) => c.uid === open);
+  const busy = head?.mine || (view.phase === 'turns' && view.cur === api.me) || (view.phase === 'seals' && view.me.isNoble && !view.me.seal);
   return (
     <div className="crown">
-      <Hud view={view} api={api} now={now} />
+      <Hud view={view} api={api} now={now} onHelp={openTuto} />
       {head && !head.mine && <WaitBar step={head} api={api} now={now} />}
+      <TableView view={view} api={api} onSeat={setSeat} />
       {view.phase === 'seals' && <Seals view={view} api={api} now={now} />}
       {view.phase === 'accuse' && !head && <Accuse view={view} api={api} now={now} />}
       {view.phase === 'cobro' && <Cobro view={view} api={api} now={now} />}
-      <Court view={view} api={api} />
       {view.phase === 'negotiation' && <Negotiation view={view} api={api} now={now} />}
       <OnTable view={view} api={api} />
       <Log view={view} api={api} />
@@ -80,10 +93,12 @@ export function Screen({ view, api }: P) {
           <CardActions key={card.uid} uid={card.uid} id={card.id} why={card.why} view={view} api={api} close={() => setOpen(null)} />
         </Sheet>
       )}
+      {!head?.mine && !card && seat && <SeatSheet view={view} api={api} p={seat} onClose={() => setSeat(null)} />}
       <PlayFlash view={view} api={api} />
       <DiceShow view={view} api={api} />
       <ReportShow view={view} api={api} />
       <PeekModal view={view} api={api} />
+      {tuto && <Tutorial steps={TUTORIAL} onClose={closeTuto} note={busy ? 'La partida no espera: cerrá el tutorial cuando quieras.' : null} />}
     </div>
   );
 }
@@ -91,7 +106,7 @@ export function Screen({ view, api }: P) {
 // ---------- estado de la ronda ----------
 const PHASE_SECS: Partial<Record<View['phase'], number>> = { seals: T_SEALS / 1000, negotiation: T_NEG / 1000, accuse: T_ACCUSE / 1000, cobro: T_COBRO / 1000 };
 
-function Hud({ view, api, now }: P & { now: number }) {
+function Hud({ view, api, now, onHelp }: P & { now: number; onHelp: () => void }) {
   const mine = view.phase === 'turns' && view.cur === api.me;
   const timed = ['seals', 'negotiation', 'accuse', 'cobro'].includes(view.phase) && !view.steps.length;
   const left = Math.max(0, Math.ceil((view.deadline - now) / 1000));
@@ -107,6 +122,7 @@ function Hud({ view, api, now }: P & { now: number }) {
           </span>
         )}
         {timed && <TimerRing left={left} total={Math.max(left, PHASE_SECS[view.phase] ?? left)} />}
+        <button type="button" className="c-help" onClick={onHelp} aria-label="Cómo se juega">?</button>
       </>}
     />
   );
@@ -346,29 +362,114 @@ function Knights({ n, s = 16 }: { n: number; s?: number }) {
   );
 }
 
-function Court({ view, api }: P) {
+/** Alto de la mesa en unidades del dibujo (el ancho es 100). */
+const H = 86;
+
+/** Dónde va cada asiento: el rey arriba y los demás alrededor, en el orden en que están sentados. */
+function seatPos(view: View): Record<PlayerId, { x: number; y: number }> {
+  const n = view.seats.length;
+  const k = Math.max(0, view.seats.indexOf(view.king));
+  const out: Record<PlayerId, { x: number; y: number }> = {};
+  view.seats.forEach((id, i) => {
+    const a = ((-90 + (((i - k + n) % n) * 360) / n) * Math.PI) / 180;
+    out[id] = { x: 50 + 38 * Math.cos(a), y: H / 2 + (H / 2 - 10) * Math.sin(a) };
+  });
+  return out;
+}
+
+/** La corte como una mesa: el rey arriba, como en un trono; las Malas Sangres y las deudas, dibujadas entre los asientos. */
+function TableView({ view, api, onSeat }: P & { onSeat: (p: PlayerId) => void }) {
+  const pos = seatPos(view);
+  const head = view.steps[0];
   return (
-    <section className="court">
+    <section className="c-table" style={{ aspectRatio: `100 / ${H}` }} aria-label="La corte">
+      <div className="c-felt" />
+      <svg className="c-lines" viewBox={`0 0 100 ${H}`} aria-hidden="true">
+        <defs>
+          <marker id="c-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0L10 5L0 10Z" fill="#f5c451" />
+          </marker>
+        </defs>
+        {view.feuds.map((f, i) => {
+          const a = pos[f.a]; const b = pos[f.b];
+          return a && b ? <line key={'f' + i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="c-feud" /> : null;
+        })}
+        {view.debts.map((d, i) => {
+          const a = pos[d.debtor]; const b = pos[d.creditor];
+          if (!a || !b) return null;
+          // La flecha termina antes del asiento del acreedor, para que se vea la punta.
+          const t = 0.66;
+          return <line key={'d' + i} x1={a.x} y1={a.y} x2={a.x + (b.x - a.x) * t} y2={a.y + (b.y - a.y) * t} className="c-debt" markerEnd="url(#c-arrow)" />;
+        })}
+      </svg>
+      <div className="c-center">
+        {view.phase === 'turns' && <span className={`c-dir ${view.dir === 1 ? 'cw' : 'ccw'}`} title={view.dir === 1 ? 'Sentido horario' : 'Sentido antihorario'}>{view.dir === 1 ? '↻' : '↺'}</span>}
+        {(view.flags.edicto || view.flags.llamado) && (
+          <span className="c-flags">
+            {view.flags.edicto && <i>📜 Edicto</i>}
+            {view.flags.llamado && <i>📯 Llamado</i>}
+          </span>
+        )}
+      </div>
       {view.players.map((p) => {
+        const at = pos[p.id] ?? { x: 50, y: H / 2 };
         const cur = view.phase === 'turns' && view.cur === p.id;
+        const waiting = !!head && head.who.includes(p.id) && !(head.answers && p.id in head.answers) && !(p.id === api.me && head.answered);
         return (
-          <div key={p.id} className={`tile ${p.king ? 'king' : ''} ${cur ? 'cur' : ''} ${p.id === api.me ? 'me' : ''}`}>
-            <Ficha look={api.look(p.id)} s={40} crown={p.king} />
-            <div className="tile-body">
-              <div className="tile-name"><b>{p.id === api.me ? 'Vos' : api.name(p.id)}</b>{cur && <span className="turn-dot" aria-label="juega ahora" />}</div>
-              <div className="tile-gold"><Count value={p.gold} /></div>
-            </div>
-            <div className="tile-tags">
-              <Knights n={p.knights.length} />
-              {p.status.map((s, i) => <span key={i} className="chip-s">{STATUS[s] ?? s}</span>)}
-              {view.phase === 'seals' && !p.king && <span className={`chip-s ${p.sealed ? 'ok' : ''}`}>{p.sealed ? '✓' : '…'}</span>}
-              {view.phase === 'negotiation' && p.ready && <span className="chip-s ok">✓ listo</span>}
-            </div>
-          </div>
+          <button key={p.id} type="button" onClick={() => onSeat(p.id)}
+            className={`c-seat ${p.king ? 'king' : ''} ${cur ? 'cur' : ''} ${p.id === api.me ? 'me' : ''} ${waiting ? 'wait' : ''}`}
+            style={{ left: `${at.x}%`, top: `${(at.y / H) * 100}%` }}>
+            {p.king && <span className="cs-crown"><Crown s={24} /></span>}
+            <span className="cs-top">
+              <Ficha look={api.look(p.id)} s={20} />
+              <span className="cs-name">{p.id === api.me ? 'Vos' : api.name(p.id)}</span>
+            </span>
+            <span className="cs-gold"><Count value={p.gold} /></span>
+            <span className="cs-row">
+              <span className="cs-hand" title={`${p.hand} cartas en la mano`}>{p.hand}</span>
+              <Knights n={p.knights.length} s={11} />
+              {p.status.map((st, i) => <i key={i} className="cs-st">{STATUS_ICON[st] ?? '•'}</i>)}
+            </span>
+            {view.phase === 'seals' && !p.king && <span className={`cs-badge ${p.sealed ? 'ok' : ''}`}>{p.sealed ? '✓' : '…'}</span>}
+            {view.phase === 'negotiation' && p.ready && <span className="cs-badge ok">✓</span>}
+            {waiting && <span className="cs-badge">⏳</span>}
+          </button>
         );
       })}
-      {view.players.some((p) => p.knights.length) && <p className="knights-note"><Knights n={1} s={12} /> Puesta por el rey: caballero… o farol. Se van si cae su corona.</p>}
     </section>
+  );
+}
+
+/** Lo que se sabe de un jugador, al tocar su asiento. */
+function SeatSheet({ view, api, p, onClose }: P & { p: PlayerId; onClose: () => void }) {
+  const pl = view.players.find((x) => x.id === p);
+  if (!pl) return null;
+  const feuds = view.feuds.map((f, i) => ({ f, i })).filter(({ f }) => f.a === p || f.b === p || f.owner === p);
+  const debts = view.debts.map((d, i) => ({ d, i })).filter(({ d }) => d.debtor === p || d.creditor === p);
+  const bets = view.bets.filter((b) => b.owner === p || b.who === p);
+  const marks = view.marks.filter((m) => m.pid === p);
+  return (
+    <Sheet onClose={onClose}>
+      <div className="c-seat-info">
+        <h3><Ficha look={api.look(p)} s={34} crown={pl.king} />{p === api.me ? 'Vos' : api.name(p)} <small>{pl.king ? 'rey' : 'noble'}</small></h3>
+        <p className="c-si-gold"><Count value={pl.gold} /> <small>de oro</small></p>
+        <ul>
+          <li>🂠 {pl.hand} {plural(pl.hand, 'carta')} en la mano.</li>
+          {pl.knights.length > 0 && <li><Knights n={pl.knights.length} s={12} /> Puesta por el rey: caballero o farol. Frena una Traición y se va si cae su corona.</li>}
+          {pl.status.map((s, i) => <li key={i}>{STATUS_INFO[s] ?? STATUS[s] ?? s}</li>)}
+          {feuds.map(({ f, i }) => (
+            <li key={'f' + i}>🩸 Mala Sangre de {who(api, f.owner)} entre {who(api, f.a)} y {who(api, f.b)}.
+              {(f.a === api.me || f.b === api.me) && <button className="btn ghost small inline" onClick={() => send(api, { t: 'feudPay', i })}>Pagar 200 y terminarla</button>}</li>
+          ))}
+          {debts.map(({ d, i }) => (
+            <li key={'d' + i}>⛓️ {who(api, d.debtor)} le debe 100 por ronda a {who(api, d.creditor)}.
+              {d.creditor !== api.me && <button className="btn ghost small inline" onClick={() => send(api, { t: 'freeDebt', i })}>Liberar (pagar 200)</button>}</li>
+          ))}
+          {bets.map((b, i) => <li key={'b' + i}>⌛ {CARD[b.kind].name} de {who(api, b.owner)}: apuesta por {who(api, b.who)} (vence en la ronda {b.round}).</li>)}
+          {marks.map((m, i) => <li key={'m' + i}>{m.kind === 'canLeal' ? '🐕 Can Leal' : '⚖️ Castigo Ejemplar'}: se resuelve en el cobro.</li>)}
+        </ul>
+      </div>
+    </Sheet>
   );
 }
 
@@ -415,11 +516,8 @@ function Dock({ view, api, open, setOpen }: P & { open: string | null; setOpen: 
           const def = CARD[c.id];
           const playable = myTurn && !c.why && !def.reaction && !def.knight;
           return (
-            <button key={c.uid} className={`hcard ${def.deck} ${open === c.uid ? 'sel' : ''} ${playable ? 'ready' : ''} ${c.why && !def.knight ? 'dim' : ''}`} onClick={() => setOpen(open === c.uid ? null : c.uid)}>
-              <span className="cn">{def.name}</span>
-              <span className="ct">{def.text}</span>
-              {(def.reaction || def.anytime || def.knight) && <span className="hb">{def.reaction ? 'reacción' : def.anytime ? 'cuando quieras' : 'caballero'}</span>}
-            </button>
+            <CrownCard key={c.uid} id={c.id} className="c-deal" selected={open === c.uid} ready={playable} dim={!!c.why && !def.knight}
+              onClick={() => setOpen(open === c.uid ? null : c.uid)} />
           );
         })}
       </div>
@@ -500,17 +598,7 @@ function TargetPicker({ spec, specs, chosen, view, api, onPick, includeMe }: { s
 }
 
 export function CardFace({ id, small, big, selected, dim, onClick }: { id: string; small?: boolean; big?: boolean; selected?: boolean; dim?: boolean; onClick?: () => void }) {
-  const def: CardDef | undefined = CARD[id];
-  if (!def) return <div className="ccard">?</div>;
-  const tags = [def.reaction && 'reacción', def.anytime && 'cualquier momento', def.knight && 'caballero', def.rounds && `ronda ${def.rounds.join('-')}`].filter(Boolean) as string[];
-  const Tag = onClick ? 'button' : 'div';
-  return (
-    <Tag className={`ccard ${def.deck} ${small ? 'small' : ''} ${big ? 'big' : ''} ${selected ? 'sel' : ''} ${dim ? 'dim' : ''}`} onClick={onClick}>
-      <span className="cn">{def.name}</span>
-      {!small && <span className="ct">{def.text}</span>}
-      {tags.length > 0 && !small && <span className="ctags">{tags.map((t) => <i key={t}>{t}</i>)}</span>}
-    </Tag>
-  );
+  return <CrownCard id={id} size={small ? 'small' : big ? 'big' : 'hand'} selected={selected} dim={dim} onClick={onClick} />;
 }
 
 // ---------- registro ----------
