@@ -1,6 +1,7 @@
 // El anfitrión: guarda la sala y la partida, recibe las acciones y le manda a cada jugador su propia vista.
 import { GAMES } from '../games';
 import { assignLook, isLook } from '../lib/looks';
+import { setGameClock } from './clock';
 import { cleanName, ranks, store } from '../lib/util';
 import type { ClientToHost, HostState, HostToClient, NetStatus, PlayerId, ViewMsg } from './types';
 import { BUILD } from './version';
@@ -31,6 +32,7 @@ export class Host {
     this.debug = !!o.debug;
     this.build = o.build ?? BUILD.at;
     this.H = o.saved ?? { v: 1, code: o.code, hostId: o.hostId, players: [], night: {}, phase: 'room', game: null, last: null };
+    setGameClock(this.H.pausedTotal ?? 0, this.H.pause?.at ?? null);
   }
 
   private ticker: ReturnType<typeof setInterval> | undefined;
@@ -38,10 +40,10 @@ export class Host {
   startClock() { clearInterval(this.ticker); this.ticker = setInterval(() => this.tick(Date.now()), 500); }
   stopClock() { clearInterval(this.ticker); }
   tick(now: number) {
-    const g = this.H.game; if (this.H.phase !== 'game' || !g) return;
+    const g = this.H.game; if (this.H.phase !== 'game' || !g || this.H.pause) return;
     const G = GAMES[g.id]; if (!G.tick) return;
     let changed = false;
-    try { changed = G.tick(g.st, now); } catch (e) { console.error(e); }
+    try { changed = G.tick(g.st, now - (this.H.pausedTotal ?? 0)); } catch (e) { console.error(e); }
     if (!changed) return;
     if (G.isDone(g.st) && !g.awarded) this.award();
     this.changed();
@@ -117,6 +119,7 @@ export class Host {
       this.changed();
       return;
     }
+    if (m.a === 'pause' || m.a === 'resume') return this.pauseAct(pid, m.a);
     if (!isHost) return;
     if (m.a === 'start' && H.phase === 'room') {
       const G = GAMES[m.game]; if (!G) return;
@@ -129,6 +132,7 @@ export class Host {
       const G = GAMES[H.game.id];
       if (G.isDone(H.game.st) && !H.game.awarded) this.award();
       H.phase = 'room'; H.game = null;
+      if (H.pause) this.pauseAct(pid, 'resume');
       this.changed();
     } else if (m.a === 'kick' && H.phase === 'room' && m.id !== H.hostId) {
       this.out(m.id, { t: 'bye', why: 'kicked' });
@@ -139,9 +143,24 @@ export class Host {
     }
   }
 
+  /** Pausa: se frenan los relojes y no se puede jugar hasta seguir. */
+  private pauseAct(pid: PlayerId, a: 'pause' | 'resume') {
+    const H = this.H;
+    if (a === 'pause') {
+      if (H.phase !== 'game' || !H.game || H.pause) return;
+      H.pause = { at: Date.now(), by: pid };
+    } else {
+      if (!H.pause) return;
+      H.pausedTotal = (H.pausedTotal ?? 0) + Date.now() - H.pause.at;
+      H.pause = null;
+    }
+    setGameClock(H.pausedTotal ?? 0, H.pause?.at ?? null);
+    this.changed();
+  }
+
   private gameAct(pid: PlayerId, a: unknown) {
     const H = this.H;
-    if (H.phase !== 'game' || !H.game || !a || typeof a !== 'object') return;
+    if (H.phase !== 'game' || !H.game || H.pause || !a || typeof a !== 'object') return;
     const g = H.game; const G = GAMES[g.id];
     const isHost = pid === H.hostId;
     if (!g.players.includes(pid) && !isHost) return;
@@ -175,7 +194,7 @@ export class Host {
       room: {
         code: H.code, hostId: H.hostId, phase: H.phase, debug: this.debug,
         players: H.players.map((p, i) => ({ id: p.id, name: p.name, look: p.look ?? assignLook(undefined, [], i), online: this.online.has(p.id), inGame: !!g?.players.includes(p.id) })),
-        night: H.night, last: H.last, gameId: g ? g.id : null,
+        night: H.night, last: H.last, gameId: g ? g.id : null, paused: H.pause ? { by: H.pause.by } : null,
       },
       game: gv,
       awarded: g?.awarded ?? null,

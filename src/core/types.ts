@@ -97,6 +97,10 @@ export interface HostState {
   phase: 'room' | 'game';
   game: { id: string; players: PlayerId[]; st: unknown; awarded: Record<PlayerId, number> | null } | null;
   last: LastResults | null;
+  /** Partida en pausa: desde cuándo (hora real) y quién la pausó. */
+  pause?: { at: number; by: PlayerId } | null;
+  /** Cuánto tiempo estuvo en pausa en total: el reloj de los juegos lo descuenta. */
+  pausedTotal?: number;
 }
 
 export interface RoomView {
@@ -108,6 +112,8 @@ export interface RoomView {
   night: Record<PlayerId, number>;
   last: LastResults | null;
   gameId: string | null;
+  /** Partida en pausa y quién la pausó. */
+  paused: { by: PlayerId } | null;
 }
 
 // ---------- mensajes ----------
@@ -124,7 +130,10 @@ export type HubAction =
   | { t: 'hub'; a: 'start'; game: string }
   | { t: 'hub'; a: 'end' }
   | { t: 'hub'; a: 'kick'; id: PlayerId }
-  | { t: 'hub'; a: 'leave' };
+  | { t: 'hub'; a: 'leave' }
+  /** Cualquiera puede pausar o seguir la partida (alguien va al baño, llega la comida). */
+  | { t: 'hub'; a: 'pause' }
+  | { t: 'hub'; a: 'resume' };
 export type ClientToHost =
   /** v: versión del jugador (BUILD.at). Los jugadores que viven en el celu del anfitrión no la mandan. */
   | { t: 'hello'; pid?: PlayerId; name: string; v?: number; look?: number }

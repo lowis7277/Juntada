@@ -1,5 +1,6 @@
 // Noche de Lobos: juego de roles ocultos (de la familia del "hombre lobo" tradicional).
 // La app hace de narradora. Corre en el celu del anfitrión y no depende de React.
+import { gameNow } from '../../core/clock';
 import type { PlayerId, Result } from '../../core/types';
 import { pick, shuffle } from '../../lib/util';
 import { invalidSet, LOOKS_WOLF, PACK, PRESETS, ROLES, type Role, type Team } from './roles';
@@ -71,7 +72,7 @@ export type Action =
   | { t: 'skip' };
 
 // ---------- reloj (los tests lo reemplazan) ----------
-let clock = () => Date.now();
+let clock = () => gameNow();
 export function __setClock(fn: () => number) { clock = fn; }
 
 const nm = (p: PlayerId) => `{{${p}}}`;

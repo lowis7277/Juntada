@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Host } from './host';
 import type { HostToClient, ViewMsg } from './types';
 import type { State, View } from '../games/pescador/logic';
@@ -95,5 +95,44 @@ describe('puntos de la noche', () => {
     h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
     h.receive('p0', { t: 'hub', a: 'end' });
     expect(Object.values(h.H.night).every((n) => n === 0)).toBe(true);
+  });
+});
+
+describe('fichas', () => {
+  it('cada uno tiene su ficha y no se repiten colores', () => {
+    const h = new Host({ code: 'TEST', hostId: 'a', debug: true });
+    ['a', 'b', 'c'].forEach((id) => h.attachLocal(id, () => {}));
+    h.receive('a', { t: 'hello', name: 'Ana', look: 15 });
+    h.receive('b', { t: 'hello', name: 'Beto', look: 12 }); // mismo color que Ana
+    h.receive('c', { t: 'hello', name: 'Caro' });
+    const looks = h.view('a').room.players.map((p) => p.look);
+    expect(looks[0]).toBe(15);
+    expect(new Set(looks.map((l) => Math.floor(l / 10))).size).toBe(3);
+  });
+});
+
+describe('pausa', () => {
+  it('cualquiera pausa: se frena el reloj, no se puede jugar y al seguir el plazo sigue donde estaba', () => {
+    vi.useFakeTimers(); vi.setSystemTime(1_000_000);
+    try {
+      const { h, last } = room(5);
+      h.receive('p0', { t: 'hub', a: 'start', game: 'crown' });
+      const st = h.H.game!.st as { phase: string; deadline: number };
+      expect(st.phase).toBe('seals');
+      vi.setSystemTime(1_010_000); // pasan 10 s de los 30 de los sellos
+      h.receive('p3', { t: 'hub', a: 'pause' });
+      expect(last('p1').room.paused).toEqual({ by: 'p3' });
+      vi.setSystemTime(1_600_000); // 10 minutos en pausa
+      h.tick(Date.now());
+      expect(st.phase).toBe('seals');
+      h.receive('p2', { t: 'hub', a: 'resume' });
+      expect(last('p1').room.paused).toBeNull();
+      vi.setSystemTime(1_615_000); // 15 s más: todavía quedan 5
+      h.tick(Date.now());
+      expect(st.phase).toBe('seals');
+      vi.setSystemTime(1_621_000);
+      h.tick(Date.now());
+      expect(st.phase).not.toBe('seals');
+    } finally { vi.useRealTimers(); }
   });
 });

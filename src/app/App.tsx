@@ -194,6 +194,11 @@ function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) 
         <button className="btn ghost small" style={{ width: 'auto' }}
           onClick={() => { if (confirm('¿Terminar el juego ahora? No se reparten puntos de la noche.')) app.send({ t: 'hub', a: 'end' }); }}>Terminar</button>
       )}
+      {inGame && !v.room.paused && (
+        <button className="iconbtn" onClick={() => { fx.play('tap'); app.send({ t: 'hub', a: 'pause' }); }} aria-label="Pausar el juego">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" /><rect x="14" y="5" width="4" height="14" rx="1.5" /></svg>
+        </button>
+      )}
       <button className="iconbtn" onClick={() => app.toggleMute()} aria-label={s.muted ? 'Activar sonido' : 'Silenciar'}><Speaker muted={s.muted} /></button>
     </div>
   );
@@ -372,8 +377,25 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
       <HostOutdated s={s} v={v} />
       {/* key = jugador: en el modo prueba, cambiar de jugador no mezcla el estado de pantalla. */}
       <G.Screen key={v.me} view={v.game} api={api} />
-      {splash && <MomentSplash m={splash} api={api} onDone={close} />}
+      {splash && !v.room.paused && <MomentSplash m={splash} api={api} onDone={close} />}
+      {v.room.paused && <PauseScreen v={v} api={api} />}
     </>
+  );
+}
+
+/** Partida en pausa: tapa la pantalla (así nadie juega) y cualquiera puede seguir. */
+function PauseScreen({ v, api }: { v: ViewMsg; api: GameApi }) {
+  const by = v.room.paused!.by;
+  useEffect(() => { fx.play('phase'); fx.vib(60); }, []);
+  return (
+    <div className="pause" role="dialog" aria-modal="true" aria-label="Juego en pausa">
+      <div className="pause-in">
+        <svg className="pause-icon" width="88" height="88" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" /><rect x="14" y="5" width="4" height="14" rx="1.5" /></svg>
+        <h2>En pausa</h2>
+        <p className="sub"><Ficha look={api.look(by)} s={24} /> {by === api.me ? 'Pausaste' : `${api.name(by)} pausó`} el juego. Los relojes están frenados y nadie puede jugar.</p>
+        <button className="btn" onClick={() => { fx.play('tap'); app.send({ t: 'hub', a: 'resume' }); }}>Seguir jugando</button>
+      </div>
+    </div>
   );
 }
 

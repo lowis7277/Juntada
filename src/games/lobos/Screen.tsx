@@ -15,8 +15,10 @@ const nameOf = (api: GameApi, id: PlayerId) => (id === api.me ? 'Vos' : api.name
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmt = (api: GameApi, t: string) => t.replace(/\{\{([^}]+)\}\}/g, (_, id: string) => api.name(id));
 
-function useClock(hostNow: number) {
-  const offset = useMemo(() => hostNow - Date.now(), [hostNow]);
+/** Hora del juego en el anfitrión. Se recalcula con cada vista nueva (por ejemplo, al salir de una pausa). */
+function useClock(hostNow: number, view: object) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const offset = useMemo(() => hostNow - Date.now(), [hostNow, view]);
   const [t, setT] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setT(Date.now()), 500); return () => clearInterval(i); }, []);
   return t + offset;
@@ -30,7 +32,7 @@ const TITLE: Record<View['phase'], string> = {
 type Tab = 'pueblo' | 'sabes' | 'paso';
 
 export function Screen({ view, api }: P) {
-  const now = useClock(view.now);
+  const now = useClock(view.now, view);
   const [tab, setTab] = useState<Tab>('pueblo');
   const [seenNotes, setSeenNotes] = useState(view.me.notes.length);
   useEffect(() => { if (tab === 'sabes') setSeenNotes(view.me.notes.length); }, [tab, view.me.notes.length]);

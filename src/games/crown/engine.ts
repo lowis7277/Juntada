@@ -1,11 +1,12 @@
 // Motor de Heavy is the Crown: estado, oro, corona, turnos, pasos pendientes y sellos.
 // Corre en el celu del anfitrión y no depende de React ni del navegador.
+import { gameNow } from '../../core/clock';
 import type { PlayerId, Result } from '../../core/types';
 import { shuffle } from '../../lib/util';
 import { CARD, CARDS, type Deck } from './cards';
 
 // ---------- reloj y azar (los tests los reemplazan) ----------
-let clock = () => Date.now();
+let clock = () => gameNow();
 let rng = () => Math.random();
 export function __setClock(fn: () => number) { clock = fn; }
 export function __setRng(fn: () => number) { rng = fn; }

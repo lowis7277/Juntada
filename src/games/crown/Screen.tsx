@@ -26,8 +26,10 @@ const fmt = (api: GameApi, text: string) => text.replace(/\{\{([^}]+)\}\}/g, (_,
 const who = (api: GameApi, id: PlayerId) => (id === api.me ? 'Vos' : api.name(id));
 
 /** Hora del anfitrión: los relojes de los celus pueden estar corridos. */
-function useClock(hostNow: number) {
-  const offset = useMemo(() => hostNow - Date.now(), [hostNow]);
+/** Hora del juego en el anfitrión. Se recalcula con cada vista nueva (por ejemplo, al salir de una pausa). */
+function useClock(hostNow: number, view: object) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const offset = useMemo(() => hostNow - Date.now(), [hostNow, view]);
   const [t, setT] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setT(Date.now()), 500); return () => clearInterval(i); }, []);
   return t + offset;
@@ -53,7 +55,7 @@ function Sheet({ children, onClose, tone }: { children: ReactNode; onClose?: () 
 }
 
 export function Screen({ view, api }: P) {
-  const now = useClock(view.now);
+  const now = useClock(view.now, view);
   const [open, setOpen] = useState<string | null>(null);
   if (view.done) return <Final view={view} api={api} />;
   const head = view.steps[0];
