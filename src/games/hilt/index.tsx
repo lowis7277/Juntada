@@ -12,7 +12,7 @@ function Rules() {
       <li>Cuando todos pasan, gana la <b>fuerza</b> más alta: se lleva la ficha y el Favor, que ya cuenta como 1 en la próxima batalla. Empate: gana quien jugó menos cartas, después la carta más alta y después el orden desde el Favor.</li>
       <li>Las cartas no se roban entre batallas. Cuando solo queda uno con cartas, termina la ronda: se baraja todo y se reparte de nuevo.</li>
       <li>Gana quien junta <b>3 fichas del mismo color</b> o <b>una de cada color</b>.</li>
-      <li><b>Destino:</b> Bait recupera una carta de fuerza que jugaste. Crows termina la batalla ya y gana quien va arriba. Doves la termina sin ganador. Fury duplica tus cartas de fuerza (una por batalla). Legend vale 10. Winter deja toda carta de fuerza en 1 (una por batalla).</li>
+      <li><b>Destino:</b> Bait queda en la mesa en lugar de una carta de fuerza que jugaste, y esa vuelve a tu mano. Crows termina la batalla ya y gana quien va arriba. Doves la termina sin ganador. Fury duplica tus cartas de fuerza (una por batalla). Legend vale 10. Winter deja toda carta de fuerza en 1 (una por batalla).</li>
       <li>Si pasás sin cartas de fuerza en la mano, podés descartar toda la mano para acelerar el fin de la ronda.</li>
     </ol>
   );

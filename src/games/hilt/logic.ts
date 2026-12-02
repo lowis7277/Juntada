@@ -268,7 +268,8 @@ function apply(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean }): boo
     if (k === 'bait' && !(a.take && b.rows[p].includes(a.take) && isForce(a.take))) return false;
     st.hands[p].splice(st.hands[p].indexOf(a.card), 1);
     if (k === 'bait') {
-      b.rows[p].splice(b.rows[p].indexOf(a.take!), 1);
+      // El Bait queda en la mesa, en el lugar de la carta que vuelve a la mano (vale 0, pero cuenta como carta jugada).
+      b.rows[p][b.rows[p].indexOf(a.take!)] = a.card;
       st.hands[p].push(a.take!);
       log(st, `${nm(p)} juega Bait y recupera un ${kindOf(a.take!)}.`);
     } else if (k === 'winter') {

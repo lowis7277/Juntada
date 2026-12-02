@@ -10,7 +10,7 @@ export const KIND_NAME: Record<Kind | 'favor', string> = {
 /** Lo que hace cada carta de destino, en una línea para la mano. */
 export const KIND_HINT: Record<Kind | 'favor', string> = {
   '1': '', '2': '', '3': '', '4': '', '5': '', '6': '', '10': '',
-  bait: 'Recuperá una carta de fuerza que jugaste',
+  bait: 'Ocupa el lugar de una carta de fuerza que jugaste y esa vuelve a tu mano',
   fury: 'Duplica tus cartas de fuerza',
   legend: 'Vale 10; ni Winter ni Fury la tocan',
   winter: 'Toda carta de fuerza vale 1',

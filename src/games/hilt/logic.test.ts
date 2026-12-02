@@ -238,8 +238,22 @@ describe('cartas de destino', () => {
     expect(go(st, seat(st, 1), { t: 'play', card: 'bait.0' })).toBe(false); // falta elegir cuál
     expect(go(st, seat(st, 1), { t: 'play', card: 'bait.0', take: '4.0' })).toBe(false); // no está en la fila
     expect(go(st, seat(st, 1), { t: 'play', card: 'bait.0', take: '5.0' })).toBe(true);
-    expect(st.battle!.rows[seat(st, 1)]).toEqual([]);
+    expect(st.battle!.rows[seat(st, 1)]).toEqual(['bait.0']); // el Bait queda en la mesa, en el lugar del 5
     expect(st.hands[seat(st, 1)].sort()).toEqual(['4.0', '5.0']);
+    expect(view(st, seat(st, 0), no).battle!.totals[seat(st, 1)]).toBe(0);
+  });
+  it('el Bait en la mesa cuenta como carta jugada en el desempate', () => {
+    // s1 juega 3, lo recupera con Bait y vuelve a jugar un 3; s2 juega un 3 de una vez. Los dos suman 3, pero s1 jugó 2 cartas y s2 una.
+    const st = game(3, [['6.0'], ['3.0', 'bait.0'], ['3.1']]);
+    start(st);
+    go(st, seat(st, 1), { t: 'play', card: '3.0' });
+    go(st, seat(st, 2), { t: 'play', card: '3.1' });
+    go(st, seat(st, 0), { t: 'pass' });
+    go(st, seat(st, 1), { t: 'play', card: 'bait.0', take: '3.0' });
+    go(st, seat(st, 1), { t: 'play', card: '3.0' });
+    expect(st.battle!.rows[seat(st, 1)]).toEqual(['bait.0', '3.0']);
+    expect(st.battle!.result!.totals[seat(st, 1)]).toBe(3);
+    expect(st.battle!.result!.winner).toBe(seat(st, 2));
   });
   it('Bait no puede devolver una Legend ni el Favor', () => {
     const st = game(3, [['6.0'], ['bait.0', 'legend.0'], ['3.0']]);

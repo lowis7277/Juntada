@@ -64,7 +64,7 @@ fuerza = (suma de cartas de fuerza) × (2 si jugó Fury) + 10 por cada Legend + 
 
 | Carta | Efecto |
 |---|---|
-| **Bait** | Se descarta y volvés a tu mano **una** carta de fuerza que jugaste en esta batalla. Solo se puede jugar si tenés alguna carta de fuerza en tu fila. No sirve para Legend. |
+| **Bait** | Elegís **una** carta de fuerza que jugaste en esta batalla: vuelve a tu mano y el Bait queda en la mesa en su lugar. El Bait vale 0 de fuerza pero cuenta como carta jugada en el desempate. Solo se puede jugar si tenés alguna carta de fuerza en tu fila. No sirve para Legend. |
 | **Crows** | La batalla termina al instante. Gana quien va con más fuerza en ese momento (mismo desempate). |
 | **Doves** | La batalla termina al instante. Nadie gana, el Favor queda donde estaba y **la ficha es la misma** para la próxima batalla (no se elige otra). |
 | **Fury** | Duplica la fuerza de todas tus cartas de fuerza. Un jugador solo puede jugar **una** Fury por batalla; varios jugadores pueden tener cada uno la suya. |
