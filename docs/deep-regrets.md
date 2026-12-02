@@ -237,6 +237,8 @@ Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden 
 - **Iron Coffin:** acción libre; el otro acepta o rechaza; si acepta, refresca un dado.
 - **Dorso:** como en el juego físico, los eventos no se distinguen boca abajo: su dorso muestra una sombra de pez (los mercaderes, mediana; las ballenas y El Tapón, grande). Recién se sabe que es un evento al revelarlo.
 - **Nombres:** las cartas usan nombres en castellano (`names.ts`). Al mantener apretada una carta se ve también el nombre original.
+- **Tirar los dados:** en cada Refresco (al empezar el día y al llegar al Puerto) cada jugador toca "Tirar" en su celu; la tirada la hace el anfitrión, pero no avanza hasta que cada uno tira.
+- **Avisos:** cada cosa pública que pasa aparece arriba como aviso, con la carta y el motivo ("Por Lubina negra", "Por vender un pez maldito"). Lo secreto (lo que espiás, tus remordimientos) nunca va en un aviso.
 - **Desempate:** la pantalla final ordena por puntos, después menor valor de Regrets y después menos cartas; los puntos de la noche usan solo el puntaje.
 
 ## Catálogo de cartas

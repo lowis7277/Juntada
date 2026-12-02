@@ -87,12 +87,12 @@ const DIE_COLOR: Record<DieKind, [string, string]> = {
   omen: ['#e0483a', '#fff'],
 };
 /** Un dado de 4 caras: rombo con su valor. */
-export function DieFace({ kind, v, s = 40, dim }: { kind: DieKind; v: number; s?: number; dim?: boolean }) {
+export function DieFace({ kind, v, s = 40, dim, hide }: { kind: DieKind; v: number; s?: number; dim?: boolean; hide?: boolean }) {
   const [bg, ink] = DIE_COLOR[kind];
   return (
-    <svg viewBox="0 0 40 40" width={s} height={s} className={`dr-die ${dim ? 'dim' : ''}`} role="img" aria-label={`Dado ${DIE_NAME[kind]}: ${v}`}>
+    <svg viewBox="0 0 40 40" width={s} height={s} className={`dr-die ${dim ? 'dim' : ''}`} role="img" aria-label={hide ? `Dado ${DIE_NAME[kind]}` : `Dado ${DIE_NAME[kind]}: ${v}`}>
       <path d="M20 2 L38 34 L2 34 Z" fill={bg} stroke="rgba(0,0,0,.35)" strokeWidth="1.5" strokeLinejoin="round" />
-      <text x="20" y="29" textAnchor="middle" fontSize="16" fontWeight="900" fill={ink} fontFamily="Nunito, sans-serif">{v}</text>
+      <text x="20" y="29" textAnchor="middle" fontSize="16" fontWeight="900" fill={ink} fontFamily="Nunito, sans-serif">{hide ? '?' : v}</text>
     </svg>
   );
 }
