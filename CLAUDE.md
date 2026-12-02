@@ -86,6 +86,8 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
 
 Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescador no lo permite.
 
+**Mesa:** en la sala, cualquiera puede marcar su celu (o una tablet) como **mesa**. La mesa no juega ni cuenta para la cantidad de jugadores; queda en el medio y muestra el componente `Board` del juego, que recibe `view(estado, pid)` con el `pid` de la mesa: la vista de alguien de afuera, sin nada secreto. Los juegos sin `Board` no usan la mesa.
+
 ## Cómo probar
 
 - `npm run dev` y abrí `http://localhost:8765/Juntada/?debug`. "Probar" crea una sala falsa con 2 a 10 jugadores. La barra de arriba cambia de jugador y marca al pescador y al rojo. También está en `.claude/launch.json` para el panel de previsualización.
