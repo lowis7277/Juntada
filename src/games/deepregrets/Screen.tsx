@@ -793,7 +793,7 @@ function Grave({ view }: { view: View }) {
 
 // ---------- avisos: cada cosa que pasa, explicada, de a una ----------
 const QUIET = /^(Empieza el|.* paga con|.* lanza en)/;
-function Avisos({ view, api }: P) {
+export function Avisos({ view, api }: P) {
   const last = view.log.at(-1)?.n ?? 0;
   const seen = useRef(last);
   const [queue, setQueue] = useState<LogLine[]>([]);

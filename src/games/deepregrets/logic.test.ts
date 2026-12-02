@@ -300,6 +300,19 @@ describe('puntaje', () => {
 });
 
 describe('privacidad', () => {
+  it('la mesa (alguien que no juega) no ve manos, remordimientos ni peces boca abajo', () => {
+    const st = start(2);
+    st.P.a.hand.push({ uid: 'h1', id: 'coelacanth' });
+    st.P.b.regrets.push({ uid: 'r1', v: 3 });
+    st.known.a.push(st.sea[0][0].uid);
+    const v = view(st, 'mesa');
+    expect(v.mine).toBeNull();
+    expect(v.notes).toEqual([]);
+    expect(v.sea[0].top!.id).toBeNull();
+    const json = JSON.stringify(v);
+    expect(json).not.toContain('coelacanth');
+    expect(json).not.toContain('r1');
+  });
   it('nadie ve la mano ni el valor de los Regrets de otro', () => {
     const st = start(3);
     const [a, b] = st.seats;
