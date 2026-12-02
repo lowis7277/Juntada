@@ -6,7 +6,7 @@ import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { CARD } from './cards';
 import type { View } from './logic';
-import { SealIcon } from './art';
+import { CardBackBig, CrownCard, SealIcon } from './art';
 
 type P = { view: View; api: GameApi };
 const who = (api: GameApi, id: PlayerId) => (id === api.me ? 'Vos' : api.name(id));
@@ -41,11 +41,7 @@ export function PlayFlash({ view, api }: P) {
         <p className="flash-who">
           {show.by === api.me ? (show.card ? 'Jugaste' : 'Pusiste un caballero boca abajo') : <><b>{api.name(show.by)}</b> {show.card ? 'juega' : 'pone un caballero boca abajo'}</>}
         </p>
-        {def ? (
-          <div className={`ccard big ${def.deck}`}><span className="cn">{def.name}</span><span className="ct">{def.text}</span></div>
-        ) : (
-          <div className="ccard big back"><span className="cn">?</span><span className="ct">Boca abajo. ¿Es un caballero de verdad?</span></div>
-        )}
+        {def && show.card ? <CrownCard id={show.card} size="big" /> : <CardBackBig />}
         {show.t.length > 0 && <p className="flash-to">{vsMe ? '¡Contra vos!' : `→ ${show.t.map((p) => who(api, p)).join(' y ')}`}</p>}
       </div>
     </Layer>
@@ -163,7 +159,7 @@ export function PeekModal({ view, api }: P) {
         {show.lines.map((l, i) => <p key={i} className="peek-line">{fmt(api, l)}</p>)}
         {show.cards && (
           <div className="cards">
-            {show.cards.map((id, i) => { const d = CARD[id]; return <div key={i} className={`ccard ${d?.deck ?? ''}`}><span className="cn">{d?.name ?? id}</span><span className="ct">{d?.text}</span></div>; })}
+            {show.cards.map((id, i) => <CrownCard key={i} id={id} />)}
           </div>
         )}
         <button className="btn" onClick={() => setShow(null)}>Listo</button>
