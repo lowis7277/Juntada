@@ -31,7 +31,8 @@ export interface AppState {
   debugOn: boolean;
   canInstall: boolean;
   muted: boolean;
-  toast: string | null;
+  /** Avisos cortos de la sala, en cola: se cierran tocándolos, nunca solos. */
+  toasts: string[];
   debugInfo: DebugInfo | null;
   /** El anfitrión no nos dejó entrar por versiones distintas: 'me' = tengo que actualizar yo. */
   update: { kind: 'me' | 'host'; code: string } | null;
@@ -46,12 +47,11 @@ class Controller {
   private host: Host | null = null;
   private net: ClientNet | null = null;
   private installEvt: (Event & { prompt: () => void }) | null = null;
-  private toastT: ReturnType<typeof setTimeout> | undefined;
   private subs = new Set<() => void>();
 
   state: AppState = {
     screen: 'home', role: null, code: null, status: '', view: null, views: {}, sel: null, err: '',
-    name: store.get('name', ''), pic: store.get<string | null>('pic', null), look: store.get<number | null>('look', null) ?? (() => { const l = makeLook(Math.floor(Math.random() * N_COLORS), Math.floor(Math.random() * N_GLYPHS)); store.set('look', l); return l; })(), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toast: null, debugInfo: null,
+    name: store.get('name', ''), pic: store.get<string | null>('pic', null), look: store.get<number | null>('look', null) ?? (() => { const l = makeLook(Math.floor(Math.random() * N_COLORS), Math.floor(Math.random() * N_GLYPHS)); store.set('look', l); return l; })(), debugOn: store.get('debug', false), canInstall: false, muted: fx.muted, toasts: [], debugInfo: null,
     update: null, hostOutdated: false,
   };
 
@@ -111,11 +111,14 @@ class Controller {
   }
   setError(err: string) { this.set({ err }); }
 
-  toast(msg: string, ms = 2600) {
-    clearTimeout(this.toastT);
-    this.set({ toast: msg });
-    this.toastT = setTimeout(() => this.set({ toast: null }), ms);
+  /** Suma un aviso corto a la cola (si no es igual al último). Se cierra cuando lo tocan. */
+  toast(msg: string) {
+    const q = this.state.toasts;
+    if (q[q.length - 1] === msg) return;
+    this.set({ toasts: [...q, msg] });
   }
+  /** Cierra el aviso corto que se está viendo y pasa al siguiente. */
+  dismissToast() { this.set({ toasts: this.state.toasts.slice(1) }); }
 
   // ---------- roles ----------
   createRoom() { this.startHost(newCode(), null); }

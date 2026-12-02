@@ -32,7 +32,7 @@ function Icon({ d }: { d: string }) {
 }
 
 async function copy(text: string, ok: string) {
-  try { await navigator.clipboard.writeText(text); app.toast(ok); } catch { app.toast(text, 6000); }
+  try { await navigator.clipboard.writeText(text); app.toast(ok); } catch { app.toast(text); }
 }
 
 export function InviteSheet({ code, open, onClose }: { code: string; open: boolean; onClose: () => void }) {

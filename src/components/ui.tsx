@@ -138,11 +138,10 @@ export function Count({ value, className = '' }: { value: number; className?: st
 // ---------- el momento del juego ----------
 const TONE_CLASS: Record<Tone, string> = { night: 't-night', day: 't-day', gold: 't-gold', red: 't-red', blue: 't-blue', green: 't-green' };
 
-/** Pantalla corta que anuncia un momento ("Cae la noche", "Tu turno"). Se cierra sola o con un toque. */
-export function MomentSplash({ m, api, onDone }: { m: Moment; api: GameApi; onDone: () => void }) {
-  useEffect(() => { const t = setTimeout(onDone, m.forMe ? 2100 : 1600); return () => clearTimeout(t); }, [m, onDone]);
+/** Pantalla que anuncia un momento ("Cae la noche", "Tu turno"). Va en la cola de avisos: se cierra con un toque. */
+export function MomentSplash({ m, api }: { m: Moment; api: GameApi }) {
   return (
-    <div className={`splash ${TONE_CLASS[m.tone ?? 'blue']}`} onClick={onDone} role="status" aria-live="assertive">
+    <div className={`splash ${TONE_CLASS[m.tone ?? 'blue']}`}>
       <div className="splash-in">
         {m.who && <Ficha look={api.look(m.who)} s={72} />}
         {m.eyebrow && <p className="eyebrow">{m.eyebrow}</p>}

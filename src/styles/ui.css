@@ -93,7 +93,14 @@
 .splash.t-blue{--sp1:#174b5f;--sp2:#06202b}
 .splash.t-green{--sp1:#1b5a3e;--sp2:#07201a}
 
-@media (prefers-reduced-motion:reduce){.splash{animation:none}.wrap>*,.stagger>*{animation:none}}
+/* ---------- cola de avisos: se cierran tocándolos, nunca solos ---------- */
+.aviso{position:fixed;inset:0;z-index:90;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.aviso.dim{background:rgba(3,8,14,.55);animation:fade .2s both}
+.aviso-foot{position:fixed;left:50%;bottom:calc(18px + var(--safe-b));transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  padding:8px 14px;border-radius:999px;background:rgba(3,10,16,.82);border:1px solid var(--line);color:var(--ink);font-size:14px;font-weight:800;pointer-events:none;animation:fade .3s .2s both}
+.aviso-more{display:inline-grid;place-items:center;min-width:30px;height:24px;padding:0 7px;border-radius:999px;background:var(--gold);color:var(--deep);font-weight:900}
+
+@media (prefers-reduced-motion:reduce){.splash,.aviso,.aviso-foot{animation:none}.wrap>*,.stagger>*{animation:none}}
 
 /* ---------- inicio ---------- */
 @keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.95}}
