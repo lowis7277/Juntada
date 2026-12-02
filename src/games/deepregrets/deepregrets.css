@@ -518,3 +518,9 @@
 .dr-hud .dr-pl-s{font-size:10px;line-height:1.1}
 .dr-hud .dr-pl-s svg{width:9px;height:9px}
 .dr-hud .dr-players{gap:3px}
+/* Lata de lombrices y bote: cartas de tu mano. */
+.dr-fan-c.tok{padding:0;border:0;background:none;width:58px;cursor:pointer}
+.dr-fan-c.tok img{display:block;width:100%;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.dr-fan-c.tok.used img,.dr-tokbig.used img{filter:grayscale(1) brightness(.55)}
+.dr-tokbig{width:120px;flex:none}
+.dr-tokbig img{width:100%;border-radius:8px;display:block}

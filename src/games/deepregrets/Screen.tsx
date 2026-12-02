@@ -35,7 +35,8 @@ const fishValue = (id: string, regrets: number) => {
 
 type Mode = null | 'worms' | 'skull' | 'sell' | 'mount';
 type Pane = 'mar' | 'puerto';
-type SheetK = null | { k: 'player'; p: PlayerId } | { k: 'dive' } | { k: 'coffin' } | { k: 'grave' } | { k: 'fish'; c: Card } | { k: 'item'; c: Card } | { k: 'boat' } | { k: 'log' };
+type SheetK = null | { k: 'player'; p: PlayerId } | { k: 'dive' } | { k: 'coffin' } | { k: 'grave' } | { k: 'fish'; c: Card } | { k: 'item'; c: Card } | { k: 'boat' } | { k: 'log' } | { k: 'tok'; t: Tok };
+type Tok = 'worms' | 'lifeboat';
 
 /** Lo que apareció desde la vista anterior (vacío la primera vez, para no animar todo al entrar). */
 function useNew(keys: string[]): Set<string> {
@@ -105,7 +106,7 @@ export function Screen({ view, api }: P) {
             <CaptainBoard pl={me} rolls={rolls} ring={view.ring === api.me} onOpen={() => setSheet({ k: 'boat' })}
               dice={hookMine && !(view.hook?.cost?.diff === 0) ? { sel: pay, onTap: payTap, drop: dropRef } : undefined} />
             <HandFan view={view} api={api} me={me} mode={mode} sel={sel} setSel={setSel}
-              onFish={(c) => setSheet({ k: 'fish', c })} onItem={(c) => setSheet({ k: 'item', c })} />
+              onFish={(c) => setSheet({ k: 'fish', c })} onItem={(c) => setSheet({ k: 'item', c })} onTok={(t) => setSheet({ k: 'tok', t })} />
           </>
         )}
       </div>
@@ -130,6 +131,9 @@ export function Screen({ view, api }: P) {
       </Sheet>
       <Sheet open={sheet?.k === 'fish'} onClose={close}>
         {sheet?.k === 'fish' && <FishSheet view={view} api={api} c={sheet.c} onDone={close} onMode={(m) => { setMode(m, sheet.c.uid); close(); }} />}
+      </Sheet>
+      <Sheet open={sheet?.k === 'tok'} onClose={close}>
+        {sheet?.k === 'tok' && me && <TokSheet view={view} api={api} me={me} t={sheet.t} onDone={close} onWorms={() => { setMode('worms'); close(); }} />}
       </Sheet>
       <Sheet open={sheet?.k === 'item'} onClose={close}>
         {sheet?.k === 'item' && <ItemSheet view={view} api={api} c={sheet.c} onDone={close} />}
@@ -275,7 +279,7 @@ function Sea({ view, api, mode, onDone }: P & { mode: Mode; onDone: () => void }
  * Tu mano, en abanico abajo de todo: los peces, los objetos que no tenés equipados y los
  * remordimientos (boca arriba solo para vos). Tocar abre lo que podés hacer; mantener apretado, la carta.
  */
-function HandFan({ view, me, mode, sel, setSel, onFish, onItem }: P & { me: PlayerView; mode: Mode; sel: string[]; setSel: (f: (s: string[]) => string[]) => void; onFish: (c: Card) => void; onItem: (c: Card) => void }) {
+function HandFan({ view, me, mode, sel, setSel, onFish, onItem, onTok }: P & { me: PlayerView; mode: Mode; sel: string[]; setSel: (f: (s: string[]) => string[]) => void; onFish: (c: Card) => void; onItem: (c: Card) => void; onTok: (t: Tok) => void }) {
   const mine = view.mine!;
   const selling = mode === 'sell' || mode === 'mount';
   const fish = mine.hand.concat(me.shown);
@@ -287,12 +291,21 @@ function HandFan({ view, me, mode, sel, setSel, onFish, onItem }: P & { me: Play
     if (FISH_BY_ID[c.id].value === null) return;
     setSel((s) => (s.includes(c.uid) ? s.filter((x) => x !== c.uid) : mode === 'mount' && s.length >= emptySlots.length ? s : [...s, c.uid]));
   };
-  const n = fish.length + items.length + mine.regrets.length;
+  const n = 2 + fish.length + items.length + mine.regrets.length;
   const tilt = (i: number) => ({ '--r': `${(i - (n - 1) / 2) * Math.min(5, 28 / Math.max(1, n))}deg` } as CSSProperties);
   let i = 0;
   return (
     <div className={`dr-fan ${selling ? 'selling' : ''}`} aria-label="Tu mano">
-      {n === 0 && <span className="dr-fan-empty">Tu mano está vacía</span>}
+      {(['worms', 'lifeboat'] as const).map((t) => {
+        const up = t === 'worms' ? me.worms : me.lifeboat;
+        return (
+          <button key={t} type="button" className={`dr-fan-c tok ${up ? '' : 'used'} ${selling ? 'off' : ''}`} style={tilt(i++)} onClick={() => onTok(t)}
+            aria-label={t === 'worms' ? `Lata de lombrices${up ? '' : ' (usada)'}` : `Bote${up ? '' : ' (usado)'}`}>
+            <img src={img.back(t)} alt="" draggable={false} />
+            {!up && <span className="dr-tag">{t === 'worms' ? 'usada' : 'usado'}</span>}
+          </button>
+        );
+      })}
       {fish.map((c) => {
         const v = fishValue(c.id, me.regrets);
         return (
@@ -318,6 +331,31 @@ function HandFan({ view, me, mode, sel, setSel, onFish, onItem }: P & { me: Play
   );
 }
 
+
+/** La lata de lombrices o el bote: tocás la carta de tu mano y elegís. */
+function TokSheet({ view, api, me, t, onDone, onWorms }: P & { me: PlayerView; t: Tok; onDone: () => void; onWorms: () => void }) {
+  const main = view.cur === api.me && view.phase === 'act' && view.can.main;
+  const worms = t === 'worms';
+  const up = worms ? me.worms : me.lifeboat;
+  return (
+    <div className="dr-info">
+      <div className={`dr-tokbig ${up ? '' : 'used'}`}><img src={img.back(t)} alt="" draggable={false} /></div>
+      <div className="dr-info-t">
+        <p className="eyebrow">{worms ? 'Lata de lombrices' : 'Bote'}</p>
+        {worms
+          ? <p>En el Mar, en tu turno: espiás el pez de arriba de un cardumen y lo dejás arriba o abajo. Se vuelve a dar vuelta al llegar al Puerto, y el miércoles y el viernes.</p>
+          : <p>Una vez por partida, en el Mar y en tu turno: abandonás el barco y llegás al Puerto en el acto. Al final suma <b>10</b> a tus remordimientos.</p>}
+        <p className="sub">{up ? (worms ? 'Boca arriba: la podés usar.' : 'Sin usar.') : (worms ? 'Ya la usaste.' : 'Ya lo usaste: al final suma 10.')}</p>
+        <div className="dr-sheet-acts">
+          {worms && up && me.loc === 'sea' && main && <button type="button" className="btn blue" onClick={onWorms}>Usar las lombrices</button>}
+          {!worms && up && me.loc === 'sea' && main && (
+            <ArmBtn className="btn ghost" armedText="Tocá de nuevo: llegás al Puerto, pero al final suma 10 a tus remordimientos" onGo={() => { send(api, view, { t: 'lifeboat' }); onDone(); }}>Abandonar el barco</ArmBtn>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** El detalle de tu bote (se abre tocando tu tablero). */
 function Boat({ view, api, me, onItem }: P & { me: PlayerView; onItem: (c: Card) => void }) {
@@ -392,8 +430,6 @@ function CaptainBoard({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; r
         <div className="dr-cb-spent">{pl.spent.map((d) => <span key={d.id} className={spentNew.has(d.id) ? 'dr-spend' : ''}><DieFace kind={d.kind} v={d.v} s={18} dim /></span>)}</div>
         {drag.ghost}
         <div className="dr-cb-foot" onClick={(e) => e.stopPropagation()}>
-        <img className={`dr-cb-tok ${pl.worms ? '' : 'used'}`} src={img.back('worms')} alt={pl.worms ? 'Lata de lombrices boca arriba' : 'Lata de lombrices usada'} />
-        <img className={`dr-cb-tok ${pl.lifeboat ? '' : 'used'}`} src={img.back('lifeboat')} alt={pl.lifeboat ? 'Bote sin usar' : 'Bote usado'} />
         {ring && <span className="dr-cb-ring" title="Salvavidas">🛟</span>}
         {gear(rod, 'sin caña', 'rod')}
         {gear(reel, 'sin reel', 'reel')}
@@ -657,7 +693,6 @@ function Actions({ view, api, me, mode, setMode, open }: P & { me: PlayerView; m
       {me.loc === 'port' && main && <p className="dr-dock-t"><b>Tocá un pez</b> de tu mano para venderlo o montarlo, o comprá arriba</p>}
       <div className="dr-acts-row">
         {me.loc === 'sea' && main && me.depth < 3 && me.fresh.length > 0 && <button type="button" className="btn blue small" onClick={() => open('dive')}>Bajar ⬇</button>}
-        {me.loc === 'sea' && main && me.worms && <button type="button" className="btn blue small" onClick={() => setMode('worms')}>Lombrices</button>}
         {hasSkull && <button type="button" className="btn ghost small" onClick={() => setMode('skull')}>Calavera</button>}
         {hasCoffin && <button type="button" className="btn ghost small" onClick={() => open('coffin')}>Ataúd</button>}
         {main && <ArmBtn className="btn ghost small" armedText="¿Pasar? Tocá de nuevo" onGo={() => send(api, view, { t: 'pass' })}>Pasar</ArmBtn>}
