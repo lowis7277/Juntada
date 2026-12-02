@@ -1,0 +1,133 @@
+/* Deep Regrets: el Mar en tres franjas que se oscurecen, cartas de papel, dados triangulares. */
+.dr{max-width:520px;margin:0 auto;padding:12px 12px calc(40px + var(--safe-b))}
+.dr .peek{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;position:relative}
+.dr-h{font-size:17px;margin:18px 0 8px}
+.dr-h small{font-family:Nunito,sans-serif;font-size:13px;color:var(--mute);font-weight:700}
+.dr-wait{color:var(--mute);font-weight:800;text-align:center;margin:10px 0}
+
+/* jugadores */
+.dr-players{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:6px -2px 0;scrollbar-width:none}
+.dr-pl{flex:0 0 auto;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:8px;align-items:center;
+  min-width:128px;padding:8px 10px;border-radius:var(--r-sm);border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.dr-pl>:first-child{grid-row:1/4}
+.dr-pl.cur{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,196,81,.25)}
+.dr-pl.passed{opacity:.6}
+.dr-pl-n{font-weight:900;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-pl-w,.dr-pl-s{font-size:12px;color:var(--mute);white-space:nowrap}
+.dr-pl-s b{color:var(--gold)}
+
+/* cartas */
+.dr-card{width:120px;min-height:150px;border-radius:12px;background:var(--card);color:var(--cardink);padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  box-shadow:0 3px 0 rgba(0,0,0,.35);border:3px solid #20606b}
+.dr-card.foul{border-color:#6b2f5e;background:#f1e6ee}
+.dr-card.event{border-color:#a3873a;background:#f4ecd6}
+.dr-card.small{width:84px;min-height:112px;padding:4px 5px}
+.dr-card-top{display:flex;justify-content:space-between;width:100%;font-weight:900;font-size:12px}
+.dr-card-diff{background:var(--cardink);color:var(--card);border-radius:8px;padding:0 5px}
+.dr-card-name{font-family:"Lilita One",sans-serif;font-weight:400;font-size:15px;line-height:1.05;text-align:center}
+.dr-card.small .dr-card-name{font-size:12px}
+.dr-card-foot{margin-top:auto;display:flex;justify-content:space-between;width:100%;font-size:10px;font-weight:800;color:var(--cardmute);gap:4px}
+.dr-card-val{color:#7a5a00;background:#f5c451;border-radius:6px;padding:0 4px}
+.dr-back{width:84px;height:112px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
+  border:2px solid rgba(255,255,255,.12);box-shadow:inset 0 -18px 30px rgba(0,0,0,.35)}
+.dr-back-d{position:absolute;top:4px;left:7px;font-family:"Lilita One",sans-serif;font-size:14px;opacity:.8}
+.dr-back-n{position:absolute;bottom:4px;right:7px;font-weight:900;font-size:12px}
+
+.dr-info{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;margin:0 auto}
+.dr-info .dr-card{width:170px;min-height:210px}
+.dr-info .dr-back{width:120px;height:160px}
+.dr-info-t{background:var(--panel);border-radius:var(--r-sm);padding:12px 14px;display:grid;gap:6px;font-size:15px;color:var(--ink);text-align:left}
+.dr-info-x{color:var(--gold);font-weight:800}
+.dr-info-en{color:var(--mute);font-size:13px;font-style:italic}
+
+.dr-die{display:block}
+.dr-die.dim{opacity:.55}
+.dr-reg{width:58px;height:78px;border-radius:10px;background:linear-gradient(160deg,#3b2140,#1a0f22);border:2px solid #6b2f5e;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f1d7ea}
+.dr-reg.small{width:40px;height:54px}
+.dr-reg-v{font-family:"Lilita One",sans-serif;font-size:26px;line-height:1}
+.dr-reg.small .dr-reg-v{font-size:20px}
+.dr-reg-n{font-size:9px;font-weight:800;text-align:center;line-height:1.1;padding:0 3px}
+.dr-item{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:var(--panel2);border:2px solid var(--line);font-size:13px;font-weight:800;color:var(--ink);min-height:44px}
+.dr-item.on{border-color:var(--gold)}
+.dr-item.k-rod{color:#ffd99a}.dr-item.k-reel{color:#9fd8ff}.dr-item.k-supply{color:#b8f0c8}.dr-item.k-dink{color:#e8c8f0}
+.dr-item.big{font-size:18px;padding:12px 16px}
+
+/* preguntas */
+.dr-ask{margin:12px 0;padding:14px;border-radius:var(--r-md);background:linear-gradient(180deg,#183c4a,#10303c);border:2px solid var(--gold);display:grid;gap:10px;
+  animation:dr-in .25s var(--ease-out)}
+.dr-ask h2{font-size:22px}
+.dr-ask-t{color:var(--mute)}
+@keyframes dr-in{from{transform:translateY(8px);opacity:0}}
+.dr-opts{display:flex;flex-wrap:wrap;gap:8px}
+.dr-opts.col{display:grid;grid-template-columns:1fr 1fr}
+.dr-opt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;min-width:56px;padding:6px 10px;
+  border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.dr-opt.k-player{flex-direction:row;justify-content:flex-start;gap:8px}
+.dr-opt small{font-size:11px;color:var(--mute);font-weight:700}
+.dr-opt.sel,.dr .peek.sel>.dr-card{outline:3px solid var(--gold);outline-offset:2px}
+.dr-opt.sel{border-color:var(--gold);background:#2a3a2a}
+.dr-n{position:absolute;top:-8px;left:-8px;z-index:1;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#3a2700;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
+
+/* anzuelo */
+.dr-hook{margin:12px 0;padding:12px;border-radius:var(--r-md);background:var(--panel);border:2px solid var(--blue);display:grid;gap:10px}
+.dr-hook.other{display:flex;align-items:center;gap:12px;border-color:var(--line)}
+.dr-hook-top{display:flex;gap:12px;align-items:center}
+.dr-cost{font-family:"Lilita One",sans-serif;font-size:22px;color:var(--gold)}
+
+/* dados */
+.dr-dice{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.dr-diebtn{background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:4px;cursor:pointer;min-width:52px;min-height:52px;display:flex;align-items:center;justify-content:center}
+.dr-diebtn:disabled{cursor:default}
+.dr-diebtn.sel{border-color:var(--gold);background:#3a3010;transform:translateY(-3px)}
+.dr-spent{display:flex;gap:2px;margin-left:6px;padding-left:8px;border-left:2px dashed var(--line)}
+
+/* el Mar */
+.dr-sea{margin:14px 0;padding:10px 8px;border-radius:var(--r-lg);background:linear-gradient(180deg,#123c48 0%,#0d2440 55%,#140f2e 100%)}
+.dr-sea-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 4px 6px;flex-wrap:wrap}
+.dr-pickhint{font-size:13px;font-weight:800;color:var(--gold)}
+.dr-row{display:grid;grid-template-columns:28px repeat(3,1fr);gap:6px;align-items:center;margin-bottom:6px}
+.dr-row-l{font-family:"Lilita One",sans-serif;color:var(--mute);font-size:14px;text-align:center;writing-mode:horizontal-tb}
+.dr .dr-shoal{display:flex;justify-content:center;border-radius:14px;padding:3px;border:2px solid transparent}
+.dr .dr-shoal.can{border-color:var(--gold);animation:pulse .9s ease-in-out infinite alternate}
+.dr .dr-shoal.hooked{border-color:var(--blue)}
+.dr .dr-shoal.empty{opacity:.5}
+.dr-empty{display:flex;align-items:center;justify-content:center;width:84px;height:112px;border:2px dashed var(--line);border-radius:12px;color:var(--mute);font-size:12px}
+.dr-shoal-n{position:absolute;bottom:-2px;right:2px;background:var(--deep);color:var(--ink);font-size:11px;font-weight:900;border-radius:8px;padding:0 5px;border:1px solid var(--line)}
+.dr-shoal-k{position:absolute;top:-2px;right:2px;font-size:13px}
+.dr-shoal-k2{position:absolute;bottom:-2px;left:2px;background:var(--deep);font-size:10px;font-weight:800;border-radius:8px;padding:0 4px}
+
+/* acciones y bote */
+.dr-actions{display:grid;gap:10px;margin:12px 0}
+.dr-actions .row{margin-top:0}
+.dr-mine{margin:16px 0;padding:12px;border-radius:var(--r-lg);background:var(--panel);border:2px solid var(--line)}
+.dr-mine-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dr-mine-h h2{font-size:22px}
+.dr-mine-s b{color:var(--gold)}
+.dr-regs{display:flex;flex-wrap:wrap;gap:6px}
+.dr-fishrow{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;scrollbar-width:thin}
+.dr-fishrow>*{flex:0 0 auto}
+.dr-tag{position:absolute;top:-6px;left:50%;transform:translateX(-50%);background:var(--blue);color:#04202c;font-size:10px;font-weight:900;border-radius:8px;padding:0 6px;white-space:nowrap}
+.dr-items{display:flex;flex-wrap:wrap;gap:6px}
+.dr-mounts{display:flex;gap:6px;flex-wrap:wrap}
+.dr-mount{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dr-mount-x{font-weight:900;color:var(--gold);font-size:13px}
+.dr-mount-e{display:flex;align-items:center;justify-content:center;width:84px;height:112px;border:2px dashed var(--line);border-radius:12px;color:var(--mute);font-size:12px}
+.dr-detail{display:grid;gap:10px}
+
+/* tiendas */
+.dr-shop{padding:10px;border-radius:var(--r-sm);background:var(--panel2)}
+.dr-shop.used{opacity:.55}
+.dr-shop h3{font-size:17px;margin-bottom:8px}
+.dr-shop-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dr-shop-row .btn{flex-direction:column;gap:0;min-height:62px;padding:6px}
+.dr-shop-row .btn small{font-size:11px;font-weight:800;line-height:1.1}
+.dr-shop-row .btn s{opacity:.6;font-size:12px}
+
+/* notas, registro y final */
+.dr-notes ul,.dr-log ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px;display:grid;gap:3px}
+.dr-final{list-style:none;padding:0;margin:16px 0;display:grid;gap:12px}
+.dr-final li{padding:12px;border-radius:var(--r-md);background:var(--panel);display:grid;gap:4px}
+.dr-final li:first-child{border:2px solid var(--gold)}
+.dr-final-h{display:flex;align-items:center;gap:10px}
+.dr-final-h b{flex:1;font-size:18px}
+.dr-final-t{font-family:"Lilita One",sans-serif;font-size:30px;color:var(--gold)}
