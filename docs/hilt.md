@@ -26,7 +26,7 @@ Las cartas no se roban entre batallas: quedarse sin cartas (o ser el último con
 ## Una batalla
 
 1. **El que tiene el Favor elige el color de la ficha** que se juega (solo colores que queden en la reserva). Se la pone en el centro.
-2. El Favor ya está en su fila y **vale 1 de fuerza**. Cuenta como una carta jugada.
+2. El Favor ya está en su fila y **vale 1 de fuerza**. No cuenta como carta jugada (no salió de su mano).
 3. Arranca el jugador de la izquierda del Favor y se sigue en sentido horario. En su turno cada jugador elige:
    - **Jugar una carta**: boca arriba, a la derecha de su fila (todos la ven).
    - **Pasar**: ya no juega más cartas en esta batalla, pero las que jugó siguen valiendo.
@@ -39,8 +39,8 @@ Las cartas no se roban entre batallas: quedarse sin cartas (o ser el último con
 
 - Gana la fuerza total más alta.
 - **Desempate**, en este orden:
-  1. quien jugó **menos cartas** (el Favor cuenta como una);
-  2. quien tiene la **carta más alta** en su fila (valor impreso: Legend 10, Favor 1);
+  1. quien jugó **menos cartas** (el Favor no cuenta);
+  2. quien tiene la **carta más alta** en su fila (valor impreso; Legend 10; el Favor no cuenta);
   3. el primero en sentido horario **desde el que tiene el Favor** (él incluido).
 - El ganador **se lleva la ficha y el Favor**. El Favor queda como su primera carta de la próxima batalla.
 
@@ -79,7 +79,7 @@ Gana quien junta **3 fichas del mismo color** o **1 ficha de cada color**. Se mi
 
 Cosas que el reglamento deja abiertas y acá quedaron así:
 
-- El **Favor cuenta como carta jugada** en el desempate de "menos cartas".
+- El **Favor no cuenta como carta jugada** ni como "carta más alta" en el desempate (lo confirma el tutorial en video).
 - **Winter** no cuenta como carta de la fila del que la jugó.
 - Bait **sin** cartas de fuerza en tu fila no se puede jugar.
 - La mano se descarta **solo cuando elegís pasar y descartar**, y únicamente si no tenés cartas de fuerza. Nunca se descarta sola.

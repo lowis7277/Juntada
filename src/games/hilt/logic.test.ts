@@ -143,22 +143,47 @@ describe('quién gana la batalla', () => {
     expect(st.battle!.result!.winner).toBe(seat(st, 1));
   });
   it('sigue el empate: gana la carta más alta', () => {
-    // Con Winter todo vale 1: el Favor, el 10 y el 2 empatan en fuerza y en cantidad de cartas.
-    const st = game(3, [['winter.0'], ['10.0'], ['2.0']]);
+    // Con Winter todo vale 1: los dos empatan en fuerza (2) y en cantidad de cartas (2); decide el 10.
+    const st = game(3, [['winter.0'], ['10.0', '1.0'], ['2.0', '3.0']]);
     start(st);
     go(st, seat(st, 1), { t: 'play', card: '10.0' });
     go(st, seat(st, 2), { t: 'play', card: '2.0' });
     go(st, seat(st, 0), { t: 'play', card: 'winter.0' });
-    expect(st.battle!.result!.totals).toEqual({ [seat(st, 0)]: 1, [seat(st, 1)]: 1, [seat(st, 2)]: 1 });
+    go(st, seat(st, 1), { t: 'play', card: '1.0' });
+    go(st, seat(st, 2), { t: 'play', card: '3.0' });
+    expect(st.battle!.result!.totals).toEqual({ [seat(st, 0)]: 1, [seat(st, 1)]: 2, [seat(st, 2)]: 2 });
     expect(st.battle!.result!.winner).toBe(seat(st, 1));
   });
-  it('sigue el empate: gana el primero en sentido horario desde el Favor (él incluido)', () => {
-    const st = game(3, [['5.0'], ['1.0'], ['4.0']]);
+  it('sigue el empate: gana el primero en sentido horario desde el Favor', () => {
+    const st = game(3, [['2.0'], ['5.0'], ['2.1']]);
+    st.favor = seat(st, 1); // el orden desde el Favor es s1, s2, s0: de los empatados (s0 y s2) gana s2
+    start(st);
+    go(st, seat(st, 2), { t: 'play', card: '2.1' });
+    go(st, seat(st, 0), { t: 'play', card: '2.0' });
+    go(st, seat(st, 1), { t: 'pass' });
+    expect(st.battle!.result!.totals[seat(st, 0)]).toBe(2);
+    expect(st.battle!.result!.totals[seat(st, 2)]).toBe(2);
+    expect(st.battle!.result!.winner).toBe(seat(st, 2));
+  });
+  it('el Favor no cuenta como carta jugada en el desempate', () => {
+    // s0 (con el Favor) juega 2 cartas y s1 juega 3, y los dos suman 5. Si el Favor contara, serían 3 y 3 y ganaría el 3 de s1.
+    const st = game(3, [['2.0', '2.1'], ['1.0', '1.1', '3.0'], ['6.0']]);
     start(st);
     go(st, seat(st, 1), { t: 'play', card: '1.0' });
     go(st, seat(st, 2), { t: 'pass' });
-    go(st, seat(st, 0), { t: 'pass' });
+    go(st, seat(st, 0), { t: 'play', card: '2.0' });
+    go(st, seat(st, 1), { t: 'play', card: '1.1' });
+    go(st, seat(st, 0), { t: 'play', card: '2.1' });
+    go(st, seat(st, 1), { t: 'play', card: '3.0' });
+    expect(st.battle!.result!.totals[seat(st, 0)]).toBe(5);
+    expect(st.battle!.result!.totals[seat(st, 1)]).toBe(5);
     expect(st.battle!.result!.winner).toBe(seat(st, 0));
+  });
+  it('el Favor tampoco cuenta como "carta más alta"', () => {
+    const st = game(3, [['4.0'], ['5.0'], ['6.0']]);
+    start(st);
+    for (const i of [1, 2, 0]) go(st, seat(st, i), { t: 'pass' });
+    expect(st.battle!.result!.winner).toBe(seat(st, 0)); // ni cartas ni nadie más: el Favor (1) gana
   });
   it('si todos pasan sin jugar, gana el que tiene el Favor (vale 1)', () => {
     const st = game(3, [['5.0'], ['2.0'], ['4.0']]);

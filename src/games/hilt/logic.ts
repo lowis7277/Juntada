@@ -55,7 +55,7 @@ export const hasWon = (c: Chips) => COLORS.some((k) => c[k] >= WIN_SAME) || COLO
 
 // ---------- estado ----------
 export interface Battle {
-  /** Cartas jugadas por cada uno, en orden. El que tiene el Favor lo trae como primera carta. */
+  /** Cartas jugadas por cada uno, en orden. El que tiene el Favor lo trae como primera carta (vale 1, pero no cuenta como carta jugada). */
   rows: Record<PlayerId, CardId[]>;
   /** Winter en el centro de la mesa (no es de la fila de nadie). */
   winter: { by: PlayerId; id: CardId } | null;
@@ -167,12 +167,14 @@ export function decide(st: State): PlayerId {
   const totals = totalsOf(st);
   const top = Math.max(...st.seats.map((p) => totals[p]));
   let tied = st.seats.filter((p) => totals[p] === top);
+  // El Favor no sale de la mano de nadie: no cuenta como carta jugada ni como "carta más alta".
+  const played = (p: PlayerId) => b.rows[p].filter((c) => c !== FAVOR);
   if (tied.length > 1) {
-    const fewest = Math.min(...tied.map((p) => b.rows[p].length));
-    tied = tied.filter((p) => b.rows[p].length === fewest);
+    const fewest = Math.min(...tied.map((p) => played(p).length));
+    tied = tied.filter((p) => played(p).length === fewest);
   }
   if (tied.length > 1) {
-    const best = (p: PlayerId) => Math.max(0, ...b.rows[p].map(printed));
+    const best = (p: PlayerId) => Math.max(0, ...played(p).map(printed));
     const high = Math.max(...tied.map(best));
     tied = tied.filter((p) => best(p) === high);
   }
