@@ -34,14 +34,14 @@ export function FishBack({ depth, size, n }: { depth: number; size: Size; n?: nu
 }
 
 /** Frente de un pez. Si la locura cambia el valor o algo baja la dificultad, se marca encima. */
-export function FishCard({ id, small, value, diff }: { id: string; small?: boolean; value?: number | null; diff?: number | null }) {
+export function FishCard({ id, small, value, diff, big }: { id: string; small?: boolean; value?: number | null; diff?: number | null; big?: boolean }) {
   const f = FISH_BY_ID[id];
   if (!f) return null;
   const v = value !== undefined && value !== f.value ? value : null;
   const d = diff !== undefined && diff !== f.diff ? diff : null;
   return (
     <div className={`dr-card ${f.foul ? 'foul' : f.size === null ? 'event' : 'fair'} ${small ? 'small' : ''}`} role="img" aria-label={f.name}>
-      <img src={img.fish(id)} alt="" draggable={false} loading="lazy" />
+      <img src={big ? img.big.fish(id) : img.fish(id)} alt="" draggable={false} loading="lazy" />
       {d !== null && <span className="dr-card-diff" title="Dificultad">⚓{d}</span>}
       {v !== null && <span className="dr-card-val" title="Valor con tu locura">{v}$</span>}
       {!small && <b className="dr-card-name">{f.name}</b>}
@@ -56,10 +56,18 @@ export function FishInfo({ id, extra }: { id: string; extra?: string }) {
   const lines = fishLines(f);
   return (
     <div className="dr-info">
-      <FishCard id={id} />
+      <FishCard id={id} big />
       <div className="dr-info-t">
+        <h3>{f.name}</h3>
+        <p className="dr-info-tags">
+          {f.value !== null && <span>Vale {f.value} $</span>}
+          {f.diff !== null && <span>Dificultad {f.diff}</span>}
+          {f.size && <span>{SIZE_NAME[f.size]}</span>}
+          <span>{f.size === null ? 'Evento' : f.foul ? 'Maldito' : 'Justo'}</span>
+        </p>
         {extra && <p className="dr-info-x">{extra}</p>}
         {lines.length ? lines.map((l, i) => <p key={i}><b>{l.tag}:</b> {l.text}</p>) : <p>Sin habilidades.</p>}
+        {f.size !== null && <p className="dr-info-help">En la carta: el círculo amarillo es lo que vale y el número de arriba a la derecha, la dificultad. El anzuelo marca lo que pasa al atraparlo y el plato, al comerlo. Borde azul: justo; verde: maldito.</p>}
         <p className="dr-info-en"><b>{f.nameEn}</b> · {f.en}</p>
       </div>
     </div>
@@ -123,11 +131,26 @@ export function ItemInfo({ id }: { id: string }) {
   if (!it) return null;
   return (
     <div className="dr-info">
-      <div className={`dr-item big k-${it.kind}`}><img src={img.item(id)} alt="" draggable={false} /><span>{it.name}</span></div>
+      <div className={`dr-item big k-${it.kind}`}><img src={img.big.item(id)} alt="" draggable={false} /><span>{it.name}</span></div>
       <div className="dr-info-t">
-        <p className="eyebrow">{KIND_NAME[it.kind]}</p>
+        <h3>{it.name}</h3>
+        <p className="dr-info-tags"><span>{KIND_NAME[it.kind]}</span></p>
         <p>{itemText(it)}</p>
         <p className="dr-info-en"><b>{it.nameEn}</b> · {it.en}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Un remordimiento en grande: solo su dueño lo ve. */
+export function RegretInfo({ v }: { v: number }) {
+  return (
+    <div className="dr-info">
+      <div className="dr-reg big"><img src={img.big.regret(v)} alt="" draggable={false} /></div>
+      <div className="dr-info-t">
+        <h3>{REGRET_NAMES[v]}</h3>
+        <p className="dr-info-tags"><span>Vale {v}</span><span>Secreto</span></p>
+        <p>Cada carta de remordimiento suma locura, sin importar su número. Al final se suma su valor: el que más valor tiene pierde un trofeo, y en un empate de puntos gana el de menos valor.</p>
       </div>
     </div>
   );
