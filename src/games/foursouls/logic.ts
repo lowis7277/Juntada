@@ -11,6 +11,7 @@ import {
 } from './engine';
 import { declareEnd, fire, H, job, layer, pass, pushStack, roll, rollMod, run, shopCost, startGame, tickWindow } from './flow';
 import { scene, type SceneK } from './scenes';
+import './exp_gb';
 
 export type { State } from './engine';
 export { __setNow, __setRng } from './engine';

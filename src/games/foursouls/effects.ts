@@ -759,7 +759,12 @@ export function rollTriggers(st: State, p: PlayerId, v: number, atk: boolean): J
       case 'm/cursed-horf': if (v === 2) out.push(job('dmg', p, { to: `p:${p}`, n: 2, src: m.id })); break;
     }
   }
-  void atk;
+  // Las expansiones: lo que pasa con cada número (y si salió el mismo dos veces seguidas).
+  const P = st.P[p];
+  const same = P.t.last === v;
+  P.t.last = v;
+  if (v === 1 && p === a) P.t.ones = (P.t.ones ?? 0) + 1;
+  out.push(...fireFx(st, 'roll', { p, v, atk, same }));
   return out;
 }
 H.momsHand = (st) => { log(st, "Cursed Mom's Hand: se cancela todo y termina el turno."); cancelAllAndEnd(st); };

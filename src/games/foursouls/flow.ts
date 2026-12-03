@@ -59,7 +59,7 @@ H.throw = (st, j) => {
   const base = forced(st, p, atk) ?? d6();
   const mod = rollMod(st, p, atk);
   P.t.rolls = (P.t.rolls ?? 0) + 1;
-  if (atk) P.t.atkRolls = (P.t.atkRolls ?? 0) + 1;
+  if (atk) { P.t.atkRolls = (P.t.atkRolls ?? 0) + 1; delete P.t.nAtk; }
   const it: SItem = { uid: u, k: 'roll', p, label: why, d: { mod }, base, v: clamp(base + mod), atk };
   pushStack(st, it);
   log(st, `${nm(p)} tira: ${it.v}${it.v !== base ? ` (sacó ${base})` : ''}.`);
@@ -83,7 +83,7 @@ export function rollMod(st: State, p: PlayerId, atk: boolean) {
   const P = st.P[p];
   let mod = P.tRoll + mod_(st, 'roll', { p, atk });
   if (atk) {
-    mod += mod_(st, 'atkRoll', { p });
+    mod += mod_(st, 'atkRoll', { p }) + (P.t.nAtk ?? 0);
     mod += count(P, 't/synthoil') + count(P, 't/meat');
     if (has(P, 't/empty-vessel') && P.cents === 0) mod++;
     if (!st.turn.rolledAtk && has(P, 't/bum-bo') && P.bumbo >= 1) mod += 2;
@@ -426,7 +426,8 @@ H.endTurn = (st, j) => {
       if (has(P, 't/the-polaroid') && P.hand.length === 0) out.push(job('loot', p, { n: 2 * count(P, 't/the-polaroid') }));
       if (has(P, 't/starter-deck') && P.hand.length >= 8) out.push(job('loot', p, { n: 2 }));
     }
-    out.push(...fire(st, 'end', { p }));
+    out.push(...fire(st, 'end', { p }), ...(st.turn.f.endJobs ?? []));
+    delete st.turn.f.endJobs;
     // Habitaciones: si murió un monstruo este turno, el activo puede poner una en el descarte.
     if (st.turn.f.kills && roomsIn(st).some((r) => !def(r.id).indom)) out.push(job('roomDiscard', p));
     for (const c of P.curses) {
@@ -901,7 +902,7 @@ function hurtMon(st: State, j: Job, u: string) {
 H.pickDamage = (st, j) => {
   const who: string = j.d.who;
   const opts: Opt[] = [];
-  if (who !== 'monster') for (const q of st.seats) if (!(who === 'otherPlayer' && q === j.p) && !st.P[q].dead) opts.push(playerOpt(st, q));
+  if (who !== 'monster') for (const q of st.seats) if (!(who === 'otherPlayer' && q === j.p) && q !== j.d.not && !st.P[q].dead) opts.push(playerOpt(st, q));
   if (who === 'any' || who === 'monster') for (const { m } of allMons(st)) opts.push(monOpt(st, m));
   if (!opts.length) return;
   if (!j.ans) {
@@ -1287,3 +1288,70 @@ H.choosePlayer = (st, j) => {
   else now_(st, job(t, q, { n: j.d.n }));
 };
 
+
+// ---------- piezas comunes de las expansiones ----------
+/** Algo que pasa al final de este turno (Plan C, Lemegeton, Dice Room…). */
+export function atEnd(st: State, ...jobs: Job[]) { (st.turn.f.endJobs ??= []).push(...jobs); }
+/** Re-rolear un objeto: se destruye y su dueño gana la de arriba del mazo de tesoros. */
+H.rerollItem = (st, j) => {
+  const f = findItem(st, j.d.item);
+  if (!f) return;
+  if (destroyItem(st, f.it.uid)) now_(st, job('treasure', f.p, { n: 1 }));
+};
+/** Elegir un objeto (de cualquiera, o solo propio con `own`) y re-rolearlo. */
+H.pickReroll = (st, j) => {
+  const opts = st.seats.flatMap((q) => (j.d.own && q !== j.p ? [] : st.P[q].items.filter((it) => !it.eternal).map((it) => ({ ...cardOpt(it, nm(q)), k: it.uid }))));
+  if (!opts.length) return;
+  if (!j.ans) { ask(st, j, { title: j.d.title ?? '¿Qué objeto re-roleás?', text: 'Se destruye y su dueño gana la de arriba del mazo de tesoros.', opts: [...opts, ...(j.d.may ? [textOpt('no', 'Ninguno')] : [])], min: j.d.many ? 0 : 1, max: j.d.many ? opts.length : 1, pub: `${nm(j.p)} elige un objeto` }); return; }
+  for (const u of j.ans) if (u !== 'no') now_(st, job('rerollItem', j.p, { item: u }));
+};
+/** Poner un monstruo (no atacado, no indomable) en el descarte y reponer el espacio. */
+export function discardMon(st: State, u: string): boolean {
+  const f = findMon(st, u);
+  if (!f || f.slot < 0 || inCombat(st, f.m) || def(f.m.id).indom) return false;
+  st.mons[f.slot] = st.mons[f.slot].filter((x) => x !== f.m);
+  discard(st, f.m);
+  log(st, `${monDef(f.m).name} va al descarte.`, f.m.id);
+  layer(st, [job('refill', active(st))]);
+  return true;
+}
+/** Expandir los espacios de monstruo en n. */
+H.expand = (st, j) => {
+  for (let i = 0; i < (j.d.n ?? 1); i++) st.mons.push([]);
+  log(st, j.d.n > 1 ? `Se agregan ${j.d.n} espacios de monstruo.` : 'Se agrega un espacio de monstruo.');
+  now_(st, job('refill', j.p));
+};
+/** Mirar las de arriba de un mazo (sin cambiarlas). */
+H.lookTop = (st, j) => {
+  const k: DeckK = j.d.deck;
+  const top = st.decks[k].slice(0, j.d.n ?? 1);
+  if (!top.length) return;
+  if (!j.ans) { ask(st, j, { title: `Arriba del mazo de ${k === 'treasure' ? 'tesoros' : k === 'monster' ? 'monstruos' : k === 'room' ? 'habitaciones' : 'loot'}`, show: top.map((c) => c.id), opts: [textOpt('ok', 'Listo')], min: 1, max: 1, pub: `${nm(j.p)} mira un mazo` }); return; }
+};
+/** Elegir un espacio de monstruo no atacado y poner ahí la de arriba del mazo. */
+H.putTopPick = (st, j) => {
+  const slots = st.mons.map((_, i) => i).filter((i) => !st.mons[i].some((m) => inCombat(st, m)) && !st.mons[i].some((m) => def(m.id).indom));
+  if (!slots.length) return;
+  if (slots.length > 1 && !j.ans) { ask(st, j, { title: '¿En qué espacio ponés la de arriba del mazo de monstruos?', opts: slots.map((i) => { const t = st.mons[i][st.mons[i].length - 1]; return textOpt(String(i), `Espacio ${i + 1}`, t ? `Tapa a ${monDef(t).name}` : 'Vacío'); }), min: 1, max: 1, pub: `${nm(j.p)} elige un espacio` }); return; }
+  now_(st, job('putTop', j.p, { slot: j.ans ? Number(j.ans[0]) : slots[0] }));
+};
+/** Recargar el personaje de un jugador (The Lost, Captain Viridian…). */
+H.chargeChar = (st, j) => {
+  const opts = st.seats.filter((q) => !st.P[q].charOn && (!j.d.own || q === j.p)).map((q) => playerOpt(st, q, def(st.P[q].char).name));
+  if (!opts.length) return;
+  if (!j.ans) { ask(st, j, { title: '¿De quién recargás el personaje?', opts: [...opts, textOpt('no', 'De nadie')], min: 1, max: 1, pub: `${nm(j.p)} elige` }); return; }
+  if (j.ans[0] !== 'no') { const q = j.ans[0].slice(2); st.P[q].charOn = true; log(st, `Se recarga el personaje de ${nm(q)}.`); }
+};
+/** Preguntar sí o no y, si dice que sí, hacer los trabajos. */
+H.mayDo = (st, j) => {
+  if (!j.ans) { ask(st, j, { title: j.d.title, text: j.d.text, opts: YESNO, min: 1, max: 1, pub: `${nm(j.p)} decide` }); return; }
+  if (j.ans[0] === 'yes') now_(st, ...j.d.jobs);
+};
+/** Un jugador elegido hace algo (lo que dice `then`, con sus datos). */
+H.pickPlayerDo = (st, j) => {
+  const opts = st.seats.filter((q) => !(j.d.others && q === j.p) && !(j.d.alive && st.P[q].dead)).map((q) => playerOpt(st, q));
+  if (!opts.length) return;
+  if (!j.ans) { ask(st, j, { title: j.d.title, text: j.d.text, opts, min: 1, max: 1, pub: `${nm(j.p)} elige un jugador` }); return; }
+  const q = j.ans[0].slice(2);
+  now_(st, ...(j.d.then as Job[]).map((x) => ({ ...x, p: x.p === '$' ? q : x.p, d: JSON.parse(JSON.stringify(x.d).replace(/"\$"/g, JSON.stringify(q)).replace(/"p:\$"/g, JSON.stringify(`p:${q}`))) })));
+};
