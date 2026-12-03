@@ -87,10 +87,10 @@ Algunos efectos te dan ataques extra o te obligan a atacar.
 - **Prevenir daño:** cada prevención se usa entera la próxima vez que recibís daño, y dura hasta el final del turno.
 - Cuando un mazo se vacía, se mezcla su descarte y se sigue.
 
-## Dudas que quedan
+## Aclaraciones de Lowis
 
-- **Mystery Sack** y **Portable Slot Machine:** en la traducción solo figuran 1-2 y 3-4. No sabemos qué pasa con 5-6 (¿nada?).
-- **"!" después del ataque** de The Lamb (6!) y Mulliboom (4!): no está claro qué significa.
+- **Mystery Sack** y **Portable Slot Machine:** con 5-6 no pasa nada.
+- **"!" después del ataque** (The Lamb 6!, Mulliboom 4!): es solo decoración, no cambia nada.
 
 ## Cartas
 
@@ -196,7 +196,7 @@ t/the-d4 | The D4 [A] | ↷ Destruí esto. Si lo hacés, elegí un jugador: camb
 t/spoon-bender | Spoon Bender [A] | ↷ Sumá 1 a una tirada.
 t/restock | Restock [P] | Al empezar tu turno, podés poner cualquier cantidad de objetos de la tienda en el descarte.
 t/book-of-sin | Book of Sin [A] | ↷ Tirá. 1-2: ganá 1¢. 3-4: looteá 1. 5-6: ganás +1 vida hasta el final del turno.
-t/mystery-sack | Mystery Sack [A] | ↷ Tirá. 1-2: looteá 1. 3-4: ganá 4¢. (5-6: nada; ver la carta entera)
+t/mystery-sack | Mystery Sack [A] | ↷ Tirá. 1-2: looteá 1. 3-4: ganá 4¢. 5-6: nada.
 t/daddy-haunt | Daddy Haunt [P, violeta] | Si fueras a recibir daño, en su lugar recibí esa cantidad +1. Cuando mueras, antes de pagar las penalizaciones, dáselo a otro jugador.
 t/edens-blessing | Eden's Blessing [P] | Al final de tu turno, si tenés 0¢, ganá 6¢.
 t/moms-box | Mom's Box [P] | Cada vez que un jugador saque un 4, podés lootear 1 y después descartar un loot.
@@ -242,7 +242,7 @@ t/the-poop | The Poop [A] | Cada vez que recibas daño, poné un contador acá. 
 t/placebo | Placebo [A] | ↷ Copia una habilidad ↷ de un objeto no eterno.
 t/fanny-pack | Fanny Pack [P] | Cada vez que recibas daño, looteá 1.
 t/mini-mush | Mini Mush [A] | ↷ Restá hasta 2 a una tirada.
-t/portable-slot-machine | Portable Slot Machine [A] | $ Pagá 3¢ y tirá. 1-2: looteá 1. 3-4: ganá 4¢. (5-6: nada)
+t/portable-slot-machine | Portable Slot Machine [A] | $ Pagá 3¢ y tirá. 1-2: looteá 1. 3-4: ganá 4¢. 5-6: nada.
 t/host-hat | Host Hat [A] | ↷ Prevení el próximo 1 de daño que fueras a recibir este turno. Cuando prevenís daño así, hacé 1 de daño a otro jugador.
 t/no | No! [A] | ↷ Cancelá la habilidad ↷ o $ de un objeto.
 t/dark-bum | Dark Bum [P] | Al empezar tu turno, tirá. 1-2: ganá 3¢. 3-4: looteá 1. 5-6: recibí 1 de daño.
@@ -359,7 +359,7 @@ m/envy | Envy | 2/5/1 | Cuando muera, el jugador activo tiene que atacar una vez
 m/evil-twin | Evil Twin | 3/5/2 | El daño que reciba también se lo hace al jugador de la izquierda del activo. | +1 tesoro | 0
 m/death | Death | 3/4/2 | Cuando muera, el jugador activo mata a un jugador. | +1 tesoro | 1
 m/famine | Famine | 2/3/1 | Cuando muera, el jugador activo saltea su próximo turno. | looteá 3 | 1
-m/delirium | Delirium | 5/4/3 | Los otros monstruos tienen +1 de evasión. Cuando muera, poné esto en el mazo de monstruos, 6 cartas debajo de la de arriba. | +2 tesoros | 0 (revisar la carta entera: puede tener almas)
+m/delirium | Delirium | 5/4/3 | Los otros monstruos tienen +1 de evasión. Cuando muera, poné esto en el mazo de monstruos, 6 cartas debajo de la de arriba. | +2 tesoros | 0
 m/fat-bat | Fat Bat | 3/5/1 | — | +1 tesoro | 0
 m/devil-deal | Devil Deal | evento | Elegí uno: poné esto en el descarte / looteá 2 y recibí 1 de daño / recibí 2 de daño, buscá un objeto Guppy en el mazo de tesoros, ganalo y mezclá el mazo. | — | 0
 m/dinga | Dinga | 3/3/1 | Si muere con una tirada de ataque de 6, su recompensa es el doble. | tirá y ganá esa cantidad de ¢ | 0
