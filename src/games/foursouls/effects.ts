@@ -83,10 +83,15 @@ function changeRoll(st: State, k: string, f: (r: SItem) => void) {
   if (!r) return;
   f(r);
   r.v = clamp(r.base! + (r.d.mod ?? 0));
-  log(st, `La tirada de ${nm(r.p)} queda en ${r.v}.`);
+  log(st, `La tirada queda en ${r.v}.`);
   bump(st, 'reroll', r.p, { v: r.v });
 }
-const reroll = (st: State, k: string) => changeRoll(st, k, (r) => { r.base = d6(); });
+const reroll = (st: State, k: string) => changeRoll(st, k, (r) => {
+  r.base = d6();
+  if (r.base !== 1) return;
+  for (const q of holders(st, 't/dads-lost-coin')) layer(st, [job('dadsCoin', q, { r: r.uid })]);
+  if (has(st.P[r.p], 't/sacred-heart')) layer(st, [job('sacredHeart', r.p, { r: r.uid })]);
+});
 const addRoll = (st: State, k: string, n: number) => changeRoll(st, k, (r) => { r.d.mod = (r.d.mod ?? 0) + n; });
 const setRoll = (st: State, k: string, n: number) => changeRoll(st, k, (r) => { r.base = n; r.d.mod = 0; });
 function rechargeItem(st: State, u: string) {
@@ -802,6 +807,14 @@ H.d10 = (st, j) => {
 H.maybeDmg = (st, j) => {
   if (!j.ans) { ask(st, j, { title: `${def(j.d.src).name}: ¿le hacés 1 de daño a ${nm(P_(j.d.to))}?`, opts: YESNO, min: 1, max: 1, pub: `${nm(j.p)} decide` }); return; }
   if (j.ans[0] === 'yes') now_(st, job('dmg', j.p, { to: j.d.to, n: 1, src: j.d.src, by: j.p }));
+};
+H.sacredHeart = (st, j) => {
+  const r = st.stack.find((x) => x.uid === j.d.r);
+  if (!r || r.base !== 1) return;
+  if (!j.ans) { ask(st, j, { title: 'Sacred Heart: sacaste un 1', text: '¿Lo cambiás a 6?', opts: YESNO, min: 1, max: 1, pub: `${nm(j.p)} decide` }); return; }
+  if (j.ans[0] !== 'yes') return;
+  log(st, `${nm(j.p)} cambia el 1 por 6 con Sacred Heart.`, 't/sacred-heart');
+  changeRoll(st, `s:${r.uid}`, (x) => { x.base = 6; });
 };
 H.dadsCoin = (st, j) => {
   const r = st.stack.find((x) => x.uid === j.d.r);

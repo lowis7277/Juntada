@@ -96,7 +96,7 @@ Algunos efectos te dan ataques extra o te obligan a atacar.
 
 Para que no haya que confirmar todo a cada rato:
 
-- **Sacred Heart** cambia el 1 por 6 solo, sin preguntar. **Belly Button** se recarga solo.
+- **Belly Button** se recarga solo. (**Sacred Heart** sí pregunta: a veces conviene quedarse con el 1.)
 - Los escudos que previenen daño se gastan todos juntos.
 - El loot del principio del turno y las muertes no abren ventana para responder.
 - Los que no tienen el turno solo pueden jugar algo cuando se abre una ventana (la pila).

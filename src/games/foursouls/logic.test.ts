@@ -236,6 +236,21 @@ describe('Four Souls: loot y la pila', () => {
     expect(st.mons[0][0]?.id).not.toBe('m/fly');
     expect(st.P[p].cents).toBeGreaterThanOrEqual(4);
   });
+  for (const yes of [true, false]) it(`Sacred Heart pregunta si cambiar el 1 por 6 (${yes ? 'sí' : 'no'})`, () => {
+    const st = game(2);
+    const p = cur(st), q = st.seats.find((x) => x !== p)!;
+    giveItem(st, p, 't/sacred-heart');
+    setMons(st, 'm/fly', 'm/pooter');
+    dice(1, 1, 1);
+    A(st, p, { t: 'attack', slot: 0 });
+    if (st.win) act(st, q, { t: 'pass', uid: st.win.uid });
+    const r = st.stack.find((x) => x.k === 'roll')!;
+    expect(r.v).toBe(1);
+    expect(st.asks[0]?.pid).toBe(p);
+    expect(st.asks[0]?.title).toContain('Sacred Heart');
+    ans(st, p, [yes ? 'yes' : 'no']);
+    expect(r.v).toBe(yes ? 6 : 1);
+  });
 });
 
 // ---------- ataque ----------
