@@ -1,16 +1,16 @@
-// Pantalla de Deep Regrets, armada como un juego de celu: arriba tu estado y los jugadores,
-// al medio una pestaña (el Mar o el Puerto, tu mano, tu bote, qué pasó) y abajo una bandeja fija
-// con tus dados y lo que podés hacer ahora. Los avisos explican cada cosa que pasa.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+// Pantalla de Deep Regrets, como en Board Game Arena: una página con scroll y una barra fija arriba
+// con qué pasa y lo que podés hacer. Debajo, todo lo de la mesa (jugadores, Mar, Puerto, locura) y lo
+// tuyo (tu bote, tu mano, tus remordimientos). Los avisos explican cada cosa que pasa.
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { GameApi, PlayerId } from '../../core/types';
+import type { GameApi, NowLine, PlayerId } from '../../core/types';
 import { Count, Ficha, GameHeader, Sheet } from '../../components/ui';
 import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { avisos } from '../../components/Avisos';
 import { fx } from '../../lib/fx';
-import { DAYS, DIFF_RANGE, FISH_BY_ID, ITEM_BY_ID, MOUNTS, SHOP_PRICES, SIZE_NAME, madness } from './cards';
-import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, KIND_NAME, RegretCard } from './art';
+import { DAYS, DIFF_RANGE, FISH_BY_ID, ITEM_BY_ID, MADNESS_ROWS, MOUNTS, SHOP_PRICES, SIZE_NAME, madness } from './cards';
+import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, KIND_NAME, RegretCard, RegretInfo } from './art';
 import { SHOP_KEEP, SHOP_LOOK, shopDiscount, type Action, type PlayerView, type ShopKind, type View } from './logic';
 import type { Ask, Card, Die, LogLine, Opt } from './engine';
 import { TUTORIAL } from './tutorial';
@@ -57,7 +57,7 @@ const fishValue = (id: string, regrets: number) => {
 
 type Mode = null | 'worms' | 'skull' | 'sell' | 'mount';
 type Pane = 'mar' | 'puerto';
-type SheetK = null | { k: 'player'; p: PlayerId } | { k: 'dive' } | { k: 'coffin' } | { k: 'grave' } | { k: 'fish'; c: Card } | { k: 'item'; c: Card } | { k: 'boat' } | { k: 'log' } | { k: 'tok'; t: Tok } | { k: 'help' };
+type SheetK = null | { k: 'dive' } | { k: 'coffin' } | { k: 'grave' } | { k: 'fish'; c: Card } | { k: 'item'; c: Card } | { k: 'log' } | { k: 'tok'; t: Tok } | { k: 'help' };
 type Tok = 'worms' | 'lifeboat';
 
 /** Lo que apareció desde la vista anterior (vacío la primera vez, para no animar todo al entrar). */
@@ -81,6 +81,23 @@ function useMyRolls(view: View, me: PlayerId) {
   return n;
 }
 
+/** La línea de "qué pasa ahora": la usa la barra de arriba del juego (y la sala, si se corta la conexión). */
+export function statusLine(v: View, api: GameApi): NowLine | null {
+  if (v.final) return { text: 'Terminó la semana' };
+  if (v.ask) return { text: fmt(api, v.ask.title), me: true, tone: 'gold' };
+  if (v.waiting.length) return { text: fmt(api, v.waiting[0].pub), who: v.waiting[0].pid };
+  if (v.phase === 'act' && v.cur) {
+    if (v.cur === api.me) return { text: v.hook ? 'Pagá el pez o soltalo' : 'Te toca', me: true, tone: 'gold' };
+    return { text: `Juega ${api.name(v.cur)}`, who: v.cur };
+  }
+  return null;
+}
+
+/**
+ * La pantalla es una página que se scrollea, como en Board Game Arena: arriba queda fija una barra
+ * con el día, qué pasa y lo que podés hacer ahora; abajo, los jugadores, el Mar y el Puerto con el
+ * arte de la caja, la tabla de locura, tu bote, tu mano, tus remordimientos y el reglamento.
+ */
 export function Screen({ view, api }: P) {
   const [pane, setPane] = useState<Pane>('mar');
   const [mode, setModeRaw] = useState<Mode>(null);
@@ -88,17 +105,20 @@ export function Screen({ view, api }: P) {
   const [pay, setPay] = useState<string[]>([]);
   const [sheet, setSheet] = useState<SheetK>(null);
   const [tuto, openTuto, closeTuto] = useTutorial('deepregrets');
-  const rootRef = useRef<HTMLDivElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
-  const height = useFitHeight(rootRef);
+  const boardRef = useRef<HTMLElement>(null);
+  const boatRef = useRef<HTMLElement>(null);
+  const handRef = useRef<HTMLElement>(null);
   const rolls = useMyRolls(view, api.me);
   const me = view.players.find((p) => p.id === api.me);
   const myTurn = view.cur === api.me && view.phase === 'act';
+  const goTo = (r: RefObject<HTMLElement | null>) => requestAnimationFrame(() => r.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   /** Empezar a elegir (vender, montar, espiar), opcionalmente con un pez ya elegido. */
   const setMode = (m: Mode, first?: string) => {
     setModeRaw(m);
     setSel(first ? [first] : []);
-    if (m === 'worms' || m === 'skull') setPane('mar');
+    if (m === 'worms' || m === 'skull') { setPane('mar'); goTo(boardRef); }
+    if (m === 'sell' || m === 'mount') goTo(handRef);
   };
   // Si cambia el turno o la fase, se cancela lo que estabas eligiendo.
   useEffect(() => { setModeRaw(null); setSel([]); }, [view.cur, view.phase, view.turnNo]);
@@ -114,32 +134,90 @@ export function Screen({ view, api }: P) {
   const hookMine = !!(view.hook && view.hook.p === api.me && !view.ask && view.can.free && me);
   const payTap = (d: Die) => setPay((s) => (s.includes(d.id) ? s.filter((x) => x !== d.id) : [...s, d.id]));
   const close = () => setSheet(null);
+  const status = statusLine(view, api);
+  const at = (loc: 'sea' | 'port') => view.players.filter((p) => p.loc === loc);
   return (
-    <div className="dr dr-play" ref={rootRef} style={height ? { height } : undefined}>
-      <Hud view={view} api={api} onHelp={() => setSheet({ k: 'help' })} onLog={() => setSheet({ k: 'log' })} newLog={newLog} pane={pane} setPane={setPane}>
-        <Players view={view} api={api} onOpen={(p) => setSheet({ k: 'player', p })} />
-      </Hud>
-      <Table view={view} api={api} me={me} pane={pane} setPane={setPane} mode={mode} onDone={() => setMode(null)} />
-      <div className="dr-me">
-        <Strip view={view} api={api} me={me} myTurn={myTurn} hookMine={hookMine} mode={mode} setMode={setMode} sel={sel} pay={pay} setPay={setPay} dropRef={dropRef} open={(k) => setSheet({ k } as SheetK)} />
-        {me && view.mine && (
-          <>
-            <BoatBar pl={me} rolls={rolls} ring={view.ring === api.me} onOpen={() => setSheet({ k: 'boat' })}
+    <div className="dr dr-page">
+      <header className="dr-top">
+        <div className="dr-top-row">
+          <span className="dr-day" title={DAYS[view.day - 1]}>
+            <b>{DAYS[view.day - 1]}</b>
+            <span className="dr-days">{DAYS.map((d, k) => <i key={d} className={k + 1 < view.day ? 'past' : k + 1 === view.day ? 'now' : ''} />)}</span>
+          </span>
+          <p className={`dr-top-t ${status?.me ? 'me' : ''}`} aria-live="polite">
+            {status?.who && <Ficha look={api.look(status.who)} s={20} />}
+            <span>{status?.text ?? ' '}{view.extra !== null && <small> · {view.extra === 1 ? 'queda 1 turno' : `quedan ${view.extra} turnos`}</small>}</span>
+          </p>
+          <button type="button" className="iconbtn dr-help" aria-label="Reglamento y tutorial" onClick={() => setSheet({ k: 'help' })}>?</button>
+          <button type="button" className="iconbtn dr-logbtn" aria-label="Qué pasó" onClick={() => setSheet({ k: 'log' })}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" /></svg>
+            {newLog > 0 && <b key={newLog} className="dr-badge new">{newLog}</b>}
+          </button>
+          {api.openMenu && (
+            <button type="button" className="iconbtn" aria-label="Menú de la sala: pausa, sonido y terminar" onClick={() => api.openMenu?.()}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
+            </button>
+          )}
+        </div>
+        <div className="dr-top-dock">
+          <Strip view={view} api={api} me={me} myTurn={myTurn} hookMine={hookMine} mode={mode} setMode={setMode} sel={sel} pay={pay} setPay={setPay} dropRef={dropRef} open={(k) => setSheet({ k } as SheetK)} goBoard={() => { setPane(me?.loc === 'port' ? 'puerto' : 'mar'); goTo(boardRef); }} />
+        </div>
+      </header>
+
+      <PlayersTable view={view} api={api} onMe={() => goTo(boatRef)} />
+
+      <section className="dr-sec" ref={boardRef}>
+        <div className="dr-seg" role="tablist" aria-label="Mar o Puerto">
+          {(['mar', 'puerto'] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={pane === k} className={pane === k ? 'on' : ''} onClick={() => setPane(k)}>
+              {k === 'mar' ? 'Mar' : 'Puerto'}
+              <span className="dr-seg-who">{at(k === 'mar' ? 'sea' : 'port').map((p) => <Ficha key={p.id} look={api.look(p.id)} s={16} />)}</span>
+            </button>
+          ))}
+        </div>
+        {pane === 'mar'
+          ? <SeaBoard view={view} api={api} mode={mode} onDone={() => setMode(null)} onGrave={() => setSheet({ k: 'grave' })} />
+          : <PortBoard view={view} api={api} me={me} enabled={!!me && myTurn && view.can.main && me.loc === 'port'} />}
+      </section>
+
+      <MadnessTable view={view} api={api} />
+
+      {me && view.mine && (
+        <>
+          <section className="dr-sec" ref={boatRef}>
+            <h3 className="dr-sh">Tu bote <small>{where(me)}{view.ring === api.me ? ' · tenés el salvavidas 🛟' : ''}</small></h3>
+            <CaptainBoard pl={me} rolls={rolls} ring={view.ring === api.me}
               dice={hookMine && !(view.hook?.cost?.diff === 0) ? { sel: pay, onTap: payTap, drop: dropRef } : undefined} />
-            <HandFan view={view} api={api} me={me} mode={mode} sel={sel} setSel={setSel}
+            <p className="dr-capt-stats">
+              <span><b>{me.bucks}</b> $</span>
+              <span><b>{me.fresh.length}</b> frescos · <b>{me.spent.length}</b> gastados (máx. {me.maxDice})</span>
+              <span><b>{me.mounted.filter(Boolean).length}</b>/3 trofeos</span>
+            </p>
+            {hookMine && !(view.hook?.cost?.diff === 0) && <p className="hint">Tocá un dado o arrastralo hasta el pez de arriba para pagar.</p>}
+          </section>
+          <section className="dr-sec" ref={handRef}>
+            <h3 className="dr-sh">Tu mano <small>{mode === 'sell' ? 'tocá los peces que vendés' : mode === 'mount' ? 'tocá los peces que montás' : 'tocá para usar · mantené apretado para leer'}</small></h3>
+            <Hand view={view} api={api} me={me} mode={mode} sel={sel} setSel={setSel}
               onFish={(c) => setSheet({ k: 'fish', c })} onItem={(c) => setSheet({ k: 'item', c })} onTok={(t) => setSheet({ k: 'tok', t })} />
-          </>
-        )}
-      </div>
+          </section>
+          <Regrets view={view} me={me} />
+        </>
+      )}
+
+      <section className="dr-sec">
+        <h3 className="dr-sh">Reglamento <small>tocá un tema para abrirlo</small></h3>
+        <Manual />
+        <div className="dr-helps-b">
+          <button type="button" className="btn ghost" onClick={openTuto}>Ver el tutorial</button>
+          <button type="button" className="btn ghost" onClick={() => setSheet({ k: 'grave' })}>Cementerios y mazos</button>
+        </div>
+      </section>
+
+      <LastLog view={view} api={api} onAll={() => setSheet({ k: 'log' })} />
+
       <Avisos view={view} api={api} />
       {me && <Robaste view={view} me={me} />}
       <CoinWatch view={view} api={api} />
-      <Sheet open={sheet?.k === 'player'} onClose={close} title={sheet?.k === 'player' ? api.name(sheet.p) : ''}>
-        {sheet?.k === 'player' && <PlayerDetail view={view} api={api} p={sheet.p} />}
-      </Sheet>
-      <Sheet open={sheet?.k === 'boat'} onClose={close} title="Tu bote">
-        {sheet?.k === 'boat' && me && <Boat view={view} api={api} me={me} onItem={(c) => setSheet({ k: 'item', c })} />}
-      </Sheet>
       <Sheet open={sheet?.k === 'dive'} onClose={close} title="Tirar plomadas">
         {sheet?.k === 'dive' && me && <Dive view={view} api={api} me={me} onDone={close} />}
       </Sheet>
@@ -155,8 +233,8 @@ export function Screen({ view, api }: P) {
       <Sheet open={sheet?.k === 'fish'} onClose={close}>
         {sheet?.k === 'fish' && <FishSheet view={view} api={api} c={sheet.c} onDone={close} onMode={(m) => { setMode(m, sheet.c.uid); close(); }} />}
       </Sheet>
-      <Sheet open={sheet?.k === 'help'} onClose={close} title='Cómo se juega'>
-        {sheet?.k === 'help' && <><button type='button' className='btn blue' onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><Manual /></>}
+      <Sheet open={sheet?.k === 'help'} onClose={close} title="Cómo se juega">
+        {sheet?.k === 'help' && <><button type="button" className="btn blue" onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><Manual /></>}
       </Sheet>
       <Sheet open={sheet?.k === 'tok'} onClose={close}>
         {sheet?.k === 'tok' && me && <TokSheet view={view} api={api} me={me} t={sheet.t} onDone={close} onWorms={() => { setMode('worms'); close(); }} />}
@@ -169,198 +247,280 @@ export function Screen({ view, api }: P) {
   );
 }
 
-/** Alto justo para que la pantalla de juego entre sin scrollear (como un juego de celu). */
-function useFitHeight(ref: RefObject<HTMLDivElement | null>) {
-  const [h, setH] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const fit = () => {
-      const el = ref.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const pad = el.parentElement ? parseFloat(getComputedStyle(el.parentElement).paddingBottom) || 0 : 0;
-      setH(Math.max(420, window.innerHeight - top - pad));
-    };
-    window.scrollTo(0, 0);
-    fit();
-    window.addEventListener('resize', fit);
-    const ro = new ResizeObserver(fit);
-    if (ref.current?.parentElement) ro.observe(ref.current.parentElement);
-    return () => { window.removeEventListener('resize', fit); ro.disconnect(); };
-  }, [ref]);
-  return h;
-}
-
-function Hud({ view, api, onHelp, onLog, newLog, pane, setPane, children }: P & { onHelp: () => void; onLog: () => void; newLog: number; pane: Pane; setPane: (p: Pane) => void; children: ReactNode }) {
-  // Qué pasa ahora ya lo dice la barra de arriba de la app: acá van el día, los jugadores y los botones.
+// ---------- jugadores ----------
+/** Una fila por jugador con todo lo público; tocando la de otro se abre su bote. */
+function PlayersTable({ view, api, onMe }: P & { onMe: () => void }) {
+  const [open, setOpen] = useState<PlayerId | null>(null);
   return (
-    <div className="dr-hud">
-      <span className="dr-day" title={DAYS[view.day - 1]}>
-        <b>{DAYS[view.day - 1].slice(0, 3)}</b>
-        <span className="dr-days">{DAYS.map((d, k) => <i key={d} className={k + 1 < view.day ? 'past' : k + 1 === view.day ? 'now' : ''} />)}</span>
-        {view.extra !== null && <small>quedan {view.extra}</small>}
-      </span>
-      {children}
-      <button type="button" className="iconbtn" aria-label={pane === 'mar' ? 'Ver el Puerto' : 'Ver el Mar'} onClick={() => setPane(pane === 'mar' ? 'puerto' : 'mar')}>
-        {pane === 'mar' ? <PortIcon /> : <BoatIcon />}
-      </button>
-      <button type="button" className="iconbtn dr-logbtn" aria-label="Qué pasó" onClick={onLog}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" /></svg>
-        {newLog > 0 && <b key={newLog} className="dr-badge new">{newLog}</b>}
-      </button>
-      <button type="button" className="iconbtn dr-help" aria-label="Cómo se juega" onClick={onHelp}>?</button>
-      {api.openMenu && (
-        <button type="button" className="iconbtn" aria-label="Menú de la sala: pausa, sonido y terminar" onClick={() => api.openMenu?.()}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Players({ view, api, onOpen }: P & { onOpen: (p: PlayerId) => void }) {
-  return (
-    <div className="dr-players">
-      {view.seats.map((id) => {
-        const p = view.players.find((x) => x.id === id)!;
-        return (
-          <button key={id} type="button" className={`dr-pl ${view.cur === id ? 'cur' : ''} ${p.passed ? 'passed' : ''} ${id === api.me ? 'me' : ''}`} onClick={() => onOpen(id)}
-            title={`${id === api.me ? 'Vos' : api.name(id)} · ${where(p)} · ${p.hand} peces · locura ${madness(p.regrets).level}${p.passed ? ' · pasó' : ''}`} aria-label={`${id === api.me ? 'Vos' : api.name(id)}: ${p.bucks} pesos, ${p.regrets} remordimientos`}>
-            <Ficha look={api.look(id)} s={26} crown={view.first === id} />
-            <span className="dr-pl-s"><b><Count value={p.bucks} />$</b> <span className="foul"><Count value={p.regrets} /><RegIcon /></span>{view.ring === id ? '🛟' : ''}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ---------- el Mar ----------
-/** La mesa de arriba: el Mar y el Puerto, uno al lado del otro; se pasa de uno al otro deslizando. */
-function Table({ view, api, me, pane, setPane, mode, onDone }: P & { me?: PlayerView; pane: Pane; setPane: (p: Pane) => void; mode: Mode; onDone: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Mover el carrusel cuando cambia la pestaña (por un botón o porque cambiaste de lugar).
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const x = pane === 'mar' ? 0 : el.clientWidth;
-    if (Math.abs(el.scrollLeft - x) > 4) el.scrollTo({ left: x, behavior: 'smooth' });
-  }, [pane]);
-  const onScroll = () => {
-    const el = ref.current;
-    if (!el) return;
-    const p: Pane = el.scrollLeft > el.clientWidth / 2 ? 'puerto' : 'mar';
-    if (p !== pane) setPane(p);
-  };
-  const myTurn = view.cur === api.me && view.phase === 'act';
-  return (
-    <section className="dr-table">
-      <div className="dr-panes" ref={ref} onScroll={onScroll}>
-        <div className="dr-pane"><Sea view={view} api={api} mode={mode} onDone={onDone} /></div>
-        <div className="dr-pane port">{me && <Shop view={view} api={api} me={me} enabled={myTurn && view.can.main && me.loc === 'port'} />}</div>
+    <section className="dr-sec">
+      <div className="dr-pt">
+        <div className="dr-pt-r head">
+          <span /><span>Jugador</span><span title="Plata">$</span><span title="Cartas de remordimiento">Rem.</span><span>Dónde</span><span title="Dados frescos / todos">Dados</span>
+        </div>
+        {view.seats.map((id) => {
+          const p = view.players.find((x) => x.id === id)!;
+          const isMe = id === api.me;
+          const o = open === id;
+          return (
+            <div key={id} className={`dr-pt-p ${view.cur === id ? 'cur' : ''} ${p.passed ? 'passed' : ''} ${o ? 'open' : ''} ${isMe ? 'me' : ''}`}>
+              <button type="button" className="dr-pt-r" aria-expanded={isMe ? undefined : o} onClick={() => (isMe ? onMe() : setOpen(o ? null : id))}>
+                <Ficha look={api.look(id)} s={24} crown={view.first === id} />
+                <span className="nm">
+                  {isMe ? 'Vos' : api.name(id)}
+                  {view.ring === id && <span title="Tiene el salvavidas"> 🛟</span>}
+                  {p.passed && <small> pasó</small>}
+                  {view.cur === id && !p.passed && <small className="turn"> juega</small>}
+                </span>
+                <b className="money"><Count value={p.bucks} /></b>
+                <b className="reg"><Count value={p.regrets} /></b>
+                <span className="wh">{where(p)}</span>
+                <span className="dc">{p.fresh.length}/{p.fresh.length + p.spent.length}</span>
+              </button>
+              {o && <PlayerDetail view={view} api={api} p={p} />}
+            </div>
+          );
+        })}
       </div>
+      <p className="dr-pt-foot">Tocá a alguien para ver su bote. La corona marca quién empieza el día.</p>
     </section>
   );
 }
 
-function Sea({ view, api, mode, onDone }: P & { mode: Mode; onDone: () => void }) {
-  const pick = mode === 'worms' || mode === 'skull';
-  const revealed = view.sea.flatMap((sh) => (sh.top?.id && sh.top.up ? [sh.top.uid] : []));
-  const flipped = useNew(revealed);
+function PlayerDetail({ view, api, p }: P & { p: PlayerView }) {
+  const m = madness(p.regrets);
   return (
-    <div className="dr-sea">
-      {pick && <p className="dr-pickhint">{mode === 'worms' ? 'Tocá un cardumen para espiarlo con tus lombrices' : 'Tocá un cardumen para espiarlo con la Calavera'}</p>}
-      {[0, 1, 2].map((d) => (
-        <div key={d} className={`dr-row d${d + 1}`}>
-          <div className="dr-row-l">
-            <span>{ROMAN[d]}</span>
-            <span className="dr-row-boats">{view.players.filter((p) => p.loc === 'sea' && p.depth === d + 1).map((p) => <Ficha key={p.id} look={api.look(p.id)} s={p.id === api.me ? 20 : 16} />)}</span>
-          </div>
-          {[0, 1, 2].map((c) => {
-            const s = d * 3 + c;
-            const sh = view.sea[s];
-            const t = sh.top;
-            const can = view.can.cast.includes(s) && !mode;
-            const canPick = pick && t && !t.up;
-            const hooked = view.hook?.s === s;
-            const onTap = canPick ? () => { send(api, view, mode === 'worms' ? { t: 'worms', s } : { t: 'skull', s }); onDone(); } : can ? () => { fx.vib(12); send(api, view, { t: 'cast', s }); } : undefined;
-            const info = t ? (t.id ? <FishInfo id={t.id} extra={`${shoalName(s)} · quedan ${sh.n}${t.up ? '' : ' · lo espiaste'}`} /> : (
-              <div className="dr-info"><FishBack depth={d + 1} size={t.size} /><div className="dr-info-t"><p><b>{shoalName(s)}</b>: {sh.n} peces.</p><p>Arriba hay un pez {SIZE_NAME[t.size]} boca abajo. Dificultad esperable: {DIFF_RANGE[(d + 1) as 1 | 2 | 3][t.size]} (salvo que sea un evento).</p></div></div>
-            )) : <p>{shoalName(s)}: vacío.</p>;
-            return (
-              <Peek key={c} label={`Cardumen ${shoalName(s)}`} info={info} onTap={onTap} className={`dr-shoal ${can || canPick ? 'can' : ''} ${hooked ? 'hooked' : ''} ${!t ? 'empty' : ''}`}>
-                {t ? (t.id ? <span className={`dr-flipwrap ${t.uid && flipped.has(t.uid) ? 'dr-flip' : ''}`}><FishCard id={t.id} small /></span> : <FishBack depth={d + 1} size={t.size} />) : <span className="dr-empty">vacío</span>}
-                {t && <span className="dr-shoal-n">{sh.n}</span>}
-                {t?.id && !t.up && <span className="dr-shoal-k" title="Lo espiaste">👁</span>}
-                {sh.known.length > 0 && <span className="dr-shoal-k2" title="Conocés otros peces de este cardumen">+{sh.known.length}👁</span>}
-                {hooked && <span className="dr-hookfi"><Ficha look={api.look(view.hook!.p)} s={20} /></span>}
-              </Peek>
-            );
-          })}
-        </div>
-      ))}
-      {view.plug && <p className="dr-plug">El Tapón: al empezar cada turno se descarta el primer pez del Mar.</p>}
+    <div className="dr-pt-d">
+      <CaptainBoard pl={p} ring={view.ring === p.id} />
+      <p className="sub">{p.hand} {p.hand === 1 ? 'pez' : 'peces'} en la mano · locura {m.level} · lata {p.worms ? 'boca arriba' : 'usada'} · bote {p.lifeboat ? 'sin usar' : 'usado (+10)'}</p>
+      {p.shown.length > 0 && <><h4 className="dr-h4">A la vista</h4><div className="dr-fishgrid">{p.shown.map((c) => <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} />}><FishCard id={c.id} small /></Peek>)}</div></>}
+      <h4 className="dr-h4">Objetos</h4>
+      <Items view={view} api={api} pl={p} />
     </div>
   );
 }
 
+// ---------- el Mar y el Puerto, con el arte de la caja ----------
+// Posiciones sobre los tableros, en % de su ancho y alto.
+const SEA = { col: [12.5, 40, 67.5], row: [16.5, 44.3, 72.1], w: 26.2, h: 26.7 };
+const PORT_DAY = { x: 55, w: 7.15, y: 0, h: 15 };
+const pct = (n: number) => `${n}%`;
 
+function SeaBoard({ view, api, mode, onDone, onGrave }: P & { mode: Mode; onDone: () => void; onGrave: () => void }) {
+  const pick = mode === 'worms' || mode === 'skull';
+  const revealed = view.sea.flatMap((sh) => (sh.top?.id && sh.top.up ? [sh.top.uid] : []));
+  const flipped = useNew(revealed);
+  return (
+    <>
+      {pick && <p className="dr-pickhint">{mode === 'worms' ? 'Tocá un cardumen para espiarlo con tus lombrices' : 'Tocá un cardumen para espiarlo con la Calavera'}</p>}
+      <div className="drb-sea dr-board">
+        <img src={img.sea} alt="El Mar" draggable={false} />
+        {view.sea.map((sh, s) => {
+          const d = Math.floor(s / 3); const c = s % 3; const t = sh.top;
+          const can = view.can.cast.includes(s) && !mode;
+          const canPick = pick && !!t && !t.up;
+          const hooked = view.hook?.s === s;
+          const onTap = canPick ? () => { send(api, view, mode === 'worms' ? { t: 'worms', s } : { t: 'skull', s }); onDone(); } : can ? () => { fx.vib(12); send(api, view, { t: 'cast', s }); } : undefined;
+          const info = t ? (t.id ? <FishInfo id={t.id} extra={`Cardumen ${shoalName(s)} · quedan ${sh.n}${t.up ? '' : ' · lo espiaste vos'}`} /> : (
+            <div className="dr-info"><FishBack depth={d + 1} size={t.size} /><div className="dr-info-t"><h3>Pez boca abajo</h3><p className="dr-info-tags"><span>Cardumen {shoalName(s)}</span><span>{SIZE_NAME[t.size]}</span><span>Dificultad {DIFF_RANGE[(d + 1) as 1 | 2 | 3][t.size]}</span></p><p>Quedan {sh.n} peces. No se sabe cuál es hasta que alguien lo lanza: la sombra muestra el tamaño, y el tamaño da una idea de cuánto cuesta (salvo que sea un evento).</p></div></div>
+          )) : <div className="dr-info"><div className="dr-info-t"><h3>Cardumen {shoalName(s)}</h3><p>Vacío: ya no se puede pescar acá.</p></div></div>;
+          const box: CSSProperties = { left: pct(SEA.col[c] + 1.2), top: pct(SEA.row[d] + 0.8), width: pct(SEA.w - 2.4), height: pct(SEA.h - 1.6) };
+          return (
+            <Peek key={s} label={`Cardumen ${shoalName(s)}`} info={info} onTap={onTap} style={box} className={`drb-slot ${can || canPick ? 'can' : ''} ${hooked ? 'hooked' : ''}`}>
+              {t ? (t.id ? <span key={t.uid} className={`dr-slotc ${t.uid && flipped.has(t.uid) ? 'dr-flip' : ''}`}><FishCard id={t.id} /></span> : <span key={t.uid} className="dr-slotc"><FishBack depth={d + 1} size={t.size} /></span>) : null}
+              {sh.n > 0 && <span className="drb-n">{sh.n}</span>}
+              {t?.id && !t.up && <span className="dr-shoal-k" title="Lo espiaste">👁</span>}
+              {sh.known.length > 0 && <span className="dr-shoal-k2" title="Conocés otros peces de este cardumen">+{sh.known.length}👁</span>}
+              {hooked && <span className="drb-hook dr-hookline"><Ficha look={api.look(view.hook!.p)} s={26} /></span>}
+            </Peek>
+          );
+        })}
+        {[1, 2, 3].map((d) => (
+          <div key={d} className="drb-ships" style={{ top: pct(SEA.row[d - 1] + 2), height: pct(SEA.h - 4) }}>
+            {view.players.filter((p) => p.loc === 'sea' && p.depth === d).map((p) => <ShipToken key={p.id} p={p} api={api} cur={view.cur === p.id} />)}
+          </div>
+        ))}
+        {view.grave.map((g, d) => g.length > 0 && (
+          <button key={d} type="button" className="drb-grave" style={{ top: pct(SEA.row[d] + SEA.h / 2) }} onClick={onGrave} aria-label={`Cementerio de la profundidad ${ROMAN[d]}: ${g.length}`}>{g.length}</button>
+        ))}
+      </div>
+      <p className="dr-board-foot">
+        {view.can.cast.length > 0 && !mode ? 'Los cardúmenes que brillan están a tu alcance: tocá uno para lanzar.' : 'Mantené apretado un cardumen para ver qué hay.'}
+        {view.plug && ' El Tapón: al empezar cada turno se descarta el primer pez del Mar.'}
+      </p>
+    </>
+  );
+}
 
+function ShipToken({ p, api, cur }: { p: PlayerView; api: GameApi; cur: boolean }) {
+  return <span className={`drb-boat ${cur ? 'cur' : ''} ${p.passed ? 'passed' : ''}`} title={api.name(p.id)}><Ficha look={api.look(p.id)} s={22} /></span>;
+}
+
+const DECKS: { k: 'rod' | 'reel' | 'supply' | 'dink' | 'regret'; name: string; what: string }[] = [
+  { k: 'rod', name: 'Cañas', what: 'Se compran en la tienda de cañas. Equipás una al declarar.' },
+  { k: 'reel', name: 'Reeles', what: 'Se compran en la tienda de reeles. Equipás uno al declarar.' },
+  { k: 'supply', name: 'Provisiones', what: 'Se compran en la tienda de provisiones y se usan una vez.' },
+  { k: 'dink', name: 'Cachivaches', what: 'Se roban al soltar un pez o al pasar.' },
+  { k: 'regret', name: 'Remordimientos', what: 'Se roban boca abajo y solo los ve su dueño.' },
+];
+
+function PortBoard({ view, api, me, enabled }: P & { me?: PlayerView; enabled: boolean }) {
+  return (
+    <>
+      <div className="drb-port dr-board">
+        <img src={img.port} alt="El Puerto" draggable={false} />
+        <span className="drb-day" style={{ left: pct(PORT_DAY.x + PORT_DAY.w * (view.day - 1)), width: pct(PORT_DAY.w), top: pct(PORT_DAY.y), height: pct(PORT_DAY.h) }} title={DAYS[view.day - 1]} />
+        <div className="drb-port-ships">{view.players.filter((p) => p.loc === 'port').map((p) => <ShipToken key={p.id} p={p} api={api} cur={view.cur === p.id} />)}</div>
+      </div>
+      <div className="dr-decks">
+        {DECKS.map((d) => {
+          const n = view.decks[d.k];
+          return (
+            <Peek key={d.k} label={`Mazo de ${d.name.toLowerCase()}: ${n}`} className="dr-deck"
+              info={<div className="dr-info"><div className="dr-back"><img src={img.back(d.k)} alt="" draggable={false} /></div><div className="dr-info-t"><h3>{d.name}</h3><p className="dr-info-tags"><span>Quedan {n}</span>{d.k === 'regret' && <span>Descartados {view.decks.regretDisc}</span>}</p><p>{d.what}</p></div></div>}>
+              <img src={img.back(d.k)} alt="" draggable={false} />
+              <span className="drb-n">{n}</span>
+              <small>{d.name}</small>
+            </Peek>
+          );
+        })}
+        <div className="dr-deck bag" aria-label={`Bolsa de dados: ${view.bag.teal} celestes, ${view.bag.green} verdes, ${view.bag.orange} naranjas`}>
+          <span className="dr-bag">
+            <DieFace kind="teal" v={view.bag.teal} s={24} />
+            <DieFace kind="green" v={view.bag.green} s={24} />
+            <DieFace kind="orange" v={view.bag.orange} s={24} />
+          </span>
+          <small>Bolsa de dados</small>
+        </div>
+      </div>
+      {me && <Shop view={view} api={api} me={me} enabled={enabled} />}
+    </>
+  );
+}
+
+// ---------- locura ----------
+const MAD_FROM = [0, 1, 4, 7, 10, 13];
+function MadnessTable({ view, api }: P) {
+  return (
+    <section className="dr-sec">
+      <h3 className="dr-sh">Locura <small>por cantidad de remordimientos</small></h3>
+      <div className="dr-madt">
+        <div className="dr-madt-h"><span>Rem.</span><span>Justos</span><span>Malditos</span><span>Dados</span><span /></div>
+        {MADNESS_ROWS.map((r, i) => {
+          const m = madness(MAD_FROM[i]);
+          const here = view.seats.map((id) => view.players.find((p) => p.id === id)!).filter((p) => madness(p.regrets).level === i);
+          return (
+            <div key={r} className={`dr-madt-r ${here.some((p) => p.id === api.me) ? 'mine' : ''}`} style={{ '--lv': i } as CSSProperties}>
+              <b>{r}</b><span>{sign(m.fair)}</span><span>{sign(m.foul)}</span>
+              <span>{m.maxDice}{m.discount ? <small>y 1 $ menos</small> : null}</span>
+              <span className="who">{here.map((p) => <span key={p.id} className="dr-madt-f"><Ficha look={api.look(p.id)} s={20} /></span>)}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="dr-board-foot">Cambia lo que valen los peces y cuántos dados frescos podés tener.</p>
+    </section>
+  );
+}
+
+// ---------- tu mano y tus remordimientos ----------
 /**
- * Tu mano, en abanico abajo de todo: los peces, los objetos que no tenés equipados y los
- * remordimientos (boca arriba solo para vos). Tocar abre lo que podés hacer; mantener apretado, la carta.
+ * Tu mano en grilla: la lata y el bote, los peces (con lo que valen hoy) y los objetos que no tenés
+ * equipados. Tocar abre lo que podés hacer; mantener apretado, la carta en grande.
  */
-function HandFan({ view, me, mode, sel, setSel, onFish, onItem, onTok }: P & { me: PlayerView; mode: Mode; sel: string[]; setSel: (f: (s: string[]) => string[]) => void; onFish: (c: Card) => void; onItem: (c: Card) => void; onTok: (t: Tok) => void }) {
+function Hand({ view, me, mode, sel, setSel, onFish, onItem, onTok }: P & { me: PlayerView; mode: Mode; sel: string[]; setSel: (f: (s: string[]) => string[]) => void; onFish: (c: Card) => void; onItem: (c: Card) => void; onTok: (t: Tok) => void }) {
   const mine = view.mine!;
   const selling = mode === 'sell' || mode === 'mount';
   const fish = mine.hand.concat(me.shown);
   const items = me.items.filter((c) => c.uid !== me.rod && c.uid !== me.reel).concat(me.dinks);
   const emptySlots = [0, 1, 2].filter((i) => !me.mounted[i]);
-  const fresh = useNew([...fish, ...items].map((c) => c.uid).concat(mine.regrets.map((r) => r.uid)));
+  const fresh = useNew([...fish, ...items].map((c) => c.uid));
   const tapFish = (c: Card) => {
     if (!selling) { onFish(c); return; }
     if (FISH_BY_ID[c.id].value === null) return;
     setSel((s) => (s.includes(c.uid) ? s.filter((x) => x !== c.uid) : mode === 'mount' && s.length >= emptySlots.length ? s : [...s, c.uid]));
   };
-  const n = 2 + fish.length + items.length + mine.regrets.length;
-  const tilt = (i: number) => ({ '--r': `${(i - (n - 1) / 2) * Math.min(5, 28 / Math.max(1, n))}deg` } as CSSProperties);
-  let i = 0;
   return (
-    <div className={`dr-fan ${selling ? 'selling' : ''}`} aria-label="Tu mano">
+    <div className={`dr-hand ${selling ? 'selling' : ''}`} aria-label="Tu mano">
       {(['worms', 'lifeboat'] as const).map((t) => {
         const up = t === 'worms' ? me.worms : me.lifeboat;
         return (
-          <button key={t} type="button" className={`dr-fan-c tok ${up ? '' : 'used'} ${selling ? 'off' : ''}`} style={tilt(i++)} onClick={() => onTok(t)}
-            aria-label={t === 'worms' ? `Lata de lombrices${up ? '' : ' (usada)'}` : `Bote${up ? '' : ' (usado)'}`}>
+          <Peek key={t} label={t === 'worms' ? `Lata de lombrices${up ? '' : ' (usada)'}` : `Bote${up ? '' : ' (usado)'}`} info={<TokInfo t={t} up={up} />} onTap={() => onTok(t)}
+            className={`dr-hc tok ${up ? '' : 'used'} ${selling ? 'off' : ''}`}>
             <img src={img.back(t)} alt="" draggable={false} />
-            {!up && <span className="dr-tag">{t === 'worms' ? 'usada' : 'usado'}</span>}
-          </button>
+            <span className="dr-hc-l">{t === 'worms' ? (up ? 'Lombrices' : 'Lata usada') : (up ? 'Bote' : 'Bote usado')}</span>
+          </Peek>
         );
       })}
       {fish.map((c) => {
         const v = fishValue(c.id, me.regrets);
+        const shown = me.shown.some((x) => x.uid === c.uid);
         return (
-          <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} extra={v !== null ? `Hoy vale ${v}$.` : undefined} />} onTap={() => tapFish(c)}
-            className={`dr-fan-c ${sel.includes(c.uid) ? 'sel' : ''} ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling && v === null ? 'off' : ''}`} style={tilt(i++)}>
-            <FishCard id={c.id} small value={v} />
-            {me.shown.some((x) => x.uid === c.uid) && <span className="dr-tag">a la vista</span>}
+          <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} extra={v !== null ? `Hoy vale ${v} $.` : undefined} />} onTap={() => tapFish(c)}
+            className={`dr-hc ${sel.includes(c.uid) ? 'sel' : ''} ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling && v === null ? 'off' : ''}`}>
+            <FishCard id={c.id} value={v} />
+            {shown && <span className="dr-tag">a la vista</span>}
           </Peek>
         );
       })}
       {items.map((c) => (
         <Peek key={c.uid} label={ITEM_BY_ID[c.id].name} info={<ItemInfo id={c.id} />} onTap={() => onItem(c)}
-          className={`dr-fan-c ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling ? 'off' : ''}`} style={tilt(i++)}>
+          className={`dr-hc ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling ? 'off' : ''}`}>
           <ItemCard id={c.id} />
         </Peek>
-      ))}
-      {mine.regrets.map((r) => (
-        <span key={r.uid} className={`dr-fan-c reg ${fresh.has(r.uid) ? 'dr-regin' : ''} ${selling ? 'off' : ''}`} style={tilt(i++)} title={`Remordimiento de ${r.v}`}>
-          <RegretCard v={r.v} />
-        </span>
       ))}
     </div>
   );
 }
 
+function TokInfo({ t, up }: { t: Tok; up: boolean }) {
+  const worms = t === 'worms';
+  return (
+    <div className="dr-info">
+      <div className={`dr-tokbig ${up ? '' : 'used'}`}><img src={img.big.tok(t)} alt="" draggable={false} /></div>
+      <div className="dr-info-t">
+        <h3>{worms ? 'Lata de lombrices' : 'Bote'}</h3>
+        <p className="dr-info-tags"><span>{worms ? 'Acción libre' : 'Una vez por partida'}</span><span>{up ? (worms ? 'Boca arriba' : 'Sin usar') : (worms ? 'Usada' : 'Usado')}</span></p>
+        {worms
+          ? <p>En el Mar, en tu turno y antes de lanzar: espiás el pez de arriba de un cardumen y lo dejás arriba o lo mandás abajo. Se vuelve a dar vuelta al llegar al Puerto, y el miércoles y el viernes.</p>
+          : <><p>Como acción, en el Mar: abandonás el barco y llegás al Puerto en el acto.</p><p>Al final suma <b>10</b> a tu valor de remordimientos (no cuenta para la locura).</p></>}
+      </div>
+    </div>
+  );
+}
+
+function Regrets({ view, me }: { view: View; me: PlayerView }) {
+  const regs = view.mine?.regrets ?? [];
+  const fresh = useNew(regs.map((r) => r.uid));
+  const m = madness(me.regrets);
+  return (
+    <section className="dr-sec">
+      <h3 className="dr-sh">Tus remordimientos <small>secretos · {regs.length} {regs.length === 1 ? 'carta' : 'cartas'} · valor {view.mine?.regretValue ?? 0}</small></h3>
+      {regs.length
+        ? <div className="dr-regs">{regs.map((r) => <Peek key={r.uid} label={`Remordimiento de ${r.v}`} info={<RegretInfo v={r.v} />} className={fresh.has(r.uid) ? 'dr-regin' : ''}><RegretCard v={r.v} /></Peek>)}</div>
+        : <p className="sub">Ninguno, por ahora.</p>}
+      <p className="dr-board-foot">Locura {m.level}: los justos valen {sign(m.fair)}, los malditos {sign(m.foul)}{m.discount ? ' y las tiendas te cobran 1 $ menos' : ''}. Al final, el de más valor pierde un trofeo.</p>
+    </section>
+  );
+}
+
+/** Lo último que pasó, a mano al final de la página. */
+function LastLog({ view, api, onAll }: P & { onAll: () => void }) {
+  const last = view.log.slice(-4).reverse();
+  return (
+    <section className="dr-sec">
+      <h3 className="dr-sh">Qué pasó</h3>
+      <ul className="dr-log">
+        {last.map((l) => (
+          <li key={l.n} className="dr-login">
+            {l.who ? <Ficha look={api.look(l.who)} s={20} /> : <span className="dr-log-dot" />}
+            <span>{fmt(api, l.text)}{l.why && <small> {l.why}</small>}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn ghost small" onClick={onAll}>Ver todo</button>
+    </section>
+  );
+}
 
 /** La lata de lombrices o el bote: tocás la carta de tu mano y elegís. */
 function TokSheet({ view, api, me, t, onDone, onWorms }: P & { me: PlayerView; t: Tok; onDone: () => void; onWorms: () => void }) {
@@ -369,7 +529,7 @@ function TokSheet({ view, api, me, t, onDone, onWorms }: P & { me: PlayerView; t
   const up = worms ? me.worms : me.lifeboat;
   return (
     <div className="dr-info">
-      <div className={`dr-tokbig ${up ? '' : 'used'}`}><img src={img.back(t)} alt="" draggable={false} /></div>
+      <div className={`dr-tokbig ${up ? '' : 'used'}`}><img src={img.big.tok(t)} alt="" draggable={false} /></div>
       <div className="dr-info-t">
         <p className="eyebrow">{worms ? 'Lata de lombrices' : 'Bote'}</p>
         {worms
@@ -387,91 +547,14 @@ function TokSheet({ view, api, me, t, onDone, onWorms }: P & { me: PlayerView; t
   );
 }
 
-/** El detalle de tu bote (se abre tocando tu tablero). */
-function Boat({ view, api, me, onItem }: P & { me: PlayerView; onItem: (c: Card) => void }) {
-  const m = madness(me.regrets);
-  return (
-    <div className="dr-detail">
-      <CaptainBoard pl={me} ring={view.ring === api.me} />
-      <h3 className="dr-h">Locura {m.level}</h3>
-      <p className="sub">Con {me.regrets} {me.regrets === 1 ? 'remordimiento' : 'remordimientos'} (valor {view.mine?.regretValue ?? 0}): los peces justos valen {sign(m.fair)}, los malditos {sign(m.foul)}, podés tener hasta {m.maxDice} dados frescos{m.discount ? ' y las tiendas te cobran 1 $ menos' : ''}.</p>
-      <p className="sub">Lata de lombrices {me.worms ? 'boca arriba (espiás un cardumen)' : 'usada'} · Bote {me.lifeboat ? 'sin usar' : 'usado (+10 a tus remordimientos)'}{view.ring === api.me ? ' · tenés el salvavidas (−2 a una dificultad)' : ''}.</p>
-      <h3 className="dr-h">Objetos <small>(tocá para usar)</small></h3>
-      <Items view={view} api={api} pl={me} onItem={onItem} />
-      <p className="hint">Al final, el que tiene el mayor valor de remordimientos pierde un pez montado.</p>
-      {me.loc === 'sea' && me.lifeboat && view.cur === api.me && view.can.main && (
-        <ArmBtn className="btn ghost" armedText="Tocá de nuevo: llegás al Puerto, pero al final suma 10 a tus remordimientos" onGo={() => send(api, view, { t: 'lifeboat' })}>Abandonar el barco (bote)</ArmBtn>
-      )}
-    </div>
-  );
-}
-
-function PlayerDetail({ view, api, p }: P & { p: PlayerId }) {
-  const pl = view.players.find((x) => x.id === p)!;
-  const m = madness(pl.regrets);
-  return (
-    <div className="dr-detail">
-      <p className="sub">{where(pl)} · {pl.bucks}$ · {pl.regrets} remordimientos (locura {m.level}: justos {sign(m.fair)}, malditos {sign(m.foul)}, máx. {m.maxDice} dados) · {pl.hand} peces en la mano</p>
-      <p className="sub">Lata de lombrices {pl.worms ? 'boca arriba' : 'usada'} · Bote {pl.lifeboat ? 'sin usar' : 'usado (+10)'}{view.ring === p ? ' · tiene el salvavidas' : ''}</p>
-      <CaptainBoard pl={pl} ring={view.ring === p} />
-      {pl.shown.length > 0 && (<><h3 className="dr-h">A la vista</h3><div className="dr-fishgrid">{pl.shown.map((c) => <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} />}><FishCard id={c.id} small /></Peek>)}</div></>)}
-      <h3 className="dr-h">Objetos</h3>
-      <Items view={view} api={api} pl={pl} />
-    </div>
-  );
-}
-
 /** Dónde cae cada número de la fila de plata del tablero (en % del ancho). */
 const BUCK_X = (n: number) => 44.6 + n * 5.05;
 
 /**
  * El tablero del pescador, como en la mesa: los trofeos montados asoman arriba, la plata marcada en su
- * fila, los dados frescos y gastados en sus zonas, y abajo la lata, el bote, la caña y el reel.
+ * fila, los dados frescos y gastados en sus zonas, y abajo la caña y el reel.
  * Con `dice`, los dados frescos se tocan o se arrastran (por ejemplo, hasta el pez del anzuelo).
  */
-/**
- * Tu bote en una franja finita, siempre a la vista: tu pescador, la plata, los trofeos,
- * la caña y el reel, y los dados grandes (para tocar o arrastrar hasta el pez).
- * Tocándola se abre el tablero entero con su dibujo.
- */
-function BoatBar({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?: number; ring?: boolean; onOpen?: () => void; dice?: { sel: string[]; onTap: (d: Die) => void; drop: RefObject<HTMLDivElement | null> } }) {
-  const fresh = useNew(pl.mounted.flatMap((c) => (c ? [c.uid] : [])));
-  const spentNew = useNew(pl.spent.map((d) => d.id));
-  const drag = useDiceDrag(dice?.drop, dice?.onTap);
-  const rod = pl.items.find((c) => c.uid === pl.rod);
-  const reel = pl.items.find((c) => c.uid === pl.reel);
-  const shownFresh = dice ? pl.fresh.filter((d) => !dice.sel.includes(d.id)) : pl.fresh;
-  return (
-    <div className={`dr-bb ${dice ? 'paying' : ''}`} onClick={onOpen} role="button" aria-label="Ver tu bote">
-      <span className="dr-bb-capt" style={{ backgroundImage: `url(${img.captain(pl.capt ?? 'alba')})` }}>
-        {ring && <span className="dr-bb-ring" title="Tenés el salvavidas">🛟</span>}
-      </span>
-      <div className="dr-bb-top">
-        <b className="dr-bb-bucks" aria-label={`${pl.bucks} pesos`}><Count value={pl.bucks} />$</b>
-        <span className="dr-bb-mounts">
-          {pl.mounted.map((c, i) => (
-            <span key={i} className={`dr-bb-m ${c ? '' : 'e'}`}>
-              {c ? <span className={fresh.has(c.uid) ? 'dr-land' : ''}><FishCard id={c.id} small /></span> : `×${MOUNTS[i]}`}
-            </span>
-          ))}
-        </span>
-        <span className={`dr-bb-gear ${rod ? 'on' : ''}`} title={rod ? ITEM_BY_ID[rod.id].name : 'Sin caña'}><ItemIcon kind="rod" s={16} /></span>
-        <span className={`dr-bb-gear ${reel ? 'on' : ''}`} title={reel ? ITEM_BY_ID[reel.id].name : 'Sin reel'}><ItemIcon kind="reel" s={16} /></span>
-      </div>
-      <div className="dr-bb-dice" onClick={(e) => dice && e.stopPropagation()}>
-        {shownFresh.map((d) => dice
-          ? <button key={`${d.id}:${d.v}:${rolls}`} type="button" className={`dr-diebtn dr-roll drag ${drag.lifted === d.id ? 'lifted' : ''}`} aria-label={`Dado de ${d.v}`} {...drag.bind(d)}><DieFace kind={d.kind} v={d.v} s={32} /></button>
-          : <span key={`${d.id}:${d.v}:${rolls}`} className="dr-roll"><DieFace kind={d.kind} v={d.v} s={30} /></span>)}
-        {shownFresh.length === 0 && <small className="dr-bb-none">sin dados frescos</small>}
-        <span className="dr-bb-spent" aria-label={`${pl.spent.length} dados gastados`}>
-          {pl.spent.map((d) => <span key={d.id} className={spentNew.has(d.id) ? 'dr-spend' : ''}><DieFace kind={d.kind} v={d.v} s={16} dim /></span>)}
-        </span>
-      </div>
-      {drag.ghost}
-    </div>
-  );
-}
-
 function CaptainBoard({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?: number; ring?: boolean; onOpen?: () => void; dice?: { sel: string[]; onTap: (d: Die) => void; drop: RefObject<HTMLDivElement | null> } }) {
   const fresh = useNew(pl.mounted.flatMap((c) => (c ? [c.uid] : [])));
   const spentNew = useNew(pl.spent.map((d) => d.id));
@@ -575,14 +658,14 @@ function Items({ pl, onItem }: P & { pl: PlayerView; onItem?: (c: Card) => void 
 }
 
 /** Arriba de tu tablero: lo que te pregunta el juego o lo que podés hacer ahora. */
-function Strip({ view, api, me, myTurn, hookMine, mode, setMode, sel, pay, setPay, dropRef, open }: P & { me?: PlayerView; myTurn: boolean; hookMine: boolean; mode: Mode; setMode: (m: Mode, first?: string) => void; sel: string[]; pay: string[]; setPay: (f: (s: string[]) => string[]) => void; dropRef: RefObject<HTMLDivElement | null>; open: (k: 'dive' | 'coffin') => void }) {
+function Strip({ view, api, me, myTurn, hookMine, mode, setMode, sel, pay, setPay, dropRef, open, goBoard }: P & { goBoard: () => void; me?: PlayerView; myTurn: boolean; hookMine: boolean; mode: Mode; setMode: (m: Mode, first?: string) => void; sel: string[]; pay: string[]; setPay: (f: (s: string[]) => string[]) => void; dropRef: RefObject<HTMLDivElement | null>; open: (k: 'dive' | 'coffin') => void }) {
   let body: ReactNode;
   if (view.ask?.mus === 'roll' && me) body = <RollPanel key={view.ask.id} ask={view.ask} view={view} api={api} me={me} />;
   else if (view.ask?.coin) body = <CoinPanel key={view.ask.id} ask={view.ask} api={api} />;
   else if (view.ask) body = <AskPanel key={view.ask.id} ask={view.ask} view={view} api={api} />;
   else if (hookMine && me) body = <HookPanel view={view} api={api} me={me} pay={pay} setPay={setPay} dropRef={dropRef} />;
   else if (me && myTurn && (mode === 'sell' || mode === 'mount')) body = <SellBar view={view} api={api} me={me} mode={mode} sel={sel} onCancel={() => setMode(null)} />;
-  else if (me && myTurn && !view.hook) body = <Actions view={view} api={api} me={me} mode={mode} setMode={setMode} open={open} />;
+  else if (me && myTurn && !view.hook) body = <Actions view={view} api={api} me={me} mode={mode} setMode={setMode} open={open} goBoard={goBoard} />;
   else body = <Waiting view={view} api={api} />;
   return <div className="dr-strip" aria-live="polite">{body}</div>;
 }
@@ -593,9 +676,9 @@ function Waiting({ view, api }: P) {
   if (h && h.id) {
     const f = FISH_BY_ID[h.id];
     t = `${api.name(h.p)} tiene ${f.name} en el anzuelo${h.cost ? ` · dificultad ${h.cost.diff}` : ''}`;
-  } else if (view.waiting.length) t = fmt(api, view.waiting[0].pub);
-  const who = h?.id ? h.p : view.waiting[0]?.pid ?? (view.phase === 'act' ? view.cur : null);
-  if (!t && who && who !== api.me) t = `Juega ${api.name(who)}`;
+  }
+  // Quién juega ya lo dice la barra; acá solo va el pez que tiene otro en el anzuelo.
+  const who = h?.id ? h.p : null;
   if (!t) return null;
   return <p className="dr-dock-wait">{who && <Ficha look={api.look(who)} s={22} />}{t}<span className="dr-dots"><i /><i /><i /></span></p>;
 }
@@ -765,7 +848,14 @@ function HookPanel({ view, api, me, pay, setPay, dropRef }: P & { me: PlayerView
           <p className="eyebrow">En tu anzuelo · {shoalName(h.s)}</p>
           <p className="dr-cost">{free ? 'Gratis' : `Dificultad ${cost?.diff}`}</p>
           {cost?.exact !== null && cost?.exact !== undefined && (cost.diff > 0 || cost.mustPay) && <p className="sub">Exactamente {cost.exact} {cost.exact === 1 ? 'dado' : 'dados'}.</p>}
-          {!free && <p className={`dr-sum ${total >= (cost?.diff ?? 0) && sel.length ? 'ok' : ''}`}>{sel.length ? <>Llevás <b>{total}</b> de {cost?.diff}</> : 'Tocá o arrastrá dados de tu tablero hasta el pez'}</p>}
+          {!free && <p className={`dr-sum ${total >= (cost?.diff ?? 0) && sel.length ? 'ok' : ''}`}>{sel.length ? <>Llevás <b>{total}</b> de {cost?.diff}</> : 'Tocá tus dados para ponerlos sobre el pez'}</p>}
+          {!free && me.fresh.some((d) => !sel.includes(d.id)) && (
+            <div className="dr-hook-pick" aria-label="Tus dados frescos">
+              {me.fresh.filter((d) => !sel.includes(d.id)).map((d) => (
+                <button key={d.id} type="button" className="dr-diebtn" aria-label={`Poner el dado de ${d.v}`} onClick={() => { fx.vib(8); setPay((s) => [...s, d.id]); }}><DieFace kind={d.kind} v={d.v} s={26} /></button>
+              ))}
+            </div>
+          )}
           {h.red > 0 && <p className="sub">Ya bajaste {h.red}.</p>}
           <div className="dr-hook-acts">
             <button type="button" className="btn small" disabled={!valid} onClick={go}>{free ? 'Atraparlo gratis' : 'Atraparlo'}</button>
@@ -793,21 +883,30 @@ function HookPanel({ view, api, me, pay, setPay, dropRef }: P & { me: PlayerView
 }
 
 // ---------- acciones del turno ----------
-function Actions({ view, api, me, mode, setMode, open }: P & { me: PlayerView; mode: Mode; setMode: (m: Mode) => void; open: (k: 'dive' | 'coffin') => void }) {
+function Actions({ view, api, me, mode, setMode, open, goBoard }: P & { me: PlayerView; mode: Mode; setMode: (m: Mode) => void; open: (k: 'dive' | 'coffin') => void; goBoard: () => void }) {
   const main = view.can.main;
   const hasCoffin = me.shown.some((c) => FISH_BY_ID[c.id].display === 'coffin');
   const hasSkull = me.shown.some((c) => FISH_BY_ID[c.id].display === 'skull');
-  if (mode) return <div className="dr-acts"><p className="dr-dock-t">Tocá un cardumen arriba</p><button type="button" className="btn ghost small" onClick={() => setMode(null)}>Cancelar</button></div>;
+  if (mode) return <div className="dr-acts"><p className="dr-dock-t"><b>Tocá un cardumen</b> en el Mar, más abajo</p><div className="dr-acts-row"><button type="button" className="btn blue small" onClick={goBoard}>Ver el Mar</button><button type="button" className="btn ghost small" onClick={() => setMode(null)}>Cancelar</button></div></div>;
+  const sea = me.loc === 'sea';
+  const sellable = (view.mine?.hand ?? []).concat(me.shown).filter((c) => FISH_BY_ID[c.id].value !== null);
+  const canMount = sellable.length > 0 && me.mounted.some((m) => !m);
   return (
     <div className="dr-acts">
-      {me.loc === 'sea' && main && (
-        view.can.cast.length ? null : <p className="dr-dock-t">{me.fresh.length ? 'No hay cardúmenes a tu alcance' : 'Sin dados frescos no podés pescar'}</p>
-      )}
-      {me.loc === 'port' && main && <p className="dr-dock-t"><b>Tocá un pez</b> de tu mano para venderlo o montarlo, o comprá arriba</p>}
+      {sea && main && (view.can.cast.length
+        ? <p className="dr-dock-t"><b>Lanzá:</b> tocá un cardumen que brilla en el Mar. Antes podés bajar o usar tus lombrices.</p>
+        : <p className="dr-dock-t">{me.fresh.length ? 'No hay cardúmenes a tu alcance.' : 'Sin dados frescos no podés pescar.'}</p>)}
+      {!sea && main && <p className="dr-dock-t"><b>Una acción:</b> vendé, montá trofeos o comprá en una tienda del Puerto.</p>}
       <div className="dr-acts-row">
-        {me.loc === 'sea' && main && me.depth < 3 && me.fresh.length > 0 && <button type="button" className="btn blue small" onClick={() => open('dive')}>Bajar ⬇</button>}
+        {sea && main && view.can.cast.length > 0 && <button type="button" className="btn small" onClick={goBoard}>Ver el Mar</button>}
+        {sea && main && me.depth < 3 && me.fresh.length > 0 && <button type="button" className="btn blue small" onClick={() => open('dive')}>Bajar ⬇</button>}
+        {sea && main && me.worms && <button type="button" className="btn blue small" onClick={() => setMode('worms')}>Lombrices</button>}
+        {!sea && main && sellable.length > 0 && <button type="button" className="btn small" onClick={() => setMode('sell')}>Vender</button>}
+        {!sea && main && canMount && <button type="button" className="btn small" onClick={() => setMode('mount')}>Montar</button>}
+        {!sea && main && <button type="button" className="btn blue small" onClick={goBoard}>Tiendas</button>}
         {hasSkull && <button type="button" className="btn ghost small" onClick={() => setMode('skull')}>Calavera</button>}
         {hasCoffin && <button type="button" className="btn ghost small" onClick={() => open('coffin')}>Ataúd</button>}
+        {sea && main && me.lifeboat && <ArmBtn className="btn ghost small" armedText="Tocá de nuevo: llegás al Puerto, pero al final suma 10 a tus remordimientos" onGo={() => send(api, view, { t: 'lifeboat' })}>Bote</ArmBtn>}
         {main && <ArmBtn className="btn ghost small" armedText="¿Pasar? Tocá de nuevo" onGo={() => send(api, view, { t: 'pass' })}>Pasar</ArmBtn>}
       </div>
     </div>
@@ -1097,11 +1196,6 @@ function GotCard({ g }: { g: Got }) {
     </div>
   );
 }
-
-// ---------- dibujitos ----------
-function RegIcon() { return <svg viewBox="0 0 14 18" width="11" height="14" aria-hidden="true" className="dr-regicon"><rect x="1" y="1" width="12" height="16" rx="3" fill="#3b2140" stroke="#b77aa8" strokeWidth="1.6" /></svg>; }
-function BoatIcon() { return <svg viewBox="0 0 24 20" width="20" height="16" aria-hidden="true"><path d="M2 12 L22 12 L18 18 L6 18 Z" fill="#c98a4b" /><path d="M12 11 L12 2 L19 10 Z" fill="currentColor" /></svg>; }
-function PortIcon() { return <svg viewBox="0 0 24 20" width="20" height="16" aria-hidden="true"><path d="M2 18 L22 18 M5 18 L5 9 L12 4 L19 9 L19 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /><rect x="10" y="12" width="4" height="6" fill="currentColor" /></svg>; }
 
 // ---------- final ----------
 function Final({ view, api }: P) {

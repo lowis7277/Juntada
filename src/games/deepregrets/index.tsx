@@ -1,10 +1,10 @@
 // Deep Regrets: una semana de pesca en un mar que no perdona. Juego base, de 2 a 5.
-import type { GameApi, GameDef, Moment, NowLine } from '../../core/types';
+import type { GameApi, GameDef, Moment } from '../../core/types';
 import { DAYS } from './cards';
 import { Art } from './art';
 import { Board } from './Board';
 import { act, create, debugLabels, isDone, results, view, type State, type View } from './logic';
-import { feedback, fmt, Screen } from './Screen';
+import { feedback, Screen, statusLine } from './Screen';
 
 function Rules() {
   return (
@@ -34,17 +34,6 @@ function moment(v: View, api: GameApi): Moment | null {
   return null;
 }
 
-function now(v: View, api: GameApi): NowLine | null {
-  if (v.final) return { text: 'Terminó la semana' };
-  if (v.ask) return { text: fmt(api, v.ask.title), me: true, tone: 'gold' };
-  if (v.waiting.length) return { text: fmt(api, v.waiting[0].pub), who: v.waiting[0].pid };
-  if (v.phase === 'act' && v.cur) {
-    if (v.cur === api.me) return { text: v.hook ? 'Pagá el pez o soltalo' : 'Te toca', me: true, tone: 'gold' };
-    return { text: `Juega ${api.name(v.cur)}`, who: v.cur };
-  }
-  return null;
-}
-
 export const deepregrets: GameDef<State, View> = {
   id: 'deepregrets',
   name: 'Deep Regrets',
@@ -64,6 +53,6 @@ export const deepregrets: GameDef<State, View> = {
   compact: true,
   feedback,
   moment,
-  now,
+  now: statusLine,
   debug: (st) => ({ labels: debugLabels(st) }),
 };

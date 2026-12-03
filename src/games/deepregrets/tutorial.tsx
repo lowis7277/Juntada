@@ -122,14 +122,20 @@ function Tokens() {
   );
 }
 
-/** Cómo se usa la pantalla: la mesa arriba, tu tablero al medio y tu mano abajo. */
+/** Cómo se usa la pantalla: la barra de arriba queda fija y la página baja con la mesa y lo tuyo. */
 function Phone() {
   return (
-    <div className="tt-phone" aria-hidden="true">
-      <div className="tt-ph-sea">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={i === 1 ? 'on' : ''} />)}</div>
-      <div className="tt-ph-board"><span className="tt-ph-dice"><i /><i /><i /></span></div>
-      <div className="tt-ph-fan"><i /><i className="on" /><i /><i /></div>
-      <span className="tt-finger" />
+    <div className="tt-phone tt-page" aria-hidden="true">
+      <div className="tt-ph-bar"><i /><b /></div>
+      <div className="tt-ph-win">
+        <div className="tt-ph-scroll">
+          <div className="tt-ph-rows"><i /><i /><i /></div>
+          <div className="tt-ph-sea">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</div>
+          <div className="tt-ph-mad"><i /><i /><i /></div>
+          <div className="tt-ph-board"><span className="tt-ph-dice"><i /><i /><i /></span></div>
+          <div className="tt-ph-hand"><i /><i className="on" /><i /><i /></div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -216,11 +222,11 @@ export const TUTORIAL: TutorialStep[] = [
     art: <Phone />,
     body: (
       <ul>
-        <li>Arriba está la mesa: el <b>Mar</b> y el <b>Puerto</b>. Deslizá o tocá el botón para pasar de uno al otro.</li>
-        <li>Al medio, <b>tu tablero</b>: plata, dados, trofeos, caña y reel. Con un pez en el anzuelo, tocá o arrastrá dados hasta el pez.</li>
-        <li>Abajo, <b>tu mano</b>. Tocá una carta para ver qué podés hacer con ella. Mantenela apretada para leerla.</li>
-        <li>Los avisos de arriba se cierran tocándolos. Lo que pasó queda en el botón de la lista.</li>
-        <li>El botón <b>?</b> abre esta ayuda y el <b>reglamento completo</b>.</li>
+        <li>Cada uno juega desde su celu. La <b>barra de arriba</b> queda siempre a la vista: dice qué pasa y tiene los botones de lo que podés hacer ahora.</li>
+        <li>Bajando está todo lo de la mesa: los <b>jugadores</b> (tocá uno para ver su bote), el <b>Mar</b> y el <b>Puerto</b> con sus tiendas, y la tabla de <b>locura</b>.</li>
+        <li>Más abajo, lo tuyo: <b>tu bote</b>, <b>tu mano</b> y <b>tus remordimientos</b>. Tocá una carta para ver qué podés hacer con ella.</li>
+        <li><b>Mantené apretada cualquier carta</b> para verla en grande, con lo que dice en castellano.</li>
+        <li>Al final de la página está el <b>reglamento</b>, y el botón <b>?</b> lo abre en cualquier momento.</li>
       </ul>
     ),
   },
