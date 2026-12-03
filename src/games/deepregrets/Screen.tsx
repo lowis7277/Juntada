@@ -233,13 +233,10 @@ export function Screen({ view, api }: P) {
 
       <section className="dr-sec">
         <div className="dr-helps-b">
-          <button type="button" className="btn ghost" onClick={() => setSheet({ k: 'help' })}>Reglamento</button>
-          <button type="button" className="btn ghost" onClick={openTuto}>Tutorial</button>
           <button type="button" className="btn ghost" onClick={() => setSheet({ k: 'grave' })}>Cementerios y mazos</button>
         </div>
       </section>
 
-      <LastLog view={view} api={api} onAll={() => setSheet({ k: 'log' })} />
 
       {api.debug && (
         <section className="dr-sec dr-scenes">
@@ -264,7 +261,7 @@ export function Screen({ view, api }: P) {
         {sheet?.k === 'fish' && <FishSheet view={view} api={api} c={sheet.c} onDone={close} onMode={(m) => { setMode(m, sheet.c.uid); close(); }} />}
       </Sheet>
       <Sheet open={sheet?.k === 'help'} onClose={close} title="Cómo se juega">
-        {sheet?.k === 'help' && <><button type="button" className="btn blue" onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><Manual /></>}
+        {sheet?.k === 'help' && <><a className="btn" href={RULEBOOK} target="_blank" rel="noopener noreferrer">Reglamento oficial (en inglés) ↗</a><button type="button" className="btn blue" onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><h3 className="dr-sh">Resumen y lo que decidimos para la app</h3><Manual /></>}
       </Sheet>
       <Sheet open={sheet?.k === 'tok'} onClose={close}>
         {sheet?.k === 'tok' && me && <TokSheet view={view} api={api} me={me} t={sheet.t} onDone={close} onWorms={() => { setMode('worms'); close(); }} />}
@@ -567,23 +564,8 @@ function Regrets({ view, me }: { view: View; me: PlayerView }) {
 }
 
 /** Lo último que pasó, a mano al final de la página. */
-function LastLog({ view, api, onAll }: P & { onAll: () => void }) {
-  const last = view.log.slice(-4).reverse();
-  return (
-    <section className="dr-sec">
-      <h3 className="dr-sh">Qué pasó</h3>
-      <ul className="dr-log">
-        {last.map((l) => (
-          <li key={l.n} className="dr-login">
-            {l.who ? <Ficha look={api.look(l.who)} s={20} /> : <span className="dr-log-dot" />}
-            <span>{fmt(api, l.text)}{l.why && <small> {l.why}</small>}</span>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="btn ghost small" onClick={onAll}>Ver todo</button>
-    </section>
-  );
-}
+/** El reglamento oficial que subió la editorial (Tettix Games), con las reglas actualizadas. */
+const RULEBOOK = 'https://c.tabletopia.com/games/deep-regrets/rules/deep-regrets-rulebook-en/en';
 
 /** La lata de lombrices o el bote: tocás la carta de tu mano y elegís. */
 function TokSheet({ view, api, me, t, onDone, onWorms }: P & { me: PlayerView; t: Tok; onDone: () => void; onWorms: () => void }) {
