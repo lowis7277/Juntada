@@ -503,3 +503,45 @@ describe('Four Souls: partidas al azar', () => {
     if (fins.length) expect(fins.join(' / ')).toBe('');
   });
 });
+
+// ---------- escenas de prueba ----------
+describe('Four Souls: escenas de prueba', () => {
+  const uids = (st: State) => {
+    const out: string[] = [];
+    const add = (cs: { uid: string }[]) => out.push(...cs.map((c) => c.uid));
+    for (const k of ['loot', 'treasure', 'monster'] as const) { add(st.decks[k]); add(st.disc[k]); }
+    add(st.shop.filter(Boolean) as Card[]); add(st.mons.flat());
+    for (const p of st.seats) { const P = st.P[p]; add(P.hand); add(P.items.filter((it) => !it.id.startsWith('c/'))); add(P.curses); add(P.souls.filter((x) => !x.id.startsWith('s/'))); }
+    return out.sort();
+  };
+  for (const k of ['fight', 'respond', 'items', 'win'] as const) {
+    it(`${k}: arma la mesa sin duplicar ni perder cartas, y se puede seguir jugando`, () => {
+      const st = game(3);
+      const before = uids(st);
+      expect(A(st, 'a', { t: 'scene', k })).toBe(true);
+      expect(uids(st)).toEqual(before);
+      expect(new Set(uids(st)).size).toBe(before.length);
+      expect(st.stack).toHaveLength(0);
+      expect(st.asks).toHaveLength(0);
+      const v = view(st, k === 'respond' ? 'b' : 'a');
+      expect(v.can.main).toBe(true);
+      expect(v.can.attack.length).toBeGreaterThan(0);
+    });
+  }
+  it('fuera del modo prueba no hace nada', () => {
+    const st = create(['a', 'b'], { debug: false });
+    A(st, 'a', { t: 'setup', mode: 'free', bonus: false });
+    ['a', 'b'].forEach((p) => ans(st, p, (ks) => [ks.find((x) => x !== 'c/eden')!]));
+    expect(A(st, 'a', { t: 'scene', k: 'fight' })).toBe(false);
+  });
+  it('win: matar al jefe da la cuarta alma y gana', () => {
+    const st = game(2);
+    A(st, 'a', { t: 'scene', k: 'win' });
+    expect(st.P.a.souls.reduce((s, x) => s + x.v, 0)).toBe(3);
+    dice(6, 6, 6);
+    go(st, 'a', { t: 'attack', slot: 0 });
+    while (st.asks.length) ans(st, st.asks[0].pid, (ks) => [ks[0]]), passAll(st);
+    expect(st.phase).toBe('done');
+    expect(st.winner).toBe('a');
+  });
+});
