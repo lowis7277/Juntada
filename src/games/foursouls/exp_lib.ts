@@ -106,5 +106,3 @@ H.deactivate = (st, j) => {
 };
 /** Curar a un monstruo. */
 export function healMon(st: State, m: Mon, n: number) { if (m.dmg > 0) { m.dmg = Math.max(0, m.dmg - n); log(st, `${def(m.id).name} se cura ${n}.`, m.id); } }
-/** El jugador a la derecha (el anterior en el orden de la mesa). */
-export const right = (st: State, p: PlayerId) => st.seats[(st.seats.indexOf(p) - 1 + st.seats.length) % st.seats.length];

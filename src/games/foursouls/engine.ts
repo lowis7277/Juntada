@@ -420,6 +420,8 @@ export interface HookSet {
   combat?: (st: State, s: Src, e: { p: PlayerId; v: number; m: Mon }) => { hit?: boolean; immune?: boolean; dmg?: number; mult?: number } | void;
 }
 export const HOOK: Record<string, HookSet> = {};
+/** Ganchos que escuchan aunque la carta no esté en juego (Tapeworm en el descarte). */
+export const ANY: Record<string, ((st: State, e: any) => Job[] | void)[]> = {};
 /** Las cartas en juego que pueden tener ganchos, en orden de turno. */
 export function sources(st: State): Src[] {
   const out: Src[] = [];

@@ -2,10 +2,10 @@
 // Textos en docs/four-souls-expansiones.md.
 import { def } from './cards';
 import { ABIL, FX, L, P_, T, addRoll, by3, dmgPick, modes, nums, one, pick1, players, rolls, rollFx, setRoll, shield, steal, stealRandomLoot, table, type Out } from './effects';
-import { active, allMons, draw, findMon, inCombat, left, log, monHp, monLeft, newMon, nm, order, rshuffle, type Card, type DeckK, type State } from './engine';
+import { active, allMons, draw, findMon, inCombat, left, right, log, monHp, monLeft, newMon, nm, order, rshuffle, type Card, type DeckK, type State } from './engine';
 import { ask, cancelAllAndEnd, cardOpt, gain, gainSoul, H, job, now_, onPlace, roll, textOpt } from './flow';
 import { addRoll2 } from './exp_gb';
-import { dmgEachMon, dmgEachPlayer, healMon, hook, myTurn, pickDmg, right, trinket } from './exp_lib';
+import { dmgEachMon, dmgEachPlayer, healMon, hook, myTurn, pickDmg, trinket } from './exp_lib';
 import type { PlayerId } from '../../core/types';
 
 const self = (s: { m?: unknown }, m: unknown) => s.m === m;

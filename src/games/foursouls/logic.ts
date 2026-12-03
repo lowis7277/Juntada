@@ -13,6 +13,7 @@ import { declareEnd, fire, H, job, layer, pass, pushStack, roll, rollMod, run, s
 import { scene, type SceneK } from './scenes';
 import './exp_gb';
 import './exp_fsp';
+import './exp_promo';
 
 export type { State } from './engine';
 export { __setNow, __setRng } from './engine';
@@ -265,6 +266,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' } | { t:
       pushStack(st, { uid: uid(st, 'b'), k: 'buy', p, label: c ? `Compra de ${def(c.id).name}` : 'Compra del mazo de tesoros', id: c?.id, d: { slot: a.slot, uid: c?.uid, refund: cost } });
       log(st, `${nm(p)} compra ${c ? def(c.id).name : 'la de arriba del mazo de tesoros'} por ${cost}¢.`, c?.id);
       bump(st, 'buy', p, { card: c?.id });
+      layer(st, fire(st, 'declareBuy', { p, slot: a.slot }));
       return true;
     }
     case 'end': {

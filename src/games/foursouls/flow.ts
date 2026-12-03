@@ -5,7 +5,7 @@
 import type { PlayerId } from '../../core/types';
 import { def, pool } from './cards';
 import {
-  active, allMons, atkOf, attackable, behave, bump, count, d6, discard, draw, findItem, findMon, freshTurn, has,
+  active, ANY, allMons, atkOf, attackable, behave, bump, count, d6, discard, draw, findItem, findMon, freshTurn, has,
   holders, inCombat, isGuppy, left, log, maxHp, monAtk, monDef, monEv, monLeft, newItem, newMon, nm, now, order,
   right, rint, soulsOf, uid, WINDOW_MS, HOOK, mod, sources, roomsIn, hasRoom,
   type Ask, type Card, type Soul, type DeckK, type Item, type Job, type Mon, type Opt, type SItem, type State,
@@ -30,6 +30,7 @@ export function fire(st: State, ev: string, e: Record<string, any>): Job[] {
     const f = HOOK[s.id]?.on?.[ev];
     if (f) { const r = f(st, s, e); if (r) out.push(...r); }
   }
+  for (const f of ANY[ev] ?? []) { const r = f(st, e); if (r) out.push(...r); }
   return out;
 }
 
