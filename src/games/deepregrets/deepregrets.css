@@ -572,7 +572,7 @@
 .dr-info{max-width:380px}
 
 /* Reglamento y qué pasó */
-.dr-helps-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dr-helps-b{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
 .dr-helps-b .btn{min-height:44px;font-size:14px}
 .dr-sec .dr-man{margin-top:0}
 .dr-login{animation:dr-in .3s var(--ease-out)}
