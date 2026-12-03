@@ -342,7 +342,7 @@ function playableLoot(st: State, p: PlayerId, c: Card) {
 
 /** Para la barra del modo prueba. */
 export function debugLabels(st: State): Record<PlayerId, string> {
-  return Object.fromEntries(st.seats.map((p) => [p, `${soulsOf(st.P[p])}♥ ${st.P[p].cents}¢`]));
+  return Object.fromEntries(st.seats.map((p) => [p, `${soulsOf(st.P[p])} almas · ${st.P[p].cents}¢`]));
 }
 
 export { FX, couldRespond, allMons };

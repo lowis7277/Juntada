@@ -2,11 +2,12 @@
 import type { GameDef } from '../core/types';
 import { crown } from './crown';
 import { deepregrets } from './deepregrets';
+import { foursouls } from './foursouls';
 import { hilt } from './hilt';
 import { lobos } from './lobos';
 import { pescador } from './pescador';
 import { truco } from './truco';
 
-export const GAME_LIST: GameDef[] = [pescador, crown, truco, lobos, hilt, deepregrets];
+export const GAME_LIST: GameDef[] = [pescador, crown, truco, lobos, hilt, deepregrets, foursouls];
 
 export const GAMES: Record<string, GameDef> = Object.fromEntries(GAME_LIST.map((g) => [g.id, g]));
