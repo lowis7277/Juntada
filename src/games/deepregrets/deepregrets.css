@@ -654,3 +654,5 @@
 .dr-focus .dr-detail{gap:12px}
 .dr-focus-back{min-height:42px;font-size:15px;animation:dr-glow 1s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.dr.dr-focus,.dr-focus-back{animation:none}}
+.dr-scenes{display:grid;gap:8px;padding:10px;border:2px dashed var(--line);border-radius:12px}
+.dr-scenes .btn{min-height:44px;font-size:14px}

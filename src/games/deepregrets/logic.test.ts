@@ -398,3 +398,55 @@ describe('partida entera al azar', () => {
     }
   });
 });
+
+describe('escenas de prueba', () => {
+  /** Todas las cartas y dados de la partida, por uid: ninguno se duplica ni se pierde. */
+  const everything = (st: State) => {
+    const ids: string[] = [];
+    for (const sh of st.sea) ids.push(...sh.map((c) => c.uid));
+    for (const g of st.grave) ids.push(...g.map((c) => c.uid));
+    for (const d of Object.values(st.decks)) ids.push(...d.map((c) => c.uid));
+    ids.push(...st.regDeck.map((r) => r.uid), ...st.regDisc.map((r) => r.uid), ...st.bag.map((d) => d.id));
+    for (const p of st.seats) {
+      const P = st.P[p];
+      ids.push(...P.hand.map((c) => c.uid), ...P.shown.map((c) => c.uid), ...P.items.map((c) => c.uid), ...P.dinks.map((c) => c.uid));
+      ids.push(...P.mounted.flatMap((c) => (c ? [c.uid] : [])), ...(P.cloche ? [P.cloche.uid] : []), ...P.regrets.map((r) => r.uid));
+      ids.push(...P.fresh.map((d) => d.id), ...P.spent.map((d) => d.id));
+    }
+    return ids;
+  };
+  it('fuera del modo prueba no hacen nada', () => {
+    const st = start(3);
+    expect(go(st, 'a', { t: 'scene', k: 'port' })).toBe(false);
+  });
+  it('Puerto: te toca, con plata, peces, objetos y lugar para montar; no se duplica nada', () => {
+    const st = create(['a', 'b', 'c'], { debug: true });
+    drain(st);
+    const before = everything(st).sort();
+    expect(go(st, 'b', { t: 'scene', k: 'port' })).toBe(true);
+    const after = everything(st);
+    expect(new Set(after).size).toBe(after.length);
+    expect(after.sort()).toEqual(before);
+    const v = view(st, 'b');
+    const me = v.players.find((p) => p.id === 'b')!;
+    expect(v.cur).toBe('b');
+    expect(v.can.main).toBe(true);
+    expect(me.loc).toBe('port');
+    expect(me.bucks).toBeGreaterThan(0);
+    expect(v.mine!.hand.length).toBeGreaterThanOrEqual(4);
+    expect(me.mounted.filter((m) => !m).length).toBe(2);
+    expect(me.regrets).toBe(4);
+    expect(go(st, 'b', { t: 'shop', shop: 'rod', price: 1, disc: [], ring: false })).toBe(true);
+  });
+  it('Mar: te toca en la II, con dados, la Calavera y el Ataúd a la vista', () => {
+    const st = create(['a', 'b'], { debug: true });
+    drain(st);
+    expect(go(st, 'a', { t: 'scene', k: 'sea' })).toBe(true);
+    const v = view(st, 'a');
+    const me = v.players.find((p) => p.id === 'a')!;
+    expect(me.loc).toBe('sea');
+    expect(me.depth).toBe(2);
+    expect(v.can.cast.length).toBeGreaterThan(0);
+    expect(me.shown.map((c) => c.id).sort()).toEqual(['ironCoffin', 'whisperingSkull']);
+  });
+});

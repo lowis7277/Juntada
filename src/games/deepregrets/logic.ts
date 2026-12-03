@@ -12,6 +12,8 @@ import {
   type Ask, type Card, type Cost, type Die, type Final, type Note, type Phase, type State,
 } from './engine';
 
+import { scene, type SceneK } from './scenes';
+
 export type { State } from './engine';
 export { __setRng } from './engine';
 
@@ -34,7 +36,9 @@ export type Action =
   | { t: 'sell'; ti: number; fish: string[] }
   | { t: 'mount'; ti: number; put: { uid: string; slot: number }[] }
   | { t: 'shop'; ti: number; shop: ShopKind; price: number; disc: string[]; ring: boolean }
-  | { t: 'pass'; ti: number };
+  | { t: 'pass'; ti: number }
+  /** Solo en el modo prueba: salta a una escena armada para probar (scenes.ts). */
+  | { t: 'scene'; ti: number; k: SceneK };
 
 export function create(ids: PlayerId[], opts: { debug: boolean } = { debug: false }): State {
   const st = E.create(ids, opts);
@@ -79,6 +83,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
   const P = st.P[p];
   switch (a.t) {
     case 'cast': return doCast(st, p, a.s);
+    case 'scene': return (a.k === 'port' || a.k === 'sea') && scene(st, p, a.k);
     case 'pay': return Array.isArray(a.dice) && doPay(st, p, a.dice);
     case 'dink': return doDink(st, p, a.die ?? null);
     case 'auto': return doAuto(st, p, a.uid);

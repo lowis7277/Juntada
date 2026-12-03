@@ -16,6 +16,7 @@ import type { Ask, Card, Die, LogLine, Opt } from './engine';
 import { TUTORIAL } from './tutorial';
 import { Manual } from './manual';
 import { img } from './img';
+import { SCENE_NAME, type SceneK } from './scenes';
 import './deepregrets.css';
 
 type P = { view: View; api: GameApi };
@@ -221,6 +222,15 @@ export function Screen({ view, api }: P) {
       </section>
 
       <LastLog view={view} api={api} onAll={() => setSheet({ k: 'log' })} />
+
+      {api.debug && (
+        <section className="dr-sec dr-scenes">
+          <h3 className="dr-sh">Modo prueba <small>salta a una escena armada, le toca a quien la elige</small></h3>
+          {(Object.keys(SCENE_NAME) as SceneK[]).map((k) => (
+            <button key={k} type="button" className="btn ghost" onClick={() => { send(api, view, { t: 'scene', k }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{SCENE_NAME[k]}</button>
+          ))}
+        </section>
+      )}
 
       <Avisos view={view} api={api} />
       {me && <Robaste view={view} me={me} />}
