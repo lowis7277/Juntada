@@ -141,7 +141,7 @@ m/holy-chest | Holy Chest | evento | Tirá. 1-2: prevení los próximos 2 de da�
 m/holy-mulligan | Holy Mulligan | 1/3/1 | Cuando muere, expandí los espacios de monstruo en 2. El jugador activo puede atacar una vez adicional este turno. | 3¢ | 0
 m/isaac | Isaac! | 7/3/1 | (ícono de jefe final) Cada vez que recibe daño, el jugador activo elige un jugador vivo: le hace 1 de daño. | +1 tesoro | 2
 m/krampus | Krampus | 4/4/2 | El jugador activo debe atacarlo una vez cada turno si puede. | +1 tesoro | 1
-m/moms-heart | Mom's Heart! | 8/4/2 | Cuando un jugador gana esta alma, elige al jugador con más almas (o uno de los empatados): ese jugador gana la partida. | <3 (corazón: ¿curá?) | 2
+m/moms-heart | Mom's Heart! | 8/4/2 | Cuando un jugador gana esta alma, elige al jugador con más almas (o uno de los empatados): ese jugador gana la partida. | — | 2
 m/monstro-ii | Monstro II | 5/4/1 | (ícono calavera) Cada vez que hace daño de combate, el jugador activo tira. 1-3: 1 de daño al jugador de tu derecha. 4-6: al de tu izquierda. | +1 tesoro | 1
 m/nerve-ending | Nerve Ending | 4/2/1 | — | 3¢ | 0
 m/roundy | Roundy | 3/4/2 | Cada vez que hace daño de combate, 1 de daño a cada otro monstruo. | 6¢ | 0
@@ -152,7 +152,7 @@ m/the-fallen | The Fallen | 4/5/2 | Cuando muere, mirá las 5 de arriba del mazo
 m/troll-bombs-fsp | Troll Bombs! | = m/troll-bombs (copia)
 m/tumor | Tumor | 2/5/2 | Cada vez que recibe daño, 1 de daño a cada jugador no activo. | 6¢ | 0
 m/widow | Widow | 3/4/1 | — | loot 2 | 1
-#### Tesoros fsp (más copia de Daddy Long Legs)
+#### Tesoros fsp
 t/1-up | 1-Up | [P] Cuando fueras a morir en tu turno, destruí esto: prevení la muerte, curate al máximo y cancelá tu ataque. Podés atacar una vez adicional este turno.
 t/20-20 | 20/20 | [A ↷] Sumá hasta 2 a una tirada de ataque.
 t/abaddon | Abaddon | [P] +3 ataque. Cada vez que recibís daño, ¡morís!
@@ -203,7 +203,7 @@ l/lil-battery-fsp | Lil Battery | = l/lil-battery
 l/pills-fsp | Pills! | = l/pills
 l/pills-fsp-2 | Pills! | = l/pills
 l/pills-fsp-3 | Pills! | = l/pills
-t/daddy-long-legs | Daddy Long Legs | = m/daddy-long-legs
+t/daddy-long-legs | Daddy Long Legs | [P] Al inicio de tu turno, 1 de daño a un monstruo o jugador.
 
 ### PROMOS (promo)
 #### Promo: cartas sueltas (en TTS sin mazo; reclasificadas por su tipo real)
@@ -215,7 +215,7 @@ c/tapeworm | Tapeworm | 2/1 | inicial: Pink Proglottid
 c/pink-proglottid | Pink Proglottid | [A ↷] Poné un contador huevo en un jugador o monstruo, o sacale uno. [P] Cada vez que un jugador o monstruo con contador huevo muere, cada jugador sin contador huevo hace loot igual a los contadores huevo que tenía. Eterno
 #### Monstruos promo
 m/henry | Henry | 1/6/0 | Cuando el atacante falla una tirada de ataque, cancelá el ataque y ponelo al fondo del mazo de monstruos. | +1 tesoro | 0
-m/it-lives | It Lives! | 8/3/4 | Cuando un jugador gana esta alma, elige al jugador con más almas (o uno de los empatados): ese jugador gana. | <3 | 2
+m/it-lives | It Lives! | 8/3/4 | Cuando un jugador gana esta alma, elige al jugador con más almas (o uno de los empatados): ese jugador gana. | — | 2
 m/the-bloat-promo | The Bloat (B) | 4/4/2 | Cada vez que recibe daño, 1 de daño a un jugador que elige el jugador activo. | +1 tesoro | 1
 m/the-bloat-promo-2 | The Bloat (A) | 5/3/2 | Cuando se pone en un espacio de monstruo o muere, 2 de daño a un jugador no activo al azar. | +1 tesoro | 1
 m/dick-knot | Dick Knot! | 6/1/1 | Cada vez que un jugador declara un ataque, poné un contador acá. +1 evasión y +1 ataque por contador. Al inicio de cada turno, si tiene 6+ contadores, muere junto con el jugador activo. | 1¢ | 0

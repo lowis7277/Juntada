@@ -2,15 +2,15 @@
 // `pick` dice qué se elige al jugarla (antes de que vaya a la pila, a la vista de todos) y `res` qué hace
 // al resolverse. También están los efectos que se disparan solos (tiradas, eventos, triggers).
 import type { PlayerId } from '../../core/types';
-import { def } from './cards';
+import { base, def } from './cards';
 import {
-  active, allMons, behave, bump, count, d6, deckOf, discard, draw, findItem, findMon, has, holders, inCombat, log, maxHp,
+  active, allMons, behave, bump, count, d6, deckOf, discard, draw, findItem, findMon, has, hasRoom, holders, inCombat, log, maxHp, roomsIn,
   monDef, newItem, newMon, nm, order, peek, rint, soulsOf, uid, DECK_NAME,
   type Card, type DeckK, type Item, type Job, type Opt, type SItem, type State,
 } from './engine';
 import {
-  ask, cancelAllAndEnd, cancelItem, cardOpt, clamp, deckOpts, destroyItem, gain, gainItem, H, job, layer, lootN, lose,
-  moveItem, monOpt, now_, playerOpt, pushStack, refillShop, roll, textOpt, YESNO,
+  ask, cancelAllAndEnd, cancelItem, cardOpt, clamp, deckOpts, destroyItem, fire as fireFx, gain, gainItem, H, job, layer, lootN, lose,
+  gainSoul, moveItem, monOpt, now_, onPlace, playerOpt, pushStack, refillShop, roll, textOpt, YESNO,
 } from './flow';
 
 // ---------- descripción de un efecto ----------
@@ -30,42 +30,46 @@ export interface Ab extends Fx {
   cents?: number;
   counters?: number;
   destroy?: boolean;
+  /** Cuesta descartar cartas de loot (se eligen al usarla; quedan en d.paid). */
+  discard?: number;
+  /** Cuesta vida (pagá 1 vida). */
+  life?: number;
 }
 export const FX: Record<string, Fx> = {};
 export const ABIL: Record<string, Ab[]> = {};
 
 // ---------- ayudas para elegir ----------
-const P_ = (k: string) => k.slice(2);
-const players = (st: State, f: (q: PlayerId) => boolean = () => true): Opt[] => st.seats.filter(f).map((q) => playerOpt(st, q));
-const pm = (st: State): Opt[] => [...players(st), ...allMons(st).map(({ m }) => monOpt(st, m))];
-const mons = (st: State, f: (m: ReturnType<typeof allMons>[number]['m']) => boolean = () => true): Opt[] => allMons(st).filter(({ m }) => f(m)).map(({ m }) => monOpt(st, m));
-const rolls = (st: State, f: (r: SItem) => boolean = () => true): Opt[] =>
+export const P_ = (k: string) => k.slice(2);
+export const players = (st: State, f: (q: PlayerId) => boolean = () => true): Opt[] => st.seats.filter(f).map((q) => playerOpt(st, q));
+export const pm = (st: State): Opt[] => [...players(st), ...allMons(st).map(({ m }) => monOpt(st, m))];
+export const mons = (st: State, f: (m: ReturnType<typeof allMons>[number]['m']) => boolean = () => true): Opt[] => allMons(st).filter(({ m }) => f(m)).map(({ m }) => monOpt(st, m));
+export const rolls = (st: State, f: (r: SItem) => boolean = () => true): Opt[] =>
   st.stack.filter((x) => x.k === 'roll' && f(x)).map((r) => textOpt(`s:${r.uid}`, `${r.v}`, `${nm(r.p)} · ${r.label}`));
-const items = (st: State, f: (it: Item, q: PlayerId) => boolean): Opt[] =>
+export const items = (st: State, f: (it: Item, q: PlayerId) => boolean): Opt[] =>
   st.seats.flatMap((q) => st.P[q].items.filter((it) => f(it, q)).map((it) => ({ ...cardOpt(it, nm(q)), k: `i:${it.uid}` })));
-const decks = (): Opt[] => deckOpts();
-const nums = (a = 1, b = 6): Opt[] => Array.from({ length: b - a + 1 }, (_, i) => textOpt(String(a + i), String(a + i)));
-const modes = (...xs: string[]): Opt[] => xs.map((x, i) => textOpt(`o${i}`, x));
-const one = (title: string, opts: Opt[], text?: string): Q => ({ title, opts, text, min: 1, max: 1 });
+export const decks = (): Opt[] => deckOpts();
+export const nums = (a = 1, b = 6): Opt[] => Array.from({ length: b - a + 1 }, (_, i) => textOpt(String(a + i), String(a + i)));
+export const modes = (...xs: string[]): Opt[] => xs.map((x, i) => textOpt(`o${i}`, x));
+export const one = (title: string, opts: Opt[], text?: string): Q => ({ title, opts, text, min: 1, max: 1 });
 
 /** Una sola elección. */
-const pick1 = (f: (st: State, p: PlayerId, d: Record<string, any>) => Q) => (st: State, p: PlayerId, picks: string[], d: Record<string, any>) => (picks.length ? null : f(st, p, d));
+export const pick1 = (f: (st: State, p: PlayerId, d: Record<string, any>) => Q) => (st: State, p: PlayerId, picks: string[], d: Record<string, any>) => (picks.length ? null : f(st, p, d));
 
 /** Lo que hacen las tiradas de "tirá. 1-2: …". */
-type Out = (st: State, p: PlayerId) => Job[];
-const G = (n: number): Out => (_st, p) => [job('gain', p, { n })];
-const L = (n: number): Out => (_st, p) => [job('loot', p, { n })];
-const D = (n: number): Out => (_st, p) => [job('dmg', p, { to: `p:${p}`, n })];
-const LOSE = (n: number): Out => (_st, p) => [job('lose', p, { n })];
-const T = (n: number): Out => (_st, p) => [job('treasure', p, { n })];
-const NADA: Out = () => [];
-const each = (o: (q: PlayerId) => Job): Out => (st) => order(st).map(o);
+export type Out = (st: State, p: PlayerId) => Job[];
+export const G = (n: number): Out => (_st, p) => [job('gain', p, { n })];
+export const L = (n: number): Out => (_st, p) => [job('loot', p, { n })];
+export const D = (n: number): Out => (_st, p) => [job('dmg', p, { to: `p:${p}`, n })];
+export const LOSE = (n: number): Out => (_st, p) => [job('lose', p, { n })];
+export const T = (n: number): Out => (_st, p) => [job('treasure', p, { n })];
+export const NADA: Out = () => [];
+export const each = (o: (q: PlayerId) => Job): Out => (st) => order(st).map(o);
 /** Tabla de 6 resultados. */
-const table = (...xs: Out[]) => xs;
-const by3 = (a: Out, b: Out, c: Out) => table(a, a, b, b, c, c);
+export const table = (...xs: Out[]) => xs;
+export const by3 = (a: Out, b: Out, c: Out) => table(a, a, b, b, c, c);
 
 /** Un efecto que solo tira y hace algo según el número. */
-function rollFx(why: string, t: Out[]): Fx['res'] {
+export function rollFx(why: string, t: Out[]): Fx['res'] {
   return (st, j) => {
     if (j.roll == null) { roll(st, j, why); return; }
     now_(st, ...t[j.roll - 1](st, j.p));
@@ -73,12 +77,12 @@ function rollFx(why: string, t: Out[]): Fx['res'] {
 }
 
 // ---------- ayudas de efectos ----------
-function shield(st: State, to: string, n: number | 'all', host = false) {
+export function shield(st: State, to: string, n: number | 'all', host = false) {
   const [k, id] = to.split(':');
   if (k === 'p') { st.P[id].shields.push(host ? ({ n, host: true } as any) : { n }); log(st, `${nm(id)} va a prevenir ${n === 'all' ? 'el próximo daño' : `${n} de daño`}.`); }
   else { const f = findMon(st, id); if (f) f.m.shields.push({ n }); }
 }
-function changeRoll(st: State, k: string, f: (r: SItem) => void) {
+export function changeRoll(st: State, k: string, f: (r: SItem) => void) {
   const r = st.stack.find((x) => `s:${x.uid}` === k && x.k === 'roll');
   if (!r) return;
   f(r);
@@ -86,19 +90,19 @@ function changeRoll(st: State, k: string, f: (r: SItem) => void) {
   log(st, `La tirada queda en ${r.v}.`);
   bump(st, 'reroll', r.p, { v: r.v });
 }
-const reroll = (st: State, k: string) => changeRoll(st, k, (r) => {
+export const reroll = (st: State, k: string) => changeRoll(st, k, (r) => {
   r.base = d6();
   if (r.base !== 1) return;
   for (const q of holders(st, 't/dads-lost-coin')) layer(st, [job('dadsCoin', q, { r: r.uid })]);
   if (has(st.P[r.p], 't/sacred-heart')) layer(st, [job('sacredHeart', r.p, { r: r.uid })]);
 });
-const addRoll = (st: State, k: string, n: number) => changeRoll(st, k, (r) => { r.d.mod = (r.d.mod ?? 0) + n; });
-const setRoll = (st: State, k: string, n: number) => changeRoll(st, k, (r) => { r.base = n; r.d.mod = 0; });
-function rechargeItem(st: State, u: string) {
+export const addRoll = (st: State, k: string, n: number) => changeRoll(st, k, (r) => { r.d.mod = (r.d.mod ?? 0) + n; });
+export const setRoll = (st: State, k: string, n: number) => changeRoll(st, k, (r) => { r.base = n; r.d.mod = 0; });
+export function rechargeItem(st: State, u: string) {
   const f = findItem(st, u);
   if (f && !f.it.charged) { f.it.charged = true; log(st, `Se recarga ${def(f.it.id).name}.`, f.it.id); }
 }
-function steal(st: State, p: PlayerId, k: string) {
+export function steal(st: State, p: PlayerId, k: string) {
   if (k.startsWith('i:')) {
     const f = findItem(st, k.slice(2));
     if (!f || f.it.eternal) return;
@@ -114,9 +118,9 @@ function steal(st: State, p: PlayerId, k: string) {
     refillShop(st);
   }
 }
-const otherNonEternal = (st: State, p: PlayerId) => items(st, (it, q) => q !== p && !it.eternal);
-const shopOpts = (st: State): Opt[] => st.shop.flatMap((c, i) => (c ? [{ ...cardOpt(c, 'Tienda'), k: `shop:${i}` }] : []));
-function stealRandomLoot(st: State, p: PlayerId, from: PlayerId) {
+export const otherNonEternal = (st: State, p: PlayerId) => items(st, (it, q) => q !== p && !it.eternal);
+export const shopOpts = (st: State): Opt[] => st.shop.flatMap((c, i) => (c ? [{ ...cardOpt(c, 'Tienda'), k: `shop:${i}` }] : []));
+export function stealRandomLoot(st: State, p: PlayerId, from: PlayerId) {
   const H_ = st.P[from].hand;
   if (!H_.length) return;
   const c = H_.splice(rint(H_.length), 1)[0];
@@ -164,7 +168,7 @@ H.replaceMon = (st, j) => {
 H.putTop = (st, j) => {
   const c = draw(st, 'monster');
   if (!c) return;
-  if (def(c.id).kind === 'monster') { st.mons[j.d.slot].push(newMon(c)); log(st, `${def(c.id).name} aparece en un espacio.`, c.id); bump(st, 'reveal', j.p, { card: c.id }); return; }
+  if (def(c.id).kind === 'monster') { const m = newMon(c); st.mons[j.d.slot].push(m); log(st, `${def(c.id).name} aparece en un espacio.`, c.id); bump(st, 'reveal', j.p, { card: c.id }); now_(st, ...onPlace(st, m)); return; }
   log(st, `Sale ${def(c.id).name}.`, c.id);
   now_(st, job('nonMonster', active(st), { card: c }), job('putTop', j.p, j.d));
 };
@@ -179,7 +183,7 @@ H.rechargeAll = (st, j) => { for (const it of st.P[j.p].items) it.charged = true
 // ---------- loot ----------
 const coins: [string, number][] = [['l/a-penny', 1], ['l/2-cents', 2], ['l/3-cents', 3], ['l/4-cents', 4], ['l/a-nickel', 5], ['l/a-dime', 10]];
 for (const [id, n] of coins) FX[id] = { res: (st, j) => gain(st, j.p, n) };
-const dmgPick = (n: number): Fx => ({
+export const dmgPick = (n: number): Fx => ({
   pick: pick1((st) => one(`¿A quién le hacés ${n} de daño?`, pm(st))),
   res: (st, j) => now_(st, job('dmg', j.p, { to: j.d.picks[0], n, by: j.p, src: j.d.id })),
 });
@@ -189,7 +193,7 @@ FX['l/butter-bean'] = {
   pick: pick1((st) => one('¿Qué cancelás?', st.stack.filter((x) => x.k === 'loot' || x.k === 'abil').map((x) => textOpt(`s:${x.uid}`, x.label, nm(x.p))))),
   res: (st, j) => cancelItem(st, j.d.picks[0].slice(2)),
 };
-const rerollFx: Fx = { pick: pick1((st) => one('¿Qué tirada se vuelve a tirar?', rolls(st))), res: (st, j) => reroll(st, j.d.picks[0]) };
+export const rerollFx: Fx = { pick: pick1((st) => one('¿Qué tirada se vuelve a tirar?', rolls(st))), res: (st, j) => reroll(st, j.d.picks[0]) };
 FX['l/dice-shard'] = rerollFx;
 FX['l/lil-battery'] = {
   pick: pick1((st) => one('¿Qué objeto recargás?', items(st, (it) => !it.charged && !!def(behave(it)).act))),
@@ -238,7 +242,7 @@ FX['l/ii-the-high-priestess'] = {
   pick: pick1((st) => one('¿A quién?', pm(st), 'Tirás un dado y le hacés ese daño.')),
   res: (st, j) => { if (j.roll == null) { roll(st, j, 'The High Priestess'); return; } now_(st, job('dmg', j.p, { to: j.d.picks[0], n: j.roll, by: j.p })); },
 };
-const buff = (f: (st: State, q: PlayerId) => void, text: string): Fx => ({
+export const buff = (f: (st: State, q: PlayerId) => void, text: string): Fx => ({
   pick: pick1((st) => one('¿A quién?', players(st))),
   res: (st, j) => { const q = P_(j.d.picks[0]); f(st, q); log(st, `${nm(q)} ${text}.`); },
 });
@@ -297,14 +301,14 @@ for (const id of ['l/purple-heart', 'l/golden-horseshoe', 'l/cains-eye', 'l/swal
 H.lootDone = (st, j) => {
   const c: Card = j.d.card;
   const d = def(c.id);
-  if (c.id === 'l/lost-soul') { st.P[j.p].souls.push({ ...c, v: 1 }); log(st, `${nm(j.p)} gana un alma (Lost Soul).`, c.id); bump(st, 'soul', j.p, { card: c.id }); return; }
+  if (c.id === 'l/lost-soul') { gainSoul(st, j.p, { ...c, v: 1 }); return; }
   if (d.trinket) { st.P[j.p].items.push(newItem(c)); log(st, `${d.name} queda en juego frente a ${nm(j.p)}.`, c.id); return; }
   if (c.id === 'l/xix-the-sun') { st.decks.loot.push(c); return; }
   discard(st, c);
 };
 
 // ---------- objetos iniciales ----------
-const rollPick = (title = '¿Qué tirada?', f?: (r: SItem) => boolean) => pick1((st) => one(title, rolls(st, f)));
+export const rollPick = (title = '¿Qué tirada?', f?: (r: SItem) => boolean) => pick1((st) => one(title, rolls(st, f)));
 ABIL['c/the-d6'] = [{ label: 'Volver a tirar', tap: true, ...rerollFx }];
 ABIL['c/yum-heart'] = [{ label: 'Prevenir daño', tap: true, pick: pick1((st) => one('¿Quién previene el próximo daño?', pm(st))), res: (st, j) => shield(st, j.d.picks[0], 'all') }];
 ABIL['c/slight-of-hand'] = [{ label: 'Ordenar un mazo', tap: true, pick: pick1(() => one('¿Qué mazo?', decks())), res: (st, j) => now_(st, job('reorder', j.p, { deck: j.d.picks[0], n: 5 })) }];
@@ -377,13 +381,12 @@ ABIL['c/the-bone'] = [
   { label: '1 de daño', counters: 2, pick: pick1((st) => one('¿A quién?', pm(st))), res: (st, j) => now_(st, job('dmg', j.p, { to: j.d.picks[0], n: 1, by: j.p })) },
   { label: 'Volverse un alma', counters: 5, res: (st, j) => becomeSoul(st, j.p, j.d.item) },
 ];
-function becomeSoul(st: State, p: PlayerId, u: string) {
+export function becomeSoul(st: State, p: PlayerId, u: string) {
   const f = findItem(st, u);
   if (!f) return;
   st.P[f.p].items = st.P[f.p].items.filter((x) => x !== f.it);
-  st.P[p].souls.push({ uid: f.it.uid, id: f.it.id, v: 1 });
-  log(st, `${def(f.it.id).name} se vuelve un alma de ${nm(p)}.`, f.it.id);
-  bump(st, 'soul', p, { card: f.it.id });
+  log(st, `${def(f.it.id).name} se vuelve un alma.`, f.it.id);
+  gainSoul(st, p, { uid: f.it.uid, id: f.it.id, v: 1 });
 }
 
 // ---------- tesoros con habilidad ----------
@@ -498,9 +501,7 @@ ABIL['t/pandoras-box'] = [{
     if (j.roll === 6) {
       const c: Card = j.d.gone;
       st.disc.treasure = st.disc.treasure.filter((x) => x.uid !== c.uid);
-      st.P[j.p].souls.push({ ...c, v: 1 });
-      log(st, `Pandora's Box se vuelve un alma de ${nm(j.p)}.`, c.id);
-      bump(st, 'soul', j.p, { card: c.id });
+      gainSoul(st, j.p, { ...c, v: 1 });
       return;
     }
     now_(st, ...outs[j.roll - 1](st, j.p));
@@ -591,7 +592,7 @@ const rshuffleLocal = <T,>(xs: T[]) => { const a = xs.slice(); for (let i = a.le
 // ---------- eventos del mazo de monstruos ----------
 H.event = (st, j) => {
   const a = active(st);
-  const id: string = j.d.id;
+  const id: string = base(j.d.id);
   switch (id) {
     case 'm/troll-bombs': now_(st, job('dmg', a, { to: `p:${a}`, n: 2, src: id })); return;
     case 'm/mega-troll-bomb': now_(st, ...order(st).map((q) => job('dmg', a, { to: `p:${q}`, n: 2, src: id }))); return;
@@ -825,19 +826,28 @@ H.dadsCoin = (st, j) => {
 
 // ---------- jugar cartas y usar objetos ----------
 export function getFx(kind: 'loot' | 'abil', id: string, ab = 0): Fx | null {
-  return kind === 'loot' ? FX[id] ?? null : ABIL[id]?.[ab] ?? null;
+  return kind === 'loot' ? FX[id] ?? FX[base(id)] ?? null : ABIL[id]?.[ab] ?? null;
 }
-export function abilitiesOf(it: Item): Ab[] { return ABIL[behave(it)] ?? []; }
+/** De qué carta salen las habilidades de un objeto ahora (Re-Isaac y Cow on a Trash Farm las cambian). */
+export function abilKey(st: State, it: Item): string {
+  if (st.rooms.some((r) => r[r.length - 1]?.id === 'r/the-isaac-of-isaac-re-isaac')) return 'isaac:reroll';
+  const own = st.seats.find((q) => st.P[q].items.includes(it));
+  if (own && st.P[own].f.cow) return '';
+  return behave(it);
+}
+export function abilitiesOf(it: Item, st?: State): Ab[] { return ABIL[st ? abilKey(st, it) : behave(it)] ?? []; }
 
 /** Se puede pagar y usar esta habilidad ahora (sin mirar la ventana). */
 export function abilReady(st: State, p: PlayerId, it: Item, i: number): boolean {
-  const ab = abilitiesOf(it)[i];
+  const ab = abilitiesOf(it, st)[i];
   if (!ab) return false;
   const P = st.P[p];
   if (ab.tap && !it.charged) return false;
   if (ab.cents && P.cents < ab.cents) return false;
   if (ab.counters && it.counters < ab.counters) return false;
   if (ab.destroy && it.eternal) return false;
+  if (ab.discard && P.hand.length < ab.discard) return false;
+  if (ab.life && P.dead) return false;
   if (ab.ok && !ab.ok(st, p, { item: it.uid })) return false;
   if (ab.pick) { const q = ab.pick(st, p, [], { item: it.uid }); if (q && q.opts.length < (q.min ?? 1)) return false; }
   return true;
@@ -865,7 +875,7 @@ export function couldRespond(st: State, p: PlayerId, top: SItem): boolean {
   if (top.p === p && top.k !== 'roll') return false;
   const P = st.P[p];
   if (P.hand.length && lootPlays(st, p)) return true;
-  return P.items.some((it) => abilitiesOf(it).some((_, i) => abilReady(st, p, it, i)));
+  return P.items.some((it) => abilitiesOf(it, st).some((_, i) => abilReady(st, p, it, i)));
 }
 
 /** Prepara un loot o una habilidad: lo que se elige antes, y después a la pila. */
@@ -875,8 +885,24 @@ H.prep = (st, j) => {
   if (!fx) return;
   if (j.ans) {
     if (j.ans[0] === '__cancel') { undoPrep(st, j); return; }
-    d.picks.push(...j.ans);
+    if (d.costAsk) { d.costAns = j.ans; delete d.costAsk; }
+    else d.picks.push(...j.ans);
     delete j.ans;
+  }
+  // Costo: descartar loot (se elige antes que el resto).
+  const cost = (fx as Ab).discard;
+  if (cost && !d.paid) {
+    const P = st.P[j.p];
+    if (j.d.costAns) {
+      d.paid = j.d.costAns.map((u: string) => P.hand.find((c) => c.uid === u)).filter(Boolean);
+      P.hand = P.hand.filter((c) => !d.paid.includes(c));
+      for (const c of d.paid) discard(st, c);
+      log(st, `${nm(j.p)} descarta ${d.paid.map((c: Card) => def(c.id).name).join(', ')}.`);
+    } else {
+      ask(st, j, { title: `Descartá ${cost === 1 ? 'un loot' : `${cost} loot`} para usarlo`, opts: P.hand.map((c) => cardOpt(c)), min: cost, max: cost, cancel: true, pub: `${nm(j.p)} está eligiendo` });
+      j.d.costAsk = true;
+      return;
+    }
   }
   const q = fx.pick?.(st, j.p, d.picks, d);
   if (q) {
@@ -886,11 +912,14 @@ H.prep = (st, j) => {
   }
   const name = def(d.id).name;
   const tg = d.picks.map((k: string) => targetName(st, k)).filter(Boolean).join(', ');
-  pushStack(st, { uid: uid(st, d.kind === 'loot' ? 'l' : 'a'), k: d.kind, p: j.p, id: d.id, label: tg ? `${name} → ${tg}` : name, d: { picks: d.picks, card: d.card, item: d.item, ab: d.ab, gone: d.gone } });
+  pushStack(st, { uid: uid(st, d.kind === 'loot' ? 'l' : 'a'), k: d.kind, p: j.p, id: d.id, label: tg ? `${name} → ${tg}` : name, d: { picks: d.picks, card: d.card, item: d.item, ab: d.ab, gone: d.gone, paid: d.paid, room: d.room, copy: d.copy } });
   log(st, `${nm(j.p)} ${d.kind === 'loot' ? 'juega' : 'usa'} ${name}${tg ? ` (${tg})` : ''}.`, d.id);
   bump(st, d.kind === 'loot' ? 'play' : 'use', j.p, { card: d.id });
   // Al activar un objeto.
-  if (d.kind === 'abil') {
+  if (d.kind === 'abil' && !d.room) {
+    st.P[j.p].t.uses = (st.P[j.p].t.uses ?? 0) + 1;
+    if (hasRoom(st, 'r/static-shock')) now_(st, job('dmg', j.p, { to: `p:${j.p}`, n: 1, src: 'r/static-shock' }));
+    now_(st, ...fireFx(st, 'use', { p: j.p, item: d.item, id: d.id }));
     if (has(st.P[j.p], 't/shiny-rock')) now_(st, job('gain', j.p, { n: count(st.P[j.p], 't/shiny-rock') }));
     const c = st.combat;
     if (c && c.p === j.p) { const f = findMon(st, c.mon); if (f?.m.id === 'm/gurdy-jr') now_(st, job('dmg', j.p, { to: `p:${j.p}`, n: 1, src: 'm/gurdy-jr' })); }
@@ -913,20 +942,23 @@ function undoPrep(st: State, j: Job) {
     if (d.usedChar) P.charOn = true; else P.plays++;
     return;
   }
-  const f = findItem(st, d.item);
   const ab = getFx('abil', d.id, d.ab) as Ab;
+  if (d.room) { if (ab.cents) P.cents += ab.cents; if (ab.life) P.dmg = Math.max(0, P.dmg - ab.life); if (d.paid) for (const c of d.paid) { st.disc.loot = st.disc.loot.filter((x) => x.uid !== c.uid); P.hand.push(c); } return; }
+  const f = findItem(st, d.item);
   if (d.gone) { P.items.push(d.gone); st.disc.treasure = st.disc.treasure.filter((x) => x.uid !== d.gone.uid); }
   const it = f?.it ?? (d.gone as Item | undefined);
   if (it && ab.tap) it.charged = true;
   if (ab.cents) P.cents += ab.cents;
   if (it && ab.counters) it.counters += ab.counters;
+  if (ab.life) st.P[j.p].dmg = Math.max(0, st.P[j.p].dmg - ab.life);
+  if (d.paid) for (const c of d.paid) { st.disc.loot = st.disc.loot.filter((x) => x.uid !== c.uid); P.hand.push(c); }
 }
 
 /** Jugar un loot: sale de la mano y se elige lo que haga falta. */
 export function playLoot(st: State, p: PlayerId, u: string): boolean {
   const P = st.P[p];
   const c = P.hand.find((x) => x.uid === u);
-  if (!c || !FX[c.id] || !lootPlays(st, p) || shielded(st, p)) return false;
+  if (!c || !getFx('loot', c.id) || !lootPlays(st, p) || shielded(st, p)) return false;
   let usedChar = false;
   if (p === active(st) && st.turn.free) { /* sin límite */ }
   else if (P.plays > 0) P.plays--;
@@ -935,16 +967,45 @@ export function playLoot(st: State, p: PlayerId, u: string): boolean {
   layer(st, [job('prep', p, { kind: 'loot', id: c.id, card: c, picks: [], usedChar })]);
   return true;
 }
+/** Pagar vida (Blood Donation, Devil Beggar): es daño que no se puede prevenir. */
+export function payLife(st: State, p: PlayerId, n: number) {
+  const P = st.P[p];
+  P.dmg += n;
+  log(st, `${nm(p)} paga ${n} de vida.`);
+  if (P.dmg >= maxHp(st, p)) layer(st, [job('pdie', p, { before: P.dmg - n })]);
+}
+/** Se puede usar esta habilidad de una habitación ahora (solo el jugador activo). */
+export function roomAbilReady(st: State, p: PlayerId, roomId: string, i: number): boolean {
+  const ab = ABIL[roomId]?.[i];
+  if (!ab || p !== active(st)) return false;
+  const P = st.P[p];
+  if (ab.cents && P.cents < ab.cents) return false;
+  if (ab.discard && P.hand.length < ab.discard) return false;
+  if (ab.life && P.dead) return false;
+  if (ab.ok && !ab.ok(st, p, {})) return false;
+  if (ab.pick) { const q = ab.pick(st, p, [], {}); if (q && q.opts.length < (q.min ?? 1)) return false; }
+  return true;
+}
+export function useRoom(st: State, p: PlayerId, u: string, i: number): boolean {
+  const r = roomsIn(st).find((x) => x.uid === u);
+  if (!r || !roomAbilReady(st, p, r.id, i)) return false;
+  const ab = ABIL[r.id][i];
+  if (ab.cents) st.P[p].cents -= ab.cents;
+  if (ab.life) payLife(st, p, ab.life);
+  layer(st, [job('prep', p, { kind: 'abil', id: r.id, item: r.uid, ab: i, picks: [], room: true })]);
+  return true;
+}
 /** Usar una habilidad de un objeto: se paga y se elige lo que haga falta. */
 export function useAbil(st: State, p: PlayerId, u: string, i: number): boolean {
   const P = st.P[p];
   const it = P.items.find((x) => x.uid === u);
   if (!it || shielded(st, p) || !abilReady(st, p, it, i)) return false;
-  const ab = abilitiesOf(it)[i];
-  const id = behave(it);
+  const ab = abilitiesOf(it, st)[i];
+  const id = abilKey(st, it);
   if (ab.tap) it.charged = false;
   if (ab.cents) P.cents -= ab.cents;
   if (ab.counters) it.counters -= ab.counters;
+  if (ab.life) payLife(st, p, ab.life);
   let gone: Card | undefined;
   if (ab.destroy) { P.items = P.items.filter((x) => x !== it); st.disc.treasure.push({ uid: it.uid, id: it.id }); gone = it; }
   layer(st, [job('prep', p, { kind: 'abil', id, item: it.uid, ab: i, picks: [], gone })]);

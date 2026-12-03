@@ -11,7 +11,7 @@ import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { fx } from '../../lib/fx';
 import { CARD, def } from './cards';
 import { img, type Back } from './img';
-import type { Action, ItemView, MonView, PlayerView, StackView, View } from './logic';
+import type { Action, ItemView, MonView, PlayerView, StackView, Target, View } from './logic';
 import type { Ask, LogLine, Opt } from './engine';
 import { preloadArt, useArtProgress } from './preload';
 import { SCENE_NAME, type SceneK } from './scenes';
@@ -557,14 +557,27 @@ function Hand({ view, api, sel, setSel, tip }: P & { sel: string | null; setSel:
 
 // ---------- hojas ----------
 function AttackSheet({ view, api, onDone }: P & { onDone: () => void }) {
-  const go = (slot: number | 'deck') => { send(api, view, { t: 'attack', slot }); onDone(); };
+  const go = (slot: Target) => { send(api, view, { t: 'attack', slot }); onDone(); };
   return (
     <div className="fs-pick">
       {view.turn.mustDeck > 0 && <p className="fs-mute">Tenés que atacar al mazo de monstruos.</p>}
       <div className="fs-row wrap">
         {view.can.attack.map((s) => {
           if (s === 'deck') return <div key="deck" className="fs-opt"><Card back="monster" w={96} label="Atacar al mazo" onTap={() => go('deck')} /><span>La de arriba del mazo</span></div>;
-          const m = view.mons[s];
+          if (typeof s === 'string' && s.startsWith('p:')) {
+            const q = s.slice(2);
+            const pl = view.players.find((x) => x.id === q)!;
+            return <div key={s} className="fs-opt"><button type="button" className="fs-ptarget" onClick={() => go(s)}><Ficha look={api.look(q)} s={44} /><b>{api.name(q)}</b></button><span>❤{pl.hp} · ⚔{pl.atk}</span></div>;
+          }
+          if (typeof s === 'string' && s.startsWith('r')) {
+            const r = view.rooms.find((x) => x.slot === Number(s.slice(1)))!;
+            return <div key={s} className="fs-opt"><Card id={r.id} w={130} onTap={() => go(s)} /><span>{def(r.id).name} · ❤{r.hp} · 🎯{r.ev}+</span></div>;
+          }
+          if (typeof s === 'string' && s.startsWith('b:')) {
+            const it = view.players.flatMap((pl) => pl.items).find((x) => x.uid === s.slice(2))!;
+            return <div key={s} className="fs-opt"><Card id={it.id} w={96} onTap={() => go(s)} /><span>Punching Bag · 🎯5+</span></div>;
+          }
+          const m = view.mons.find((x) => x.slot === s)!;
           return <div key={m.uid} className="fs-opt"><Card id={m.id} w={96} onTap={() => go(s)} /><span>{def(m.id).name} · ❤{m.hp} · 🎯{m.ev}+</span></div>;
         })}
       </div>
