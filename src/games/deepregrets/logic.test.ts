@@ -18,11 +18,8 @@ function drain(st: State) { let g = 0; while (st.asks.length && g++ < 200) answe
 const die = (v: number, id = `t${v}${Math.random()}`): Die => ({ id, kind: 'player', v });
 const top = (st: State, s: number, id: string, up = false) => { st.sea[s].unshift({ uid: `u-${id}-${s}`, id, up }); return `u-${id}-${s}`; };
 
-/** Crea la partida y cada uno elige pescador, en orden. */
 function begin(ids: string[]) {
-  const st = create(ids);
-  ids.forEach((p, i) => act(st, p, { t: 'capt', ti: st.ti, c: CAPTAINS[i] }));
-  return st;
+  return create(ids);
 }
 
 function start(n = 2) {
@@ -33,19 +30,12 @@ function start(n = 2) {
 }
 
 describe('pescadores', () => {
-  it('cada uno elige el suyo, sin repetir, y cuando eligen todos empieza el lunes', () => {
-    const st = create(['a', 'b']);
-    expect(st.phase).toBe('pick');
-    expect(act(st, 'a', { t: 'cast', ti: st.ti, s: 0 })).toBe(false);
-    expect(act(st, 'a', { t: 'capt', ti: st.ti, c: 'alba' })).toBe(true);
-    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'alba' })).toBe(false);
-    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'nadie' })).toBe(false);
-    expect(act(st, 'a', { t: 'capt', ti: st.ti, c: 'hugo' })).toBe(true);
-    expect(st.phase).toBe('pick');
-    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'alba' })).toBe(true);
+  it('a cada uno le toca uno al azar, sin repetir, y arranca el lunes', () => {
+    const st = create(['a', 'b', 'c', 'd', 'e']);
     expect(st.phase).toBe('muster');
-    expect(view(st, 'b').players.map((p) => p.capt)).toEqual(st.seats.map((p) => (p === 'a' ? 'hugo' : 'alba')));
-    expect(act(st, 'b', { t: 'capt', ti: st.ti, c: 'isla' })).toBe(false);
+    const cs = view(st, 'a').players.map((p) => p.capt);
+    expect(cs.every((c) => (CAPTAINS as readonly (string | null)[]).includes(c))).toBe(true);
+    expect(new Set(cs).size).toBe(5);
   });
 });
 

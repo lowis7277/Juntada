@@ -129,7 +129,7 @@ export interface Hook {
 
 export interface Note { n: number; text: string; fish?: string }
 
-export type Phase = 'pick' | 'muster' | 'ring' | 'declare' | 'act' | 'done';
+export type Phase = 'muster' | 'ring' | 'declare' | 'act' | 'done';
 
 export interface State {
   seats: PlayerId[];
@@ -160,7 +160,7 @@ export interface State {
   asks: Ask[];
   /** Estado del Refresco de cada jugador. */
   mus: Record<PlayerId, 'pick' | 'keep'>;
-  /** Pescador que eligió cada uno (fase 'pick', antes del primer día). */
+  /** El pescador de cada uno (el dibujo de su tablero), repartido al azar al empezar. */
   capt: Record<PlayerId, string>;
   /** Peces que cada uno conoce boca abajo (por uid) y lo que vio. */
   known: Record<PlayerId, string[]>;

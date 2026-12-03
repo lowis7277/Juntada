@@ -242,7 +242,7 @@ Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden 
 - **Lo que robás:** cuando robás un remordimiento, un cachivache o un objeto sin elegirlo, solo tu celu lo muestra en grande, como cuando mirás la carta. Se guarda en tu mano con un toque.
 - **Moneda:** la tira el jugador con un toque (ve antes qué pasa con cara y con cruz). El resultado le aparece en grande hasta que lo toca; los demás lo ven en un aviso chico.
 - **Sin sonidos:** Deep Regrets no hace ruido; solo vibra.
-- **Pescadores:** antes del lunes, cada uno elige su pescador (Alba, Balb, Berp, Bert, Eela, Fred, Frod, Hogu, Hugo o Isla), sin repetir. Solo cambia el dibujo del tablero.
+- **Pescadores:** al empezar, a cada uno le toca uno al azar (Alba, Balb, Berp, Bert, Eela, Fred, Frod, Hogu, Hugo o Isla), sin repetir y sin elegir. Solo cambia el dibujo del tablero.
 - **Arte:** las cartas, los dorsos y los tableros usan el arte original (public/dr, en webp). El dorso de un pez muestra la sombra de su tamaño y nunca dice qué pez es.
 - **Pantalla:** como una mesa. Arriba, el Mar o el Puerto (se pasa deslizando). Al medio, siempre a la vista, el tablero de tu pescador: los trofeos, la plata, los dados frescos y gastados, la caña y el reel. Abajo, tu mano en abanico: la lata, el bote, tus peces, objetos, cachivaches y remordimientos. Tocás una carta y elegís qué hacer.
 - **Ayuda:** el botón "?" abre el tutorial y el reglamento completo (`manual.tsx`), escrito con nuestras palabras siguiendo el manual del juego.

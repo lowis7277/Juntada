@@ -64,7 +64,6 @@
 .dr-harbor{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 6px 4px;color:var(--gold);font-weight:900;font-size:13px;border-bottom:2px dashed rgba(234,246,244,.12);margin-bottom:6px}
 .dr-harbor-who{display:flex;gap:2px}
 .dr-back-port{margin-left:auto;width:auto;min-height:32px;padding:4px 10px;font-size:13px}
-.dr-pickhint{font-size:13px;font-weight:800;color:var(--gold);text-align:center;margin:0 0 6px}
 .dr-grid{position:relative}
 .dr-row{display:grid;grid-template-columns:40px repeat(3,1fr);gap:4px;align-items:center;height:92px}
 .dr-row-l{font-family:"Lilita One",sans-serif;color:var(--mute);font-size:14px;align-self:start;padding:6px 0 0 4px}
@@ -330,16 +329,6 @@
 .dr-item>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dr-item.big{width:120px}
 
-/* Elegir pescador */
-.dr-pick{padding:4px 0 24px}
-.dr-pick h2{margin:6px 0 2px}
-.dr-pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.dr-capt{position:relative;padding:0;border:3px solid transparent;border-radius:14px;overflow:hidden;background:#3a1416;aspect-ratio:.8;cursor:pointer}
-.dr-capt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;transform:scale(1.02)}
-.dr-capt.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.3)}
-.dr-capt.taken{filter:grayscale(.8) brightness(.55)}
-.dr-capt-n{position:absolute;left:0;right:0;bottom:0;padding:16px 4px 5px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-family:"Lilita One",sans-serif;font-size:16px}
-.dr-capt-who{position:absolute;top:5px;left:5px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:2px 7px 2px 2px;font-size:11px;font-weight:800}
 
 /* La mesa */
 .drb{padding:0 0 20px}

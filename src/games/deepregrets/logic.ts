@@ -1,7 +1,7 @@
 // Deep Regrets: acciones, validación y vistas por jugador. Corre en el celu del anfitrión, sin React.
 // Reglas y decisiones en docs/deep-regrets.md.
 import type { PlayerId, Result } from '../../core/types';
-import { CAPTAINS, CAPTAIN_NAME, FISH_BY_ID, SHOP_PRICES, madness, type Size } from './cards';
+import { CAPTAINS, FISH_BY_ID, SHOP_PRICES, madness, type Size } from './cards';
 import {
   arrivalJobs, answerMuster, canFree, canMain, castable, costOfHook, dayJobs, doAuto, doCast, doDink, doPay, drawRegrets,
   peekShoals, push, run, sys, takeFish, addBucks,
@@ -34,28 +34,17 @@ export type Action =
   | { t: 'sell'; ti: number; fish: string[] }
   | { t: 'mount'; ti: number; put: { uid: string; slot: number }[] }
   | { t: 'shop'; ti: number; shop: ShopKind; price: number; disc: string[]; ring: boolean }
-  | { t: 'pass'; ti: number }
-  | { t: 'capt'; ti: number; c: string };
+  | { t: 'pass'; ti: number };
 
 export function create(ids: PlayerId[], opts: { debug: boolean } = { debug: false }): State {
   const st = E.create(ids, opts);
-  // Antes del primer día, cada uno elige su pescador.
-  st.phase = 'pick';
+  // A cada uno le toca un pescador al azar (es solo el dibujo de su tablero) y arranca el lunes.
+  const capts = E.rshuffle(CAPTAINS);
+  st.seats.forEach((p, i) => { st.capt[p] = capts[i]; });
+  st.phase = 'muster';
+  push(st, dayJobs(st, true));
+  run(st);
   return st;
-}
-
-/** Elegir pescador (sin repetir). Cuando eligieron todos, empieza el lunes. */
-function pickCaptain(st: State, p: PlayerId, c: string): boolean {
-  if (st.phase !== 'pick' || !(CAPTAINS as readonly string[]).includes(c)) return false;
-  if (Object.entries(st.capt).some(([q, x]) => q !== p && x === c)) return false;
-  if (st.capt[p] === c) return false;
-  st.capt[p] = c;
-  E.log(st, `${CAPTAIN_NAME(c)} sale a pescar.`, { who: p });
-  if (st.seats.every((q) => st.capt[q])) {
-    st.phase = 'muster';
-    push(st, dayJobs(st, true));
-  }
-  return true;
 }
 
 export const isDone = (st: State) => st.phase === 'done';
@@ -88,8 +77,6 @@ function answer(st: State, p: PlayerId, id: number, pick: unknown): boolean {
 
 function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boolean {
   const P = st.P[p];
-  if (a.t === 'capt') return typeof a.c === 'string' && pickCaptain(st, p, a.c);
-  if (st.phase === 'pick') return false;
   switch (a.t) {
     case 'cast': return doCast(st, p, a.s);
     case 'pay': return Array.isArray(a.dice) && doPay(st, p, a.dice);
