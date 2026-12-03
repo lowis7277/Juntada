@@ -284,10 +284,7 @@
 .dr-item.big{width:120px}
 
 /* La mesa */
-.drb{padding:0 0 20px}
-.drb-boards{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
-.drb-sea,.drb-port{position:relative;flex:1 1 320px;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-.drb-sea{flex-basis:360px;max-width:min(100%,calc(74vh * .741))}
+.drb-sea,.drb-port{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .drb-port{flex-basis:420px}
 .drb-sea>img,.drb-port>img{display:block;width:100%;height:auto;user-select:none}
 .drb-slot{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:box-shadow .3s}
@@ -302,26 +299,8 @@
 .drb-boat.cur{box-shadow:0 0 0 3px var(--gold);transform:scale(1.12)}
 .drb-boat.passed{opacity:.55}
 .drb-grave{position:absolute;right:.6%;transform:translateY(-50%);background:rgba(0,0,0,.7);color:#fff;font-weight:900;font-size:11px;border-radius:7px;padding:0 4px}
-.drb-dinks,.drb-deck{position:absolute;background:rgba(0,0,0,.72);color:#fff;font-weight:900;font-size:12px;border-radius:8px;padding:1px 6px;transform:translate(-50%,-50%)}
-.drb-dinks{left:87%;top:12%}
 .drb-day{position:absolute;border:3px solid var(--gold);border-radius:8px;box-shadow:0 0 18px rgba(245,196,81,.7);transition:left .6s}
 .drb-port-ships{position:absolute;left:1%;top:63%;width:9%;bottom:3%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.drb-players{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:10px}
-.drb-seat{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px}
-.drb-seat.cur{border-color:var(--gold)}
-.drb-seat.passed{opacity:.7}
-.drb-seat-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
-.drb-capt{width:44px;height:44px;object-fit:cover;object-position:left center;border-radius:10px}
-.drb-stat{font-weight:900;background:var(--panel2);border-radius:8px;padding:0 6px}
-.drb-stat.reg{background:#3b2140;color:#f1d7ea}
-.drb-where{margin-left:auto;font-size:12px;color:var(--mute)}
-.drb-seat-cards{display:flex;gap:6px;margin-top:6px;overflow-x:auto;align-items:flex-start}
-.drb-seat-cards .dr-card.small{width:60px}
-.drb-seat-cards .dr-item{width:52px}
-.drb-mount i{display:flex;align-items:center;justify-content:center;width:60px;aspect-ratio:1000/1406;border:2px dashed var(--line);border-radius:7px;color:var(--mute);font-weight:900;font-style:normal}
-/* La mesa usa todo el ancho (tablet o celu acostado). */
-.wrap:has(.drb){max-width:1400px}
-.drb-boards{justify-content:center}
 
 /* Tablero del pescador */
 .dr-cb{margin:4px 0 10px}
@@ -656,3 +635,18 @@
 @media (prefers-reduced-motion:reduce){.dr.dr-focus,.dr-focus-back{animation:none}}
 .dr-scenes{display:grid;gap:8px;padding:10px;border:2px dashed var(--line);border-radius:12px}
 .dr-scenes .btn{min-height:44px;font-size:14px}
+/* Cachivaches: cartas apaisadas, se muestran enteras. */
+.dr-item.k-dink{aspect-ratio:300/213}
+.dr .dr-hc.wide{grid-column:span 2}
+.dr-h4 small{font-family:Nunito,sans-serif;font-size:12px;color:var(--mute);font-weight:700;margin-left:4px}
+/* Lo que sumarías si terminara ahora */
+.dr-score{display:grid;gap:1px;margin-top:10px;padding:8px 12px;border-radius:12px;background:#2a2216;border:1px solid rgba(245,196,81,.35)}
+.dr-score span{font-size:12px;color:#d9c9a0;font-weight:800}
+.dr-score b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:24px;color:var(--gold);line-height:1.1}
+.dr-score small{font-size:12px;color:var(--mute)}
+.dr-pt-r .nm small.wait{color:#ffb9a6}
+.dr-pt-r .nm small.ok{color:var(--ok)}
+/* Barrita mientras baja todo el arte */
+.dr-art{position:relative;height:16px;margin:2px 0 2px;border-radius:8px;background:rgba(0,0,0,.35);overflow:hidden}
+.dr-art i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a6114,var(--gold));transition:width .3s}
+.dr-art span{position:relative;display:block;text-align:center;font-size:10.5px;font-weight:900;line-height:16px;color:#fff;text-shadow:0 1px 2px #000}

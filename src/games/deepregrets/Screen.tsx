@@ -17,6 +17,7 @@ import { TUTORIAL } from './tutorial';
 import { Manual } from './manual';
 import { img } from './img';
 import { SCENE_NAME, type SceneK } from './scenes';
+import { preloadArt, useArtProgress } from './preload';
 import './deepregrets.css';
 
 type P = { view: View; api: GameApi };
@@ -35,7 +36,7 @@ const VOS: Record<string, string> = {
 export const fmt = (api: GameApi, t: string) => {
   const me = `{{${api.me}}} `;
   if (t.startsWith(me)) {
-    const m = /^(se |le )?(\S+)([\s\S]*)$/.exec(t.slice(me.length));
+    const m = /^(se |le )?([^\s.,;:]+)([\s\S]*)$/.exec(t.slice(me.length));
     const v = m && VOS[m[2]];
     if (m && v) {
       const out = (m[1] === 'se ' ? 'te ' : m[1] ?? '') + v + m[3];
@@ -113,6 +114,9 @@ export function Screen({ view, api }: P) {
   const boatRef = useRef<HTMLElement>(null);
   const handRef = useRef<HTMLElement>(null);
   const rolls = useMyRolls(view, api.me);
+  // Todo el arte se baja al entrar (se juega con wifi), así después ninguna carta tarda.
+  useEffect(() => { preloadArt(); }, []);
+  const art = useArtProgress();
   const me = view.players.find((p) => p.id === api.me);
   const myTurn = view.cur === api.me && view.phase === 'act';
   const goTo = (r: RefObject<HTMLElement | null>) => requestAnimationFrame(() => r.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -170,6 +174,12 @@ export function Screen({ view, api }: P) {
             </button>
           )}
         </div>
+        {art.total > 0 && art.done < art.total && (
+          <div className="dr-art" role="progressbar" aria-valuemin={0} aria-valuemax={art.total} aria-valuenow={art.done}>
+            <i style={{ width: `${(100 * art.done) / art.total}%` }} />
+            <span>Bajando las cartas {art.done}/{art.total}</span>
+          </div>
+        )}
         <div className="dr-top-dock">
           <Strip view={view} api={api} me={me} myTurn={myTurn} mode={mode} setMode={setMode} sel={sel} open={(k) => setSheet({ k } as SheetK)} focus={minimized ? focus : null} onRestore={() => setMinKey(null)} goBoard={() => { setPane(me?.loc === 'port' ? 'puerto' : 'mar'); goTo(boardRef); }} />
         </div>
@@ -203,6 +213,14 @@ export function Screen({ view, api }: P) {
               <span><b>{me.fresh.length}</b> frescos · <b>{me.spent.length}</b> gastados (máx. {me.maxDice})</span>
               <span><b>{me.mounted.filter(Boolean).length}</b>/3 trofeos</span>
             </p>
+            {me.shown.length > 0 && (
+              <>
+                <h4 className="dr-h4">A la vista <small>frente a vos, no en la mano</small></h4>
+                <Hand view={view} api={api} me={me} mode={mode} sel={sel} setSel={setSel} part="shown"
+                  onFish={(c) => setSheet({ k: 'fish', c })} onItem={(c) => setSheet({ k: 'item', c })} onTok={(t) => setSheet({ k: 'tok', t })} />
+              </>
+            )}
+            <ScoreNow view={view} me={me} />
           </section>
           <section className="dr-sec" ref={handRef}>
             <h3 className="dr-sh">Tu mano <small>{mode === 'sell' ? 'tocá los peces que vendés' : mode === 'mount' ? 'tocá los peces que montás' : 'tocá para usar · mantené apretado para leer'}</small></h3>
@@ -263,6 +281,10 @@ export function Screen({ view, api }: P) {
 /** Una fila por jugador con todo lo público; tocando la de otro se abre su bote. */
 function PlayersTable({ view, api, onMe }: P & { onMe: () => void }) {
   const [open, setOpen] = useState<PlayerId | null>(null);
+  // En el Refresco y al declarar, todos deciden a la vez: se ve quién ya está y a quién se espera.
+  const pending = new Set(view.waiting.map((w) => w.pid));
+  if (view.ask) pending.add(api.me);
+  const together = (view.phase === 'muster' || view.phase === 'declare') && pending.size > 0;
   return (
     <section className="dr-sec">
       <div className="dr-pt">
@@ -281,6 +303,7 @@ function PlayersTable({ view, api, onMe }: P & { onMe: () => void }) {
                   {isMe ? 'Vos' : api.name(id)}
                   {view.ring === id && <span title="Tiene el salvavidas"> 🛟</span>}
                   {p.passed && <small> pasó</small>}
+                  {together && (pending.has(id) ? <small className="wait"> falta</small> : <small className="ok"> ✓ listo</small>)}
                   {view.cur === id && !p.passed && <small className="turn"> juega</small>}
                 </span>
                 <b className="money"><Count value={p.bucks} /></b>
@@ -435,15 +458,38 @@ function MadnessTable({ view, api }: P) {
 }
 
 // ---------- tu mano y tus remordimientos ----------
+/** Lo que sumarías si la partida terminara ahora (como el conteo final, sin saber quién pierde un trofeo). */
+function scoreNow(view: View, me: PlayerView) {
+  const val = (id: string) => fishValue(id, me.regrets) ?? 0;
+  const hand = (view.mine?.hand ?? []).concat(me.shown).reduce((t, c) => t + val(c.id), 0);
+  const mounted = me.mounted.reduce((t, c, i) => t + (c ? val(c.id) * MOUNTS[i] : 0), 0);
+  const cloche = me.cloche ? val(me.cloche.id) * 2 : 0;
+  const bucks = Math.floor(me.bucks / 2);
+  return { hand, mounted, cloche, bucks, total: hand + mounted + cloche + bucks };
+}
+
+function ScoreNow({ view, me }: { view: View; me: PlayerView }) {
+  const s = scoreNow(view, me);
+  return (
+    <div className="dr-score">
+      <span>Si terminara ahora</span>
+      <b><Count value={s.total} /> puntos</b>
+      <small>mano {s.hand} · trofeos {s.mounted}{me.cloche ? ` · campana ${s.cloche}` : ''} · plata {s.bucks} (1 cada 2 $)</small>
+      <small>Sin contar el trofeo que pierde el de más valor de remordimientos.</small>
+    </div>
+  );
+}
+
 /**
- * Tu mano en grilla: la lata y el bote, los peces (con lo que valen hoy) y los objetos que no tenés
- * equipados. Tocar abre lo que podés hacer; mantener apretado, la carta en grande.
+ * Tu mano en grilla, separada en peces y objetos (con la lata y el bote). Con part="shown", los peces
+ * que quedaron a la vista frente a vos (Calavera, Ataúd, Orca…): no son de la mano, van junto a tu bote.
+ * Tocar abre lo que podés hacer; mantener apretado, la carta en grande. Al vender o montar, tocar elige.
  */
-function Hand({ view, me, mode, sel, setSel, onFish, onItem, onTok }: P & { me: PlayerView; mode: Mode; sel: string[]; setSel: (f: (s: string[]) => string[]) => void; onFish: (c: Card) => void; onItem: (c: Card) => void; onTok: (t: Tok) => void }) {
+function Hand({ view, me, mode, sel, setSel, onFish, onItem, onTok, part = 'hand' }: P & { me: PlayerView; mode: Mode; sel: string[]; setSel: (f: (s: string[]) => string[]) => void; onFish: (c: Card) => void; onItem: (c: Card) => void; onTok: (t: Tok) => void; part?: 'hand' | 'shown' }) {
   const mine = view.mine!;
   const selling = mode === 'sell' || mode === 'mount';
-  const fish = mine.hand.concat(me.shown);
-  const items = me.items.filter((c) => c.uid !== me.rod && c.uid !== me.reel).concat(me.dinks);
+  const fish = part === 'shown' ? me.shown : mine.hand;
+  const items = part === 'shown' ? [] : me.items.filter((c) => c.uid !== me.rod && c.uid !== me.reel).concat(me.dinks);
   const emptySlots = [0, 1, 2].filter((i) => !me.mounted[i]);
   const fresh = useNew([...fish, ...items].map((c) => c.uid));
   const tapFish = (c: Card) => {
@@ -451,36 +497,41 @@ function Hand({ view, me, mode, sel, setSel, onFish, onItem, onTok }: P & { me: 
     if (FISH_BY_ID[c.id].value === null) return;
     setSel((s) => (s.includes(c.uid) ? s.filter((x) => x !== c.uid) : mode === 'mount' && s.length >= emptySlots.length ? s : [...s, c.uid]));
   };
+  const worth = fish.reduce((t, c) => t + (fishValue(c.id, me.regrets) ?? 0), 0);
+  const fishGrid = fish.map((c) => {
+    const v = fishValue(c.id, me.regrets);
+    return (
+      <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} extra={v !== null ? `Hoy vale ${v} $.` : undefined} />} onTap={() => tapFish(c)}
+        className={`dr-hc ${sel.includes(c.uid) ? 'sel' : ''} ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling && v === null ? 'off' : ''}`}>
+        <FishCard id={c.id} value={v} />
+      </Peek>
+    );
+  });
+  if (part === 'shown') return fish.length ? <div className="dr-hand">{fishGrid}</div> : null;
   return (
-    <div className={`dr-hand ${selling ? 'selling' : ''}`} aria-label="Tu mano">
-      {(['worms', 'lifeboat'] as const).map((t) => {
-        const up = t === 'worms' ? me.worms : me.lifeboat;
-        return (
-          <Peek key={t} label={t === 'worms' ? `Lata de lombrices${up ? '' : ' (usada)'}` : `Bote${up ? '' : ' (usado)'}`} info={<TokInfo t={t} up={up} />} onTap={() => onTok(t)}
-            className={`dr-hc tok ${up ? '' : 'used'} ${selling ? 'off' : ''}`}>
-            <img src={img.back(t)} alt="" draggable={false} />
-            <span className="dr-hc-l">{t === 'worms' ? (up ? 'Lombrices' : 'Lata usada') : (up ? 'Bote' : 'Bote usado')}</span>
+    <>
+      <h4 className="dr-h4">Peces <small>{fish.length ? `${fish.length} · hoy valen ${worth} $` : 'ninguno'}</small></h4>
+      {fish.length > 0 && <div className="dr-hand">{fishGrid}</div>}
+      <h4 className="dr-h4">Objetos</h4>
+      <div className={`dr-hand ${selling ? 'selling' : ''}`} aria-label="Tus objetos">
+        {(['worms', 'lifeboat'] as const).map((t) => {
+          const up = t === 'worms' ? me.worms : me.lifeboat;
+          return (
+            <Peek key={t} label={t === 'worms' ? `Lata de lombrices${up ? '' : ' (usada)'}` : `Bote${up ? '' : ' (usado)'}`} info={<TokInfo t={t} up={up} />} onTap={() => onTok(t)}
+              className={`dr-hc tok ${up ? '' : 'used'} ${selling ? 'off' : ''}`}>
+              <img src={img.back(t)} alt="" draggable={false} />
+              <span className="dr-hc-l">{t === 'worms' ? (up ? 'Lombrices' : 'Lata usada') : (up ? 'Bote' : 'Bote usado')}</span>
+            </Peek>
+          );
+        })}
+        {items.map((c) => (
+          <Peek key={c.uid} label={ITEM_BY_ID[c.id].name} info={<ItemInfo id={c.id} />} onTap={() => onItem(c)}
+            className={`dr-hc ${ITEM_BY_ID[c.id].kind === 'dink' ? 'wide' : ''} ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling ? 'off' : ''}`}>
+            <ItemCard id={c.id} />
           </Peek>
-        );
-      })}
-      {fish.map((c) => {
-        const v = fishValue(c.id, me.regrets);
-        const shown = me.shown.some((x) => x.uid === c.uid);
-        return (
-          <Peek key={c.uid} label={FISH_BY_ID[c.id].name} info={<FishInfo id={c.id} extra={v !== null ? `Hoy vale ${v} $.` : undefined} />} onTap={() => tapFish(c)}
-            className={`dr-hc ${sel.includes(c.uid) ? 'sel' : ''} ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling && v === null ? 'off' : ''}`}>
-            <FishCard id={c.id} value={v} />
-            {shown && <span className="dr-tag">a la vista</span>}
-          </Peek>
-        );
-      })}
-      {items.map((c) => (
-        <Peek key={c.uid} label={ITEM_BY_ID[c.id].name} info={<ItemInfo id={c.id} />} onTap={() => onItem(c)}
-          className={`dr-hc ${fresh.has(c.uid) ? 'dr-land' : ''} ${selling ? 'off' : ''}`}>
-          <ItemCard id={c.id} />
-        </Peek>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 }
 
