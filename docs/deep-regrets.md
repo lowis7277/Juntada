@@ -238,10 +238,13 @@ Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden 
 - **Dorso:** como en el juego físico, los eventos no se distinguen boca abajo: su dorso muestra una sombra de pez (los mercaderes, mediana; las ballenas y El Tapón, grande). Recién se sabe que es un evento al revelarlo.
 - **Nombres:** las cartas usan nombres en castellano (`names.ts`). Al mantener apretada una carta se ve también el nombre original.
 - **Tirar los dados:** en cada Refresco (al empezar el día y al llegar al Puerto) cada jugador toca "Tirar" en su celu; la tirada la hace el anfitrión, pero no avanza hasta que cada uno tira.
-- **Avisos:** cada cosa pública que pasa aparece arriba como aviso, con la carta y el motivo ("Por Lubina negra", "Por vender un pez maldito"). Lo secreto (lo que espiás, tus remordimientos) nunca va en un aviso.
+- **Avisos:** cada cosa pública que pasa aparece arriba como aviso, con la carta y el motivo ("Por Lubina negra", "Por vender un pez maldito"). Lo secreto (lo que espiás, tus remordimientos) nunca va en un aviso. Los avisos no se van solos: cada toque pasa al siguiente. Lo que hiciste vos se dice con voseo ("Soltás…", "Robás…").
+- **Lo que robás:** cuando robás un remordimiento, un cachivache o un objeto sin elegirlo, solo tu celu lo muestra en grande, como cuando mirás la carta. Se guarda en tu mano con un toque.
+- **Sin sonidos:** Deep Regrets no hace ruido; solo vibra.
 - **Pescadores:** antes del lunes, cada uno elige su pescador (Alba, Balb, Berp, Bert, Eela, Fred, Frod, Hogu, Hugo o Isla), sin repetir. Solo cambia el dibujo del tablero.
 - **Arte:** las cartas, los dorsos y los tableros usan el arte original (public/dr, en webp). El dorso de un pez muestra la sombra de su tamaño y nunca dice qué pez es.
-- **Tu tablero:** en la pestaña Bote está el tablero de tu pescador: los trofeos montados arriba, la plata marcada en su fila, los dados frescos y gastados en sus zonas, y abajo la lata, el bote, la caña y el reel.
+- **Pantalla:** como una mesa. Arriba, el Mar o el Puerto (se pasa deslizando). Al medio, siempre a la vista, el tablero de tu pescador: los trofeos, la plata, los dados frescos y gastados, la caña y el reel. Abajo, tu mano en abanico: la lata, el bote, tus peces, objetos, cachivaches y remordimientos. Tocás una carta y elegís qué hacer.
+- **Ayuda:** el botón "?" abre el tutorial y el reglamento completo (`manual.tsx`), escrito con nuestras palabras siguiendo el manual del juego.
 - **Pagar arrastrando:** con un pez en el anzuelo, arrastrás los dados hasta la carta (o los tocás). Tocar un dado que está sobre la carta lo devuelve.
 - **Mesa:** si un celu o tablet de la sala es la mesa, muestra el Mar y el Puerto originales con los cardúmenes, los barcos, el día, los mazos, lo que cada uno tiene a la vista y los avisos. No muestra nada secreto (hay un test).
 - **Desempate:** la pantalla final ordena por puntos, después menor valor de Regrets y después menos cartas; los puntos de la noche usan solo el puntaje.

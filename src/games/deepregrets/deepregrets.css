@@ -541,3 +541,31 @@
 .dr-got.go .dr-got-c{animation:dr-gotdown .32s ease-in both}
 @keyframes dr-gotdown{to{transform:translateY(60vh) scale(.3) rotate(8deg)}}
 .dr-aviso-x{font-size:12px;color:var(--mute);margin-left:4px}
+/* Tutorial: pasar, fichas y la pantalla nueva. */
+.tt-pass{display:flex;align-items:center;gap:14px}
+.tt-pass img{width:62px;border-radius:5px;display:block}
+.tt-pass .dr-reg{width:52px}
+.tt-pass b{color:var(--mute)}
+.tt-pass-a{animation:tt-mount 3.2s infinite}
+.tt-pass-b{animation:tt-mount 3.2s 1.6s infinite}
+.tt-toks{display:flex;align-items:center;gap:12px}
+.tt-toks img{width:70px;border-radius:6px;animation:tt-stack 3.6s calc(var(--i)*.35s) infinite}
+.tt-ring{font-size:40px;animation:tt-stack 3.6s .7s infinite}
+.tt-ph-board{height:34px;border-radius:5px;background:#3a5a5e;display:flex;align-items:center;justify-content:center}
+.tt-ph-fan{display:flex;justify-content:center;height:26px;overflow:hidden}
+.tt-ph-fan i{width:20px;height:30px;border-radius:3px;background:#c9d6c6;margin-left:-4px;transform:rotate(calc((var(--k,0))*1deg));border:1px solid #0f2430}
+.tt-ph-fan i:nth-child(1){--k:-10}.tt-ph-fan i:nth-child(2){--k:-3}.tt-ph-fan i:nth-child(3){--k:4}.tt-ph-fan i:nth-child(4){--k:10}
+.tt-ph-fan i.on{animation:tt-tapcard 3s infinite}
+.tt-phone .tt-finger{left:44px;top:118px}
+/* Reglamento */
+.dr-man{display:grid;gap:8px;margin-top:12px;text-align:left}
+.dr-man-sec{background:var(--panel2);border-radius:12px;padding:0 12px}
+.dr-man-sec summary{cursor:pointer;padding:12px 0;font-weight:900;font-size:16px;list-style:none;display:flex;justify-content:space-between}
+.dr-man-sec summary::after{content:"+";color:var(--gold)}
+.dr-man-sec[open] summary::after{content:"−"}
+.dr-man-b{padding-bottom:12px;font-size:14.5px;line-height:1.45}
+.dr-man-b p{margin:0 0 8px}
+.dr-man-b ul,.dr-man-b ol{margin:0 0 8px;padding-left:20px;display:grid;gap:4px}
+.dr-man-t{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:14px}
+.dr-man-t th,.dr-man-t td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center}
+.dr-man-t th{color:var(--mute);font-weight:700}

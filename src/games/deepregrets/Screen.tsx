@@ -13,6 +13,7 @@ import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, KI
 import { SHOP_KEEP, SHOP_LOOK, shopDiscount, type Action, type PlayerView, type ShopKind, type View } from './logic';
 import type { Ask, Card, Die, LogLine, Opt } from './engine';
 import { TUTORIAL } from './tutorial';
+import { Manual } from './manual';
 import { img } from './img';
 import './deepregrets.css';
 
@@ -55,7 +56,7 @@ const fishValue = (id: string, regrets: number) => {
 
 type Mode = null | 'worms' | 'skull' | 'sell' | 'mount';
 type Pane = 'mar' | 'puerto';
-type SheetK = null | { k: 'player'; p: PlayerId } | { k: 'dive' } | { k: 'coffin' } | { k: 'grave' } | { k: 'fish'; c: Card } | { k: 'item'; c: Card } | { k: 'boat' } | { k: 'log' } | { k: 'tok'; t: Tok };
+type SheetK = null | { k: 'player'; p: PlayerId } | { k: 'dive' } | { k: 'coffin' } | { k: 'grave' } | { k: 'fish'; c: Card } | { k: 'item'; c: Card } | { k: 'boat' } | { k: 'log' } | { k: 'tok'; t: Tok } | { k: 'help' };
 type Tok = 'worms' | 'lifeboat';
 
 /** Lo que apareció desde la vista anterior (vacío la primera vez, para no animar todo al entrar). */
@@ -115,7 +116,7 @@ export function Screen({ view, api }: P) {
   const close = () => setSheet(null);
   return (
     <div className="dr dr-play" ref={rootRef} style={height ? { height } : undefined}>
-      <Hud view={view} api={api} onHelp={openTuto} onLog={() => setSheet({ k: 'log' })} newLog={newLog} pane={pane} setPane={setPane}>
+      <Hud view={view} api={api} onHelp={() => setSheet({ k: 'help' })} onLog={() => setSheet({ k: 'log' })} newLog={newLog} pane={pane} setPane={setPane}>
         <Players view={view} api={api} onOpen={(p) => setSheet({ k: 'player', p })} />
       </Hud>
       <Table view={view} api={api} me={me} pane={pane} setPane={setPane} mode={mode} onDone={() => setMode(null)} />
@@ -152,6 +153,9 @@ export function Screen({ view, api }: P) {
       </Sheet>
       <Sheet open={sheet?.k === 'fish'} onClose={close}>
         {sheet?.k === 'fish' && <FishSheet view={view} api={api} c={sheet.c} onDone={close} onMode={(m) => { setMode(m, sheet.c.uid); close(); }} />}
+      </Sheet>
+      <Sheet open={sheet?.k === 'help'} onClose={close} title='Cómo se juega'>
+        {sheet?.k === 'help' && <><button type='button' className='btn blue' onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><Manual /></>}
       </Sheet>
       <Sheet open={sheet?.k === 'tok'} onClose={close}>
         {sheet?.k === 'tok' && me && <TokSheet view={view} api={api} me={me} t={sheet.t} onDone={close} onWorms={() => { setMode('worms'); close(); }} />}

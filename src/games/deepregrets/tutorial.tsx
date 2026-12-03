@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import type { TutorialStep } from '../../components/Tutorial';
 import { DAYS } from './cards';
 import { DieFace, FishBack, FishCard, RegretCard } from './art';
+import { img } from './img';
 
 const st = (i: number) => ({ '--i': i } as CSSProperties);
 
@@ -99,16 +100,35 @@ function Madness() {
   );
 }
 
-/** Cómo se usa la pantalla: la bandeja de abajo y las pestañas. */
+/** Pasar: el que pasa elige un premio cada vez que lo saltean. */
+function Pass() {
+  return (
+    <div className="tt-pass">
+      <span className="tt-pass-a"><img src={img.back('dink')} alt="" draggable={false} /></span>
+      <b>o</b>
+      <span className="tt-pass-b"><RegretCard v={null} small /></span>
+    </div>
+  );
+}
+
+/** La lata de lombrices, el bote y el salvavidas. */
+function Tokens() {
+  return (
+    <div className="tt-toks">
+      <img style={st(0)} src={img.back('worms')} alt="" draggable={false} />
+      <img style={st(1)} src={img.back('lifeboat')} alt="" draggable={false} />
+      <span style={st(2)} className="tt-ring">🛟</span>
+    </div>
+  );
+}
+
+/** Cómo se usa la pantalla: la mesa arriba, tu tablero al medio y tu mano abajo. */
 function Phone() {
   return (
     <div className="tt-phone" aria-hidden="true">
       <div className="tt-ph-sea">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={i === 1 ? 'on' : ''} />)}</div>
-      <div className="tt-ph-dock">
-        <span className="tt-ph-dice"><i /><i /><i /></span>
-        <span className="tt-ph-btn" />
-        <span className="tt-ph-tabs"><i className="on" /><i /><i /><i /></span>
-      </div>
+      <div className="tt-ph-board"><span className="tt-ph-dice"><i /><i /><i /></span></div>
+      <div className="tt-ph-fan"><i /><i className="on" /><i /><i /></div>
       <span className="tt-finger" />
     </div>
   );
@@ -118,44 +138,50 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: 'Una semana en el Mar',
     art: <Week />,
-    body: <p>El juego dura <b>6 días</b>. Pescás, vendés y comprás. Al final gana el que tiene más valor en peces y plata… sin dejarse comer por los <b>remordimientos</b>.</p>,
+    body: <p>El juego dura <b>6 días</b>, de lunes a sábado. Pescás, vendés y comprás. Al final suman los peces de tu mano, los <b>trofeos</b> montados y la plata… y el que carga con más <b>remordimientos</b> pierde un trofeo.</p>,
   },
   {
     title: 'Cada día tirás tus dados',
     art: <Roll />,
     body: (
       <>
-        <p>Al empezar el día, cada uno toca <b>Tirar</b>. Los dados frescos son tu energía: con ellos pescás y bajás de profundidad.</p>
-        <p>Los que usás quedan <b>gastados</b> hasta el día siguiente.</p>
+        <p>Al empezar el día, cada uno toca <b>Tirar</b>. Los dados frescos son tu energía: con ellos pescás y bajás de profundidad. Los que usás quedan <b>gastados</b> hasta el día siguiente.</p>
+        <p>El que más suma le tira el <b>salvavidas</b> a otro jugador.</p>
       </>
     ),
   },
   {
     title: '¿Mar o Puerto?',
     art: <SeaPort />,
-    body: <p>Desde el martes, cada mañana elegís: seguir en el <b>Mar</b> (pescar) o ir al <b>Puerto</b> (vender, montar trofeos y comprar). Por turnos, cada uno hace <b>una acción</b> o pasa.</p>,
+    body: (
+      <>
+        <p>Cada mañana, el que está en el Mar sube una profundidad. Desde el martes, cada uno elige: quedarse en el <b>Mar</b> (pescar) o ir al <b>Puerto</b> (vender, montar trofeos y comprar). El que estaba en el Puerto vuelve al Mar, a la profundidad I.</p>
+        <p>Después, por turnos, cada uno hace <b>una acción</b> o pasa.</p>
+      </>
+    ),
   },
   {
     title: 'Pescar',
     art: <Fishing />,
     body: (
       <>
-        <p>Tocá un cardumen de tu profundidad o más arriba. Se da vuelta el pez y pagás con dados que <b>sumen al menos su dificultad</b>.</p>
-        <p>El dorso muestra el tamaño: los grandes son más difíciles. Si no te alcanza, lo soltás: gastás un dado y robás un cachivache.</p>
+        <p>Tocá un cardumen de tu profundidad o más arriba. Se da vuelta el pez de arriba y pagás con dados que <b>sumen al menos su dificultad</b>. Si no te alcanza, o no querés, lo soltás: gastás un dado y robás un <b>cachivache</b>.</p>
+        <p>El dorso muestra el tamaño: los grandes son más difíciles. Para bajar, gastás un dado por cada profundidad. Si vaciás un cardumen, robás un remordimiento.</p>
       </>
     ),
   },
   {
     title: 'Justos y malditos',
     art: <FairFoul />,
-    body: <p>Los peces <b>justos</b> (borde turquesa) son tranquilos. Los <b>malditos</b> (borde violeta) suelen valer más, pero atraparlos o venderlos te da <b>remordimientos</b>.</p>,
+    body: <p>Los peces <b>justos</b> (borde azul) son de este mundo. Los <b>malditos</b> (borde verde) son abominaciones: hay más cuanto más hondo, y cada uno que <b>vendés</b> te da un remordimiento. Algunos peces hacen cosas al revelarlos, al atraparlos o al comerlos.</p>,
   },
   {
     title: 'El Puerto',
     art: <Port />,
     body: (
       <>
-        <p><b>Vendé</b> peces por plata (máximo 10 $), <b>montá</b> hasta 3 como trofeos (valen ×2, ×3 y ×2 al final) o <b>comprá</b> cañas, reeles, provisiones y dados.</p>
+        <p>Al llegar volvés a tirar tus dados, das vuelta tu lata de lombrices y podés descartar un remordimiento.</p>
+        <p>En tu turno: <b>vendé</b> peces (máximo 10 $), <b>montá</b> hasta 3 como trofeos (×2, ×3 y ×2 al final, y no se sacan más) o <b>comprá</b> en una tienda (cada una, una vez por día).</p>
       </>
     ),
   },
@@ -164,9 +190,25 @@ export const TUTORIAL: TutorialStep[] = [
     art: <Madness />,
     body: (
       <>
-        <p>Los remordimientos son <b>secretos</b>. Cuantas más cartas tenés, más <b>locura</b>: los peces justos valen menos, los malditos más, y podés tener más dados.</p>
-        <p>Al final, el que suma el mayor valor de remordimientos <b>pierde un pez montado</b>.</p>
+        <p>Cuántas cartas de remordimiento tenés es público y marca tu <b>locura</b>: los peces justos valen menos, los malditos más, y podés tener más dados frescos.</p>
+        <p>Lo que vale cada carta (de 0 a 3) es <b>secreto</b>. Al final, el que suma más valor pierde un trofeo.</p>
       </>
+    ),
+  },
+  {
+    title: 'Pasar',
+    art: <Pass />,
+    body: <p>Cuando no podés o no querés hacer nada, pasás y no jugás más ese día. Al pasar, y cada vez que te saltean, elegís: <b>robar un cachivache</b> o <b>descartar un remordimiento</b> al azar. El último que queda juega <b>2 turnos más</b> y termina el día.</p>,
+  },
+  {
+    title: 'Tu lata, tu bote y el salvavidas',
+    art: <Tokens />,
+    body: (
+      <ul>
+        <li><b>Lata de lombrices:</b> espiás el pez de arriba de un cardumen y lo dejás arriba o abajo. Se vuelve a dar vuelta en el Puerto, el miércoles y el viernes.</li>
+        <li><b>Bote:</b> una vez por partida abandonás el barco y llegás al Puerto en el acto. Al final suma 10 a tus remordimientos.</li>
+        <li><b>Salvavidas:</b> −2 a la dificultad de un pez o al precio de una tienda.</li>
+      </ul>
     ),
   },
   {
@@ -174,12 +216,11 @@ export const TUTORIAL: TutorialStep[] = [
     art: <Phone />,
     body: (
       <ul>
-        <li>Abajo están <b>tus dados</b> y lo que podés hacer ahora.</li>
-        <li>Con un pez en el anzuelo, <b>arrastrá tus dados</b> hasta la carta para pagarlo.</li>
-        <li>En <b>Bote</b> está el tablero de tu pescador: plata, dados, trofeos, caña y reel.</li>
-        <li>Las pestañas muestran el <b>Mar</b> (o el Puerto), <b>tu mano</b>, <b>tu bote</b> y <b>qué pasó</b>.</li>
-        <li>Arriba aparece un aviso con cada cosa que pasa y por qué.</li>
-        <li><b>Mantené apretada</b> cualquier carta para leerla. El botón <b>?</b> vuelve a abrir esta ayuda.</li>
+        <li>Arriba está la mesa: el <b>Mar</b> y el <b>Puerto</b>. Deslizá o tocá el botón para pasar de uno al otro.</li>
+        <li>Al medio, <b>tu tablero</b>: plata, dados, trofeos, caña y reel. Con un pez en el anzuelo, tocá o arrastrá dados hasta el pez.</li>
+        <li>Abajo, <b>tu mano</b>. Tocá una carta para ver qué podés hacer con ella. Mantenela apretada para leerla.</li>
+        <li>Los avisos de arriba se cierran tocándolos. Lo que pasó queda en el botón de la lista.</li>
+        <li>El botón <b>?</b> abre esta ayuda y el <b>reglamento completo</b>.</li>
       </ul>
     ),
   },
