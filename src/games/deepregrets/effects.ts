@@ -504,16 +504,16 @@ function sysStep(st: State, job: Job, k: string) {
       const regs = (d.regs as string[]).filter((u) => st.P[from].regrets.some((r) => r.uid === u));
       if (!regs.length) return;
       if (!ans) {
-        ask(st, job, { title: 'Ataúd de hierro', text: `${nm(from)} te ofrece ${plural(regs.length, 'remordimiento', 'remordimientos')}. Si aceptás, refrescás un dado.`, opts: [textOpt('yes', 'Aceptar'), textOpt('no', 'Rechazar')], min: 1, max: 1, pub: `${nm(p)} está pensando la oferta de ${nm(from)}` });
+        ask(st, job, { title: 'Ataúd de hierro', text: `${nm(from)} te ofrece ${plural(regs.length, 'remordimiento', 'remordimientos')}. Si aceptás, refrescás un dado.`, opts: [textOpt('yes', 'Aceptar'), textOpt('no', 'Rechazar')], min: 1, max: 1, pub: `${nm(p)} está pensando si acepta el Ataúd` });
         return;
       }
-      if (ans[0] !== 'yes') { log(st, `${nm(p)} rechaza la oferta de ${nm(from)}.`); return; }
+      if (ans[0] !== 'yes') { log(st, `${nm(p)} rechaza el Ataúd: no acepta remordimientos.`); return; }
       for (const u of regs) {
         const F = st.P[from];
         const i = F.regrets.findIndex((r) => r.uid === u);
         P.regrets.push(F.regrets.splice(i, 1)[0]);
       }
-      log(st, `${nm(p)} acepta ${plural(regs.length, 'remordimiento', 'remordimientos')} de ${nm(from)}.`);
+      log(st, `${nm(p)} acepta ${plural(regs.length, 'remordimiento', 'remordimientos')} con el Ataúd.`);
       bump(st, 'regret', p);
       push(st, [J({ k: 'refresh', n: 1 }, p)]);
       return;
@@ -724,7 +724,7 @@ function opStep(st: State, job: Job, op: Op) {
       }
       const heads = rand() < 0.5;
       st.coin = { n: (st.coin?.n ?? 0) + 1, heads, who: p };
-      log(st, `Moneda de ${nm(p)}: ${heads ? 'cara' : 'cruz'}.`);
+      log(st, `Moneda (${nm(p)}): ${heads ? 'cara' : 'cruz'}.`);
       bump(st, 'coin', p);
       push(st, (heads ? op.h : op.t).map((o) => J(o, p, { fish: job.fish, s: job.s, src: job.src })));
       return;

@@ -6,10 +6,11 @@ import { FISH_BY_ID, ITEM_BY_ID, type Depth, type FishDef, type ItemDef } from '
 import * as E from './engine';
 import type { Card, Die, State } from './engine';
 
-export type SceneK = 'port' | 'sea';
+export type SceneK = 'port' | 'sea' | 'end';
 export const SCENE_NAME: Record<SceneK, string> = {
   port: 'En el Puerto: vender, montar, comprar',
   sea: 'En el Mar: pescar, comer, usar objetos, Calavera y Ataúd',
+  end: 'Sábado, último turno: ver el final y los puntos',
 };
 
 export function scene(st: State, me: PlayerId, k: SceneK): boolean {
@@ -34,7 +35,7 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
   const eats = (f: FishDef) => f.size !== null && !!f.eat?.length && !f.display;
 
   // El día y el turno: miércoles, fase de acciones, le toca a quien pidió la escena.
-  st.day = 3; st.phase = 'act'; st.queue = []; st.asks = []; st.mus = {}; st.hook = null; st.acted = false; st.extra = null;
+  st.day = k === 'end' ? 6 : 3; st.phase = 'act'; st.queue = []; st.asks = []; st.mus = {}; st.hook = null; st.acted = false; st.extra = null;
   st.shopping = null; st.again = false; st.skull = false; st.cur = me; st.first = st.seats.indexOf(me); st.turnNo++;
 
   st.seats.forEach((p, i) => {
@@ -50,6 +51,12 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
     P.loc = 'sea'; P.depth = ((i % 3) + 1) as Depth; P.bucks = 2 + i;
     P.hand.push(...fish(fair(1)));
     P.regrets.push(...regs(1 + (i % 3)));
+    if (k === 'end') {
+      // Para el final: todos con trofeos, más remordimientos y ya pasaron.
+      P.loc = 'port'; P.passed = true;
+      P.mounted.forEach((m, j) => { if (!m && j <= i % 2) P.mounted[j] = fish(fair(2))[0] ?? null; });
+      P.regrets.push(...regs(2));
+    }
   });
 
   const P = st.P[me];
@@ -66,14 +73,14 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
   P.rod = rod?.uid ?? null; P.reel = reel?.uid ?? null;
   P.worms = true; P.lifeboat = true; P.col = null;
   st.ring = me;
-  if (k === 'port') {
+  if (k === 'port' || k === 'end') {
     P.loc = 'port'; P.depth = 1; P.bucks = 6;
     P.regrets.push(...regs(4));
     P.hand.push(...fish(fair(3), fair(2), foul(2), (f) => f.size === 'S' && f.foul === false && (f.value ?? 0) >= 1, eats));
     if (!P.mounted[0]) P.mounted[0] = fish(fair(2))[0] ?? null;
     P.items.push(...some([item('supply', (x) => x.special === 'cloche'), item('supply', (x) => !!x.use?.length && !x.onHook && !x.onShop)]));
     P.dinks.push(...some([item('dink', (x) => !!x.onShop), item('dink', (x) => !!x.use?.length && !x.onHook && !x.onShop)]));
-    E.log(st, `Escena de prueba: ${E.nm(me)} está en el Puerto con plata, peces y objetos.`);
+    E.log(st, k === 'end' ? `Escena de prueba: sábado, los demás ya pasaron; queda un último turno, para ${E.nm(me)}.` : `Escena de prueba: Puerto, con plata, peces y objetos para ${E.nm(me)}.`);
   } else {
     P.loc = 'sea'; P.depth = 2; P.bucks = 3;
     tackle('green'); tackle('orange');
@@ -82,7 +89,7 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
     P.shown.push(...fish((f) => f.display === 'skull', (f) => f.display === 'coffin'));
     P.items.push(...some([item('supply', (x) => !!x.onHook), item('supply', (x) => !!x.use?.length && x.where !== 'port' && !x.onHook && !x.onShop)]));
     P.dinks.push(...some([item('dink', (x) => !!x.onHook), item('dink', (x) => !!x.onHook)]));
-    E.log(st, `Escena de prueba: ${E.nm(me)} está en el Mar II con dados, peces para comer, objetos, la Calavera y el Ataúd.`);
+    E.log(st, `Escena de prueba: Mar II, con dados, peces para comer, objetos, la Calavera y el Ataúd para ${E.nm(me)}.`);
   }
   E.bump(st, 'scene', me);
   return true;

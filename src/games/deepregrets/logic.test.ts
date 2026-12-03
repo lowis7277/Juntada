@@ -450,3 +450,18 @@ describe('escenas de prueba', () => {
     expect(me.shown.map((c) => c.id).sort()).toEqual(['ironCoffin', 'whisperingSkull']);
   });
 });
+
+describe('escena del final', () => {
+  it('sábado, los demás pasaron: al pasar vos termina la partida con puntos', () => {
+    const st = create(['a', 'b', 'c'], { debug: true });
+    drain(st);
+    expect(go(st, 'a', { t: 'scene', k: 'end' })).toBe(true);
+    expect(view(st, 'a').day).toBe(6);
+    expect(go(st, 'a', { t: 'pass' })).toBe(true);
+    drain(st);
+    expect(st.phase).toBe('done');
+    const f = view(st, 'a').final!;
+    expect(f.lines.length).toBe(3);
+    expect(f.lines.some((l) => l.mounted > 0)).toBe(true);
+  });
+});

@@ -83,7 +83,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' }>): boo
   const P = st.P[p];
   switch (a.t) {
     case 'cast': return doCast(st, p, a.s);
-    case 'scene': return (a.k === 'port' || a.k === 'sea') && scene(st, p, a.k);
+    case 'scene': return (a.k === 'port' || a.k === 'sea' || a.k === 'end') && scene(st, p, a.k);
     case 'pay': return Array.isArray(a.dice) && doPay(st, p, a.dice);
     case 'dink': return doDink(st, p, a.die ?? null);
     case 'auto': return doAuto(st, p, a.uid);
