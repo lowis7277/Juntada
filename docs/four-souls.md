@@ -92,6 +92,17 @@ Algunos efectos te dan ataques extra o te obligan a atacar.
 - **Mystery Sack** y **Portable Slot Machine:** con 5-6 no pasa nada.
 - **"!" después del ataque** (The Lamb 6!, Mulliboom 4!): es solo decoración, no cambia nada.
 
+## Simplificaciones de la app
+
+Para que no haya que confirmar todo a cada rato:
+
+- **Sacred Heart** cambia el 1 por 6 solo, sin preguntar. **Belly Button** se recarga solo.
+- Los escudos que previenen daño se gastan todos juntos.
+- El loot del principio del turno y las muertes no abren ventana para responder.
+- Los que no tienen el turno solo pueden jugar algo cuando se abre una ventana (la pila).
+- La ventana dura 15 segundos o hasta que pasen todos. Solo esperan los que podrían responder según lo que se ve (tienen loot y forma de jugarlo, o un objeto listo); así no se delata nada.
+- **"3 al azar" con 4 o más jugadores:** hay 11 personajes y no se repiten, así que a cada uno le tocan menos de 3 (con 4 jugadores, 2 cada uno; con 6, 1).
+
 ## Cartas
 
 
