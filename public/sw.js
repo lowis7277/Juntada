@@ -27,6 +27,7 @@ self.addEventListener('fetch', (e) => {
         if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: mine }).then((r) => r || caches.match('./')))
+      // Sin red: lo guardado. La página de inicio solo reemplaza a una página, nunca a una imagen o un script.
+      .catch(() => caches.match(req, { ignoreSearch: mine }).then((r) => r || (isPage ? caches.match('./') : Response.error())))
   );
 });
