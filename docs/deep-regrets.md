@@ -247,7 +247,7 @@ Cosas que el reglamento no dice del todo y que la app resolvió así (se pueden 
 - **Pantalla:** cada uno juega desde su celu, en una página con scroll como Board Game Arena. Arriba queda fija una barra con el día, qué pasa y las acciones de tu turno. Lo que hay que resolver ya (tirar, responder, la moneda, pagar el pez, bajar, el Ataúd) aparece en una capa encima de todo, que se puede achicar con "Ver la mesa". Bajando: los jugadores (una fila cada uno; tocando, su bote), el Mar y el Puerto en pestañas con el arte original (cardúmenes, barcos, día, mazos, bolsa y tiendas), la tabla de locura con la ficha de cada uno, tu tablero de pescador, tu mano (lata, bote, peces y objetos) y tus remordimientos aparte. El reglamento se abre con el botón ?, solo cuando se busca. Mantener apretada una carta la abre nítida (720 px) con lo que dice en castellano.
 - **Ayuda:** el botón "?" abre el tutorial y el reglamento completo (`manual.tsx`), escrito con nuestras palabras siguiendo el manual del juego.
 - **Pagar arrastrando:** con un pez en el anzuelo, arrastrás los dados hasta la carta (o los tocás). Tocar un dado que está sobre la carta lo devuelve.
-- **Mesa:** si un celu o tablet de la sala es la mesa, muestra el Mar y el Puerto originales con los cardúmenes, los barcos, el día, los mazos, lo que cada uno tiene a la vista y los avisos. No muestra nada secreto (hay un test).
+- **Sin mesa:** no hay tablet central; cada uno ve todo lo público en su celu. La vista de alguien que no juega igual no muestra nada secreto (hay un test).
 - **Desempate:** la pantalla final ordena por puntos, después menor valor de Regrets y después menos cartas; los puntos de la noche usan solo el puntaje.
 
 ## Catálogo de cartas

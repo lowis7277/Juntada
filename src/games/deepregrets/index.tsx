@@ -2,7 +2,6 @@
 import type { GameApi, GameDef, Moment } from '../../core/types';
 import { DAYS } from './cards';
 import { Art } from './art';
-import { Board } from './Board';
 import { act, create, debugLabels, isDone, results, view, type State, type View } from './logic';
 import { feedback, Screen, statusLine } from './Screen';
 
@@ -49,7 +48,6 @@ export const deepregrets: GameDef<State, View> = {
   isDone,
   results,
   Screen,
-  Board,
   compact: true,
   feedback,
   moment,

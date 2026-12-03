@@ -1,5 +1,5 @@
 // Arte del juego (cartas y tableros recortados de los originales, en public/dr).
-// Las cartas van en dos tamaños: 300 px para la mesa y 720 px (public/dr/g) para leerlas en grande.
+// Las cartas van en dos tamaños: 300 px para la página y 720 px (public/dr/g) para leerlas en grande.
 import type { Size } from './cards';
 
 const base = `${import.meta.env.BASE_URL}dr/`;
