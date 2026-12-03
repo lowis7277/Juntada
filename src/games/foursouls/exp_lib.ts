@@ -1,8 +1,8 @@
 // Four Souls: ayudas para escribir las cartas de las expansiones (exp_*.ts).
 import type { PlayerId } from '../../core/types';
 import { def } from './cards';
-import { active, allMons, HOOK, log, nm, rint, type HookSet, type Job, type Mon, type Src, type State } from './engine';
-import { ask, H, job, now_, playerOpt, textOpt } from './flow';
+import { active, allMons, behave, findItem, HOOK, log, nm, rint, type HookSet, type Job, type Mon, type Src, type State } from './engine';
+import { ask, cardOpt, H, job, now_, playerOpt, textOpt } from './flow';
 import { FX, type Fx } from './effects';
 
 /** Cartas cuyo efecto está escrito en el motor mismo (flow.ts, engine.ts, logic.ts), no en ganchos. */
@@ -13,7 +13,7 @@ export const CORE = new Set<string>([
   'r/battle-royale', 'r/battle-royale-2', 'r/battle-royale-3', 'r/blessing-of-the-sack', 'm/the-siren', 'm/curse-of-the-suspicious',
   'm/curse-of-blood-lust', 'm/krampus', 'm/gish', 'm/ultra-greed', 'r/gus', 't/1-up', 'l/rib-of-greed', 'l/lucky-toe', 'l/poker-chip',
   't/magnet', 't/damocles', 'l/bag-lunch', 't/backstabber', 'r/the-isaac-of-isaac-re-isaac', 'c/ball-of-tumors', 'c/soulbound',
-  'c/lollypop', 'm/deaths-head', 't/car-battery', 't/fire-mind', 't/abaddon',
+  'c/lollypop', 'm/deaths-head', 't/car-battery', 't/fire-mind', 't/abaddon', 't/guppys-eye',
 ]);
 /** Suma ganchos a una carta (se pueden registrar en partes). */
 export function hook(id: string, h: HookSet) {
@@ -86,3 +86,25 @@ export function voteOpts(st: State, monsters = false) {
     ...(monsters ? allMons(st).map(({ m }) => ({ k: `m:${m.uid}`, label: def(m.id).name, card: m.id })) : []),
   ];
 }
+
+/** Elegir un mazo y hacer algo con él (`then`: un trabajo que recibe `deck`). Con `may`, se puede no elegir. */
+H.pickDeckDo = (st, j) => {
+  if (!j.ans) { ask(st, j, { title: j.d.title ?? '¿Qué mazo?', opts: [textOpt('loot', 'Loot'), textOpt('treasure', 'Tesoros'), textOpt('monster', 'Monstruos'), ...(j.d.may ? [textOpt('no', 'Ninguno')] : [])], min: 1, max: 1, pub: `${nm(j.p)} elige un mazo` }); return; }
+  if (j.ans[0] !== 'no') now_(st, job(j.d.then, j.p, { ...(j.d.x ?? {}), deck: j.ans[0] }));
+};
+/** +N de ataque hasta el final del turno. */
+H.tAtkUp = (st, j) => { st.P[j.p].tAtk += j.d.n; log(st, `${nm(j.p)} gana +${j.d.n} de ataque hasta el final del turno.`); };
+/** Recargar un objeto puntual. */
+H.chargeItem = (st, j) => { const f = findItem(st, j.d.item); if (f && !f.it.charged) { f.it.charged = true; log(st, `Se recarga ${def(f.it.id).name}.`, f.it.id); } };
+/** Desactivar un objeto cualquiera (se puede no hacerlo). */
+H.deactivate = (st, j) => {
+  const opts = st.seats.flatMap((q) => st.P[q].items.filter((it) => it.charged && def(behave(it)).act).map((it) => ({ ...cardOpt(it, nm(q)), k: it.uid })));
+  if (!opts.length) return;
+  if (!j.ans) { ask(st, j, { title: `${j.d.src ? def(j.d.src).name + ': ' : ''}¿desactivás un objeto?`, opts: [...opts, textOpt('no', 'Ninguno')], min: 1, max: 1, pub: `${nm(j.p)} elige` }); return; }
+  const f = j.ans[0] !== 'no' ? findItem(st, j.ans[0]) : null;
+  if (f) { f.it.charged = false; log(st, `Se desactiva ${def(f.it.id).name}.`, f.it.id); }
+};
+/** Curar a un monstruo. */
+export function healMon(st: State, m: Mon, n: number) { if (m.dmg > 0) { m.dmg = Math.max(0, m.dmg - n); log(st, `${def(m.id).name} se cura ${n}.`, m.id); } }
+/** El jugador a la derecha (el anterior en el orden de la mesa). */
+export const right = (st: State, p: PlayerId) => st.seats[(st.seats.indexOf(p) - 1 + st.seats.length) % st.seats.length];

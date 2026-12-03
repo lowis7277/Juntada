@@ -541,7 +541,7 @@ ABIL['t/placebo'] = [{
     return ab.pick(st, p, picks.slice(1), d);
   },
   res: (st, j) => {
-    const f = findItem(st, P_(j.d.picks[0]));
+    const f = j.d.picks?.[0] ? findItem(st, P_(j.d.picks[0])) : null;
     const ab = f && ABIL[behave(f.it)]?.find((a) => a.tap);
     if (!ab) return;
     j.d = { ...j.d, picks: j.d.picks.slice(1), placebo: true };
@@ -861,6 +861,7 @@ export function abilReady(st: State, p: PlayerId, it: Item, i: number): boolean 
 /** Trinity Shield: en el turno de su dueño, los demás no juegan loot ni activan objetos. */
 export function shielded(st: State, p: PlayerId) {
   const a = active(st);
+  if (st.turn.f.jail && st.turn.f.jail !== p) return true;
   return a !== p && has(st.P[a], 't/trinity-shield');
 }
 

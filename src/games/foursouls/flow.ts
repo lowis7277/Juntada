@@ -56,7 +56,23 @@ H.throw = (st, j) => {
   }
   const p = j.p;
   const P = st.P[p];
-  const base = forced(st, p, atk) ?? d6();
+  // Mutant Spider, Cursed Lil Haunt, Classic Roller: se tiran varios dados y alguien elige cuál vale.
+  if (!j.d.chosen) {
+    const lil = allMons(st).some(({ m }) => m.id === 'm/cursed-lil-haunt');
+    const multi = st.turn.f.spider ? { n: 4, by: st.turn.f.spider as PlayerId } : P.t.dice ? P.t.dice as { n: number; by: PlayerId } : lil ? { n: 2, by: left(st, p) } : null;
+    if (multi) {
+      if (!j.d.dice) {
+        delete st.turn.f.spider; delete P.t.dice;
+        j.d.dice = Array.from({ length: multi.n }, d6);
+        delete j.ans;
+        log(st, `${nm(p)} tira ${multi.n} dados: ${j.d.dice.join(', ')}.`);
+        ask(st, j, { title: `${nm(p)} sacó ${j.d.dice.join(', ')}: ¿cuál vale?`, opts: j.d.dice.map((v: number, i: number) => textOpt(String(i), String(v))), min: 1, max: 1, pub: `${nm(multi.by)} elige cuál de los dados vale` }, multi.by);
+        return;
+      }
+      j.d.chosen = j.d.dice[Number(j.ans[0])];
+    }
+  }
+  const base = j.d.chosen ?? forced(st, p, atk) ?? d6();
   const mod = rollMod(st, p, atk);
   P.t.rolls = (P.t.rolls ?? 0) + 1;
   if (atk) { P.t.atkRolls = (P.t.atkRolls ?? 0) + 1; delete P.t.nAtk; }
@@ -1301,7 +1317,8 @@ H.rerollItem = (st, j) => {
 };
 /** Elegir un objeto (de cualquiera, o solo propio con `own`) y re-rolearlo. */
 H.pickReroll = (st, j) => {
-  const opts = st.seats.flatMap((q) => (j.d.own && q !== j.p ? [] : st.P[q].items.filter((it) => !it.eternal).map((it) => ({ ...cardOpt(it, nm(q)), k: it.uid }))));
+  const of = j.d.of ?? (j.d.own ? j.p : null);
+  const opts = st.seats.flatMap((q) => (of && q !== of ? [] : st.P[q].items.filter((it) => !it.eternal).map((it) => ({ ...cardOpt(it, nm(q)), k: it.uid }))));
   if (!opts.length) return;
   if (!j.ans) { ask(st, j, { title: j.d.title ?? '¿Qué objeto re-roleás?', text: 'Se destruye y su dueño gana la de arriba del mazo de tesoros.', opts: [...opts, ...(j.d.may ? [textOpt('no', 'Ninguno')] : [])], min: j.d.many ? 0 : 1, max: j.d.many ? opts.length : 1, pub: `${nm(j.p)} elige un objeto` }); return; }
   for (const u of j.ans) if (u !== 'no') now_(st, job('rerollItem', j.p, { item: u }));

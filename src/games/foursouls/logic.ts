@@ -12,6 +12,7 @@ import {
 import { declareEnd, fire, H, job, layer, pass, pushStack, roll, rollMod, run, shopCost, startGame, tickWindow } from './flow';
 import { scene, type SceneK } from './scenes';
 import './exp_gb';
+import './exp_fsp';
 
 export type { State } from './engine';
 export { __setNow, __setRng } from './engine';
@@ -107,7 +108,8 @@ function allTargets(st: State, p: PlayerId): Target[] {
 }
 /** A qué se puede atacar ahora. */
 export function attackTargets(st: State, p: PlayerId): Target[] {
-  if (!canMain(st, p) || st.turn.atk <= 0) return [];
+  if (!canMain(st, p)) return [];
+  if (st.turn.atk <= 0) return st.turn.f.goldKey ? ['deck'] : [];
   if (st.turn.mustDeck > 0) return ['deck'];
   const manual = st.turn.manual ? findMon(st, st.turn.manual) : null;
   if (manual) return [manual.slot];
@@ -213,7 +215,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' } | { t:
     case 'use': return canPlay(st, p) && typeof a.ab === 'number' && useAbil(st, p, a.uid, a.ab);
     case 'attack': {
       if (!attackTargets(st, p).includes(a.slot)) return false;
-      st.turn.atk--;
+      if (st.turn.atk > 0) st.turn.atk--;
       if (st.turn.must > 0) st.turn.must--;
       if (a.slot === 'deck' && st.turn.mustDeck > 0) st.turn.mustDeck--;
       let label = 'Ataque al mazo de monstruos';
