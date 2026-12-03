@@ -633,3 +633,24 @@
 .dr .drb-boat{animation:dr-sail .55s var(--ease-pop) both}
 @keyframes dr-sail{from{transform:translateX(-14px) scale(.7);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dr .drb-boat,.dr-madt-f,.dr-hookline,.dr .drb-slot.can,.dr-board,.dr-pt-d,.dr-login{animation:none}}
+
+/* La página no se anima al entrar: si no, las capas y hojas "fijas" quedaban al fondo de la página. */
+.wrap>.dr-page{animation:none}
+
+/* Capa de foco: lo que hay que resolver ya, encima de todo. */
+.dr-focus-bg{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;padding:12px 10px calc(12px + var(--safe-b));
+  background:rgba(2,9,13,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fade .2s both}
+.dr.dr-focus{width:100%;max-width:480px;max-height:calc(100dvh - 90px);display:flex;flex-direction:column;margin:0;padding:14px 14px 10px;
+  border-radius:20px;background:linear-gradient(#173845,#0e2a36);border:2px solid var(--gold);box-shadow:0 -6px 40px rgba(0,0,0,.6),0 0 0 4px rgba(245,196,81,.12);
+  animation:dr-focusin .35s var(--ease-pop) both}
+@keyframes dr-focusin{from{transform:translateY(40px) scale(.96);opacity:0}}
+.dr-focus-b{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.dr-focus-f{display:flex;gap:8px;justify-content:center;padding-top:8px;margin-top:6px;border-top:1px solid var(--line)}
+.dr-focus-f .btn{width:auto;flex:1;min-height:38px;font-size:14px}
+.dr-focus-t{font-size:21px;color:var(--gold);margin:0}
+.dr-focus .dr-hook-card .dr-card.small{width:110px}
+.dr-focus .dr-cost{font-size:26px}
+.dr-focus .dr-hook-pick .dr-diebtn{min-width:46px;min-height:46px}
+.dr-focus .dr-detail{gap:12px}
+.dr-focus-back{min-height:42px;font-size:15px;animation:dr-glow 1s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.dr.dr-focus,.dr-focus-back{animation:none}}

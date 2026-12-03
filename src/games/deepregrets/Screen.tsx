@@ -104,6 +104,8 @@ export function Screen({ view, api }: P) {
   const [sel, setSel] = useState<string[]>([]);
   const [pay, setPay] = useState<string[]>([]);
   const [sheet, setSheet] = useState<SheetK>(null);
+  /** La capa que achicaste con "Ver la mesa" (vuelve sola cuando hay otra cosa para resolver). */
+  const [minKey, setMinKey] = useState<string | null>(null);
   const [tuto, openTuto, closeTuto] = useTutorial('deepregrets');
   const dropRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLElement>(null);
@@ -132,9 +134,17 @@ export function Screen({ view, api }: P) {
   const newLog = view.log.filter((l) => l.n > seenLog.current).length;
   if (view.final) return <Final view={view} api={api} />;
   const hookMine = !!(view.hook && view.hook.p === api.me && !view.ask && view.can.free && me);
-  const payTap = (d: Die) => setPay((s) => (s.includes(d.id) ? s.filter((x) => x !== d.id) : [...s, d.id]));
   const close = () => setSheet(null);
   const status = statusLine(view, api);
+  let focus: FocusK | null = null;
+  const ask = view.ask;
+  if (ask?.mus === 'roll' && me) focus = { key: `a${ask.id}`, body: <RollPanel key={ask.id} ask={ask} view={view} api={api} me={me} /> };
+  else if (ask?.coin) focus = { key: `a${ask.id}`, body: <CoinPanel key={ask.id} ask={ask} api={api} /> };
+  else if (ask) focus = { key: `a${ask.id}`, body: <AskPanel key={ask.id} ask={ask} view={view} api={api} /> };
+  else if (hookMine && me) focus = { key: `h${view.hook!.uid}`, body: <HookPanel view={view} api={api} me={me} pay={pay} setPay={setPay} dropRef={dropRef} /> };
+  else if (sheet?.k === 'dive' && me && myTurn) focus = { key: 'dive', body: <Dive view={view} api={api} me={me} onDone={close} />, close };
+  else if (sheet?.k === 'coffin' && myTurn) focus = { key: 'coffin', body: <Coffin view={view} api={api} onDone={close} />, close };
+  const minimized = !!focus && minKey === focus.key;
   const at = (loc: 'sea' | 'port') => view.players.filter((p) => p.loc === loc);
   return (
     <div className="dr dr-page">
@@ -160,7 +170,7 @@ export function Screen({ view, api }: P) {
           )}
         </div>
         <div className="dr-top-dock">
-          <Strip view={view} api={api} me={me} myTurn={myTurn} hookMine={hookMine} mode={mode} setMode={setMode} sel={sel} pay={pay} setPay={setPay} dropRef={dropRef} open={(k) => setSheet({ k } as SheetK)} goBoard={() => { setPane(me?.loc === 'port' ? 'puerto' : 'mar'); goTo(boardRef); }} />
+          <Strip view={view} api={api} me={me} myTurn={myTurn} mode={mode} setMode={setMode} sel={sel} open={(k) => setSheet({ k } as SheetK)} focus={minimized ? focus : null} onRestore={() => setMinKey(null)} goBoard={() => { setPane(me?.loc === 'port' ? 'puerto' : 'mar'); goTo(boardRef); }} />
         </div>
       </header>
 
@@ -186,14 +196,12 @@ export function Screen({ view, api }: P) {
         <>
           <section className="dr-sec" ref={boatRef}>
             <h3 className="dr-sh">Tu bote <small>{where(me)}{view.ring === api.me ? ' · tenés el salvavidas 🛟' : ''}</small></h3>
-            <CaptainBoard pl={me} rolls={rolls} ring={view.ring === api.me}
-              dice={hookMine && !(view.hook?.cost?.diff === 0) ? { sel: pay, onTap: payTap, drop: dropRef } : undefined} />
+            <CaptainBoard pl={me} rolls={rolls} ring={view.ring === api.me} />
             <p className="dr-capt-stats">
               <span><b>{me.bucks}</b> $</span>
               <span><b>{me.fresh.length}</b> frescos · <b>{me.spent.length}</b> gastados (máx. {me.maxDice})</span>
               <span><b>{me.mounted.filter(Boolean).length}</b>/3 trofeos</span>
             </p>
-            {hookMine && !(view.hook?.cost?.diff === 0) && <p className="hint">Tocá un dado o arrastralo hasta el pez de arriba para pagar.</p>}
           </section>
           <section className="dr-sec" ref={handRef}>
             <h3 className="dr-sh">Tu mano <small>{mode === 'sell' ? 'tocá los peces que vendés' : mode === 'mount' ? 'tocá los peces que montás' : 'tocá para usar · mantené apretado para leer'}</small></h3>
@@ -205,10 +213,9 @@ export function Screen({ view, api }: P) {
       )}
 
       <section className="dr-sec">
-        <h3 className="dr-sh">Reglamento <small>tocá un tema para abrirlo</small></h3>
-        <Manual />
         <div className="dr-helps-b">
-          <button type="button" className="btn ghost" onClick={openTuto}>Ver el tutorial</button>
+          <button type="button" className="btn ghost" onClick={() => setSheet({ k: 'help' })}>Reglamento</button>
+          <button type="button" className="btn ghost" onClick={openTuto}>Tutorial</button>
           <button type="button" className="btn ghost" onClick={() => setSheet({ k: 'grave' })}>Cementerios y mazos</button>
         </div>
       </section>
@@ -218,12 +225,7 @@ export function Screen({ view, api }: P) {
       <Avisos view={view} api={api} />
       {me && <Robaste view={view} me={me} />}
       <CoinWatch view={view} api={api} />
-      <Sheet open={sheet?.k === 'dive'} onClose={close} title="Tirar plomadas">
-        {sheet?.k === 'dive' && me && <Dive view={view} api={api} me={me} onDone={close} />}
-      </Sheet>
-      <Sheet open={sheet?.k === 'coffin'} onClose={close} title="Ataúd de hierro">
-        {sheet?.k === 'coffin' && <Coffin view={view} api={api} onDone={close} />}
-      </Sheet>
+      {focus && !minimized && <Focus f={focus} onMin={() => setMinKey(focus!.key)} />}
       <Sheet open={sheet?.k === 'grave'} onClose={close} title="Cementerios y mazos">
         {sheet?.k === 'grave' && <Grave view={view} />}
       </Sheet>
@@ -658,12 +660,32 @@ function Items({ pl, onItem }: P & { pl: PlayerView; onItem?: (c: Card) => void 
 }
 
 /** Arriba de tu tablero: lo que te pregunta el juego o lo que podés hacer ahora. */
-function Strip({ view, api, me, myTurn, hookMine, mode, setMode, sel, pay, setPay, dropRef, open, goBoard }: P & { goBoard: () => void; me?: PlayerView; myTurn: boolean; hookMine: boolean; mode: Mode; setMode: (m: Mode, first?: string) => void; sel: string[]; pay: string[]; setPay: (f: (s: string[]) => string[]) => void; dropRef: RefObject<HTMLDivElement | null>; open: (k: 'dive' | 'coffin') => void }) {
+/** Lo que hay que resolver ya: se muestra en una capa encima de todo. */
+type FocusK = { key: string; body: ReactNode; close?: () => void };
+
+/**
+ * La capa de foco: tirar los dados, responder, la moneda, el pez en el anzuelo, bajar o el Ataúd.
+ * Tapa la página para que no se pierda; "Ver la mesa" la achica a un botón en la barra de arriba.
+ */
+function Focus({ f, onMin }: { f: FocusK; onMin: () => void }) {
+  return createPortal(
+    <div className="dr-focus-bg">
+      <section key={f.key} className="dr dr-focus" role="dialog" aria-modal="true">
+        <div className="dr-focus-b">{f.body}</div>
+        <div className="dr-focus-f">
+          <button type="button" className="btn ghost small" onClick={onMin}>Ver la mesa</button>
+          {f.close && <button type="button" className="btn ghost small" onClick={f.close}>Cancelar</button>}
+        </div>
+      </section>
+    </div>,
+    document.body,
+  );
+}
+
+/** En la barra de arriba: tus acciones del turno, lo que elegís para vender o montar, o volver a la capa. */
+function Strip({ view, api, me, myTurn, mode, setMode, sel, open, goBoard, focus, onRestore }: P & { goBoard: () => void; me?: PlayerView; myTurn: boolean; mode: Mode; setMode: (m: Mode, first?: string) => void; sel: string[]; open: (k: 'dive' | 'coffin') => void; focus: FocusK | null; onRestore: () => void }) {
   let body: ReactNode;
-  if (view.ask?.mus === 'roll' && me) body = <RollPanel key={view.ask.id} ask={view.ask} view={view} api={api} me={me} />;
-  else if (view.ask?.coin) body = <CoinPanel key={view.ask.id} ask={view.ask} api={api} />;
-  else if (view.ask) body = <AskPanel key={view.ask.id} ask={view.ask} view={view} api={api} />;
-  else if (hookMine && me) body = <HookPanel view={view} api={api} me={me} pay={pay} setPay={setPay} dropRef={dropRef} />;
+  if (focus) body = <button type="button" className="btn dr-focus-back" onClick={onRestore}>Volver a lo que tenés que resolver</button>;
   else if (me && myTurn && (mode === 'sell' || mode === 'mount')) body = <SellBar view={view} api={api} me={me} mode={mode} sel={sel} onCancel={() => setMode(null)} />;
   else if (me && myTurn && !view.hook) body = <Actions view={view} api={api} me={me} mode={mode} setMode={setMode} open={open} goBoard={goBoard} />;
   else body = <Waiting view={view} api={api} />;
@@ -936,6 +958,7 @@ function Dive({ view, api, me, onDone }: P & { me: PlayerView; onDone: () => voi
   const max = 3 - me.depth;
   return (
     <div className="dr-detail">
+      <h2 className="dr-focus-t">Bajar de profundidad</h2>
       <p>Gastá un dado cualquiera por cada profundidad que bajás. Estás en la {ROMAN[me.depth - 1]}. Más hondo hay peces que valen más, pero son más difíciles.</p>
       <div className="dr-dice">
         {me.fresh.map((d) => (
@@ -957,6 +980,7 @@ function Coffin({ view, api, onDone }: P & { onDone: () => void }) {
   const regs = view.mine?.regrets ?? [];
   return (
     <div className="dr-detail">
+      <h2 className="dr-focus-t">Ataúd de hierro</h2>
       <p>Ofrecé hasta 2 de tus remordimientos a otro jugador. Si acepta, refresca un dado.</p>
       <div className="dr-opts">
         {regs.map((r) => (

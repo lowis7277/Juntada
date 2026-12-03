@@ -222,11 +222,12 @@ export const TUTORIAL: TutorialStep[] = [
     art: <Phone />,
     body: (
       <ul>
-        <li>Cada uno juega desde su celu. La <b>barra de arriba</b> queda siempre a la vista: dice qué pasa y tiene los botones de lo que podés hacer ahora.</li>
+        <li>Cada uno juega desde su celu. La <b>barra de arriba</b> queda siempre a la vista: dice qué pasa y tiene los botones de tu turno.</li>
+        <li>Lo que hay que resolver ya (tirar los dados, elegir, pagar el pez, bajar) aparece en una <b>capa encima de todo</b>. Con <b>Ver la mesa</b> la achicás y la volvés a abrir desde la barra.</li>
         <li>Bajando está todo lo de la mesa: los <b>jugadores</b> (tocá uno para ver su bote), el <b>Mar</b> y el <b>Puerto</b> con sus tiendas, y la tabla de <b>locura</b>.</li>
         <li>Más abajo, lo tuyo: <b>tu bote</b>, <b>tu mano</b> y <b>tus remordimientos</b>. Tocá una carta para ver qué podés hacer con ella.</li>
         <li><b>Mantené apretada cualquier carta</b> para verla en grande, con lo que dice en castellano.</li>
-        <li>Al final de la página está el <b>reglamento</b>, y el botón <b>?</b> lo abre en cualquier momento.</li>
+        <li>El <b>reglamento</b> se abre con el botón <b>?</b> de arriba, cuando lo necesites.</li>
       </ul>
     ),
   },
