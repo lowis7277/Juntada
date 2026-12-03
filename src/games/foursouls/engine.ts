@@ -118,6 +118,8 @@ export interface Ask {
   cancel?: boolean;
   /** Cartas para mostrar arriba de las opciones. */
   show?: string[];
+  /** Es una tirada: la pantalla dibuja el dado grande para tirarlo a mano. */
+  die?: { atk: boolean };
 }
 
 /** Un trabajo pendiente. `k` dice qué hacer; `d` sus datos; `ans` la respuesta a su pregunta; `roll` la tirada que esperaba. */
@@ -186,7 +188,7 @@ export interface State {
   cleared: string | null;
   /** Tiradas resueltas: uid → valor final. */
   rolled: Record<string, number>;
-  combat: { p: PlayerId; mon: string; n: number } | null;
+  combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean } } | null;
   asks: Ask[];
   seq: number;
   ti: number;

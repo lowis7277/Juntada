@@ -32,26 +32,42 @@ export function ask(st: State, j: Job, a: AskIn, p: PlayerId = j.p) {
   j.d = { ...j.d, ask: id };
   now_(st, j);
 }
-/** Tira un dado para `p`: la tirada va a la pila y el trabajo sigue cuando se resuelve (en `j.roll`). */
+/** `p` tiene que tirar un dado: primero lo toca en su celu (una pregunta con el dado), después la
+ *  tirada va a la pila y el trabajo sigue cuando se resuelve (en `j.roll`). */
 export function roll(st: State, j: Job, why: string, p: PlayerId = j.p, atk = false) {
+  const u = uid(st, 'r');
+  j.wait = u;
+  now_(st, job('throw', p, { u, why, atk }), j);
+}
+H.throw = (st, j) => {
+  const { u, why, atk } = j.d as { u: string; why: string; atk: boolean };
+  if (!j.ans) {
+    ask(st, j, { title: why, text: 'Tocá el dado para tirarlo.', opts: [textOpt('roll', 'Tirar el dado')], min: 1, max: 1, pub: `${nm(j.p)} tiene que tirar el dado`, die: { atk } });
+    return;
+  }
+  const p = j.p;
   const P = st.P[p];
   const base = d6();
+  const mod = rollMod(st, p, atk);
+  const it: SItem = { uid: u, k: 'roll', p, label: why, d: { mod }, base, v: clamp(base + mod), atk };
+  pushStack(st, it);
+  log(st, `${nm(p)} tira: ${it.v}${it.v !== base ? ` (sacó ${base})` : ''}.`);
+  bump(st, 'roll', p, { v: it.v });
+  // Dad's Lost Coin: con un 1, su dueño puede hacerlo volver a tirar.
+  if (base === 1) for (const q of holders(st, 't/dads-lost-coin')) layer(st, [job('dadsCoin', q, { r: it.uid })]);
+  // Sacred Heart: con un 1, su dueño puede cambiarlo a 6 (se pregunta antes que Dad's Lost Coin).
+  if (base === 1 && has(P, 't/sacred-heart')) layer(st, [job('sacredHeart', p, { r: it.uid })]);
+};
+/** Lo que se le suma a una tirada de `p` (las de ataque suman más cosas). */
+export function rollMod(st: State, p: PlayerId, atk: boolean) {
+  const P = st.P[p];
   let mod = P.tRoll;
   if (atk) {
     mod += count(P, 't/synthoil') + count(P, 't/meat');
     if (has(P, 't/empty-vessel') && P.cents === 0) mod++;
     if (!st.turn.rolledAtk && has(P, 't/bum-bo') && P.bumbo >= 1) mod += 2;
   }
-  const it: SItem = { uid: uid(st, 'r'), k: 'roll', p, label: why, d: { mod }, base, v: clamp(base + mod), atk };
-  pushStack(st, it);
-  log(st, `${nm(p)} tira: ${it.v}${it.v !== base ? ` (sacó ${base})` : ''}.`);
-  bump(st, 'roll', p, { v: it.v });
-  j.wait = it.uid;
-  now_(st, j);
-  // Dad's Lost Coin: con un 1, su dueño puede hacerlo volver a tirar.
-  if (base === 1) for (const q of holders(st, 't/dads-lost-coin')) layer(st, [job('dadsCoin', q, { r: it.uid })]);
-  // Sacred Heart: con un 1, su dueño puede cambiarlo a 6 (se pregunta antes que Dad's Lost Coin).
-  if (base === 1 && has(P, 't/sacred-heart')) layer(st, [job('sacredHeart', p, { r: it.uid })]);
+  return mod;
 }
 export const clamp = (v: number) => Math.max(1, Math.min(6, v));
 
@@ -521,6 +537,7 @@ H.atkRoll = (st, j) => {
   const md = monDef(m);
   c.n++;
   const hit = v >= monEv(st, m);
+  c.last = { v, hit };
   const out: Job[] = [];
   // Lo que pasa según el número que salió (el monstruo que se ataca).
   if (m.id === 'm/ring-of-flies' && v === 3) out.push(job('ringOfFlies', j.p));

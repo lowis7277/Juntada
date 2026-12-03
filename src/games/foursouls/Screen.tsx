@@ -176,6 +176,7 @@ export function Screen({ view, api }: P) {
         {focus && minimized
           ? <button type="button" className="btn fs-back" onClick={() => setMinKey(null)}>{view.ask ? 'Volver a lo que tenés que elegir' : 'Volver a responder'}</button>
           : <TurnActions view={view} api={api} onSheet={setSheet} />}
+        {view.combat && !(focus && !minimized) && <Duel view={view} api={api} roll={view.stack.at(-1)?.k === 'roll' ? view.stack.at(-1) : null} />}
       </header>
 
       <Players view={view} api={api} open={open} toggle={(p) => setOpen((s) => { const n = new Set(s); if (n.has(p)) n.delete(p); else n.add(p); return n; })} onGive={(to) => setSheet({ k: 'give', to })} />
@@ -341,8 +342,54 @@ function StackRow({ s, i, view, api }: P & { s: StackView; i: number }) {
     </div>
   );
 }
-function Die({ v, s = 64 }: { v: number; s?: number }) {
+function Die({ v, s = 64 }: { v: number | string; s?: number }) {
   return <span className="fs-die" style={{ '--s': `${s}px` } as CSSProperties} aria-label={`Dado: ${v}`}>{v}</span>;
+}
+
+/** Vida en corazones (con muchos, el número). */
+function Hearts({ n, max }: { n: number; max: number }) {
+  if (max > 6) return <span className="fs-hearts" aria-label={`${n} de ${max} de vida`}>❤ {n}/{max}</span>;
+  return <span className="fs-hearts" aria-label={`${n} de ${max} de vida`}>{Array.from({ length: max }, (_, i) => <i key={i} className={i < n ? 'on' : ''}>❤</i>)}</span>;
+}
+
+/** El combate: el personaje que ataca enfrentado al monstruo, con sus números a la vista.
+ *  `roll`: la tirada que está en la pila (si no, la última del combate). */
+function Duel({ view, api, roll, big = false }: P & { roll?: StackView | null; big?: boolean }) {
+  const c = view.combat;
+  const m = c && view.mons.find((x) => x.uid === c.mon);
+  const a = c && view.players.find((p) => p.id === c.p);
+  if (!c || !m || !a) return null;
+  const w = big ? 92 : 58;
+  const v = roll?.v ?? c.last?.v ?? null;
+  const hit = roll ? (m.ev != null && (roll.v ?? 0) >= m.ev) : c.last?.hit;
+  const mine = a.id === api.me;
+  return (
+    <div className={`fs-duel ${big ? 'big' : ''}`} aria-label={`Combate: ${mine ? 'vos' : api.name(a.id)} contra ${def(m.id).name}`}>
+      <div className="fs-duel-side">
+        <Card id={a.char} w={w} />
+        <div className="fs-duel-st">
+          <b>{mine ? 'Vos' : api.name(a.id)}</b>
+          <Hearts n={a.hp} max={a.maxHp} />
+          <span>⚔ {a.atk} de daño</span>
+          {c.mod !== 0 && <span>🎲 {c.mod > 0 ? '+' : ''}{c.mod} al dado</span>}
+        </div>
+      </div>
+      <div className="fs-duel-mid">
+        {v != null ? <Die v={v} s={big ? 44 : 30} key={`${roll?.uid ?? c.n}-${v}`} /> : <span className="fs-vs">VS</span>}
+        {v != null && hit != null && <b className={hit ? 'fs-hit' : 'fs-miss'}>{hit ? (mine ? '¡Pegás!' : '¡Pega!') : 'Falla'}</b>}
+        {c.n + (roll ? 1 : 0) > 0 && <small>tirada {c.n + (roll ? 1 : 0)}</small>}
+      </div>
+      <div className="fs-duel-side mon">
+        <div className="fs-duel-st">
+          <b>{def(m.id).name}</b>
+          <Hearts n={m.hp} max={m.max} />
+          <span>🎯 {m.ev ?? '—'}+ para pegarle</span>
+          <span>⚔ {m.atk} de daño</span>
+        </div>
+        <Card id={m.id} w={w} />
+      </div>
+    </div>
+  );
 }
 
 // ---------- la mesa ----------
@@ -542,8 +589,9 @@ function Respond({ view, api, now }: P & { now: number }) {
         <TimerRing left={left} total={15} s={48} />
         <div><h3>¿Respondés?</h3><p className="fs-mute">Si nadie juega nada, se resuelve.</p></div>
       </div>
+      {top.k === 'roll' && combat && <Duel view={view} api={api} roll={top} big />}
       <div className="fs-played">
-        {top.k === 'roll' ? (
+        {top.k === 'roll' && combat ? null : top.k === 'roll' ? (
           <div className="fs-rollbox">
             {combat && <Card id={combat.id} w={92} />}
             <div>
@@ -595,6 +643,18 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
     setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length < ask.max ? [...s, k] : s));
   };
   const ordered = ask.min === ask.max && ask.max > 1 && ask.opts.every((o) => o.card);
+  if (ask.die) {
+    return (
+      <div className="fs-ask">
+        <h3>{fmt(api, ask.title)}</h3>
+        {ask.die.atk && <Duel view={view} api={api} big />}
+        <button type="button" className="fs-throw" onClick={() => answer(['roll'])} aria-label="Tirar el dado">
+          <Die v="?" s={84} />
+          <b>Tocá para tirar</b>
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="fs-ask">
       <h3>{fmt(api, ask.title)}</h3>
@@ -634,7 +694,8 @@ function LogList({ view, api }: P) {
   return <ul className="fs-log all">{view.log.slice().reverse().map((l) => <li key={l.n}>{l.card && <img src={img.card(l.card)} alt="" />}<span>{fmt(api, l.t)}</span></li>)}</ul>;
 }
 
-/** Lo importante que pasa, en grande. Lo que te toca a vos espera un toque; lo demás se va solo. */
+/** Lo importante que pasa, en grande. Todo se va solo (Lowis lo pidió así para Four Souls): si se
+ *  juntan muchos, quedan los últimos 3 y pasan más rápido. Todo sigue en el registro. */
 const LOUD = /muere|alma|Sale |aparece|recibe Curse|gana [A-Z]|juega |usa |compra |le roba|turno extra|se cancela|Se cancela/;
 function Avisos({ view, api }: P) {
   const last = view.log.at(-1)?.n ?? 0;
@@ -644,18 +705,17 @@ function Avisos({ view, api }: P) {
     if (last <= seen.current) { seen.current = Math.min(seen.current, last); return; }
     const fresh = view.log.filter((l) => l.n > seen.current && LOUD.test(l.t) && !l.t.startsWith(`{{${api.me}}} juega`) && !l.t.startsWith(`{{${api.me}}} usa`));
     seen.current = last;
-    if (fresh.length) setQueue((q) => q.concat(fresh).slice(-10));
+    if (fresh.length) setQueue((q) => q.concat(fresh).slice(-3));
   }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = queue[0];
-  const keep = !!cur && cur.t.includes(`{{${api.me}}}`);
   useEffect(() => {
-    if (!cur || keep) return;
-    const t = setTimeout(() => setQueue((q) => (q[0]?.n === cur.n ? q.slice(1) : q)), queue.length > 2 ? 1400 : 2400);
+    if (!cur) return;
+    const t = setTimeout(() => setQueue((q) => (q[0]?.n === cur.n ? q.slice(1) : q)), queue.length > 1 ? 1200 : 2000);
     return () => clearTimeout(t);
-  }, [cur?.n, keep]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cur?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cur) return null;
   return createPortal(
-    <button type="button" className={`fs-aviso ${keep ? 'keep' : ''}`} key={cur.n} onClick={() => setQueue((q) => q.slice(1))} aria-live="polite">
+    <button type="button" className="fs-aviso" key={cur.n} onClick={() => setQueue((q) => q.slice(1))} aria-live="polite">
       {cur.card && <img src={img.card(cur.card)} alt="" />}
       <b>{fmt(api, cur.t)}</b>
       {queue.length > 1 ? <span className="fs-aviso-n">+{queue.length - 1}</span> : <span className="fs-aviso-n" aria-hidden="true">✕</span>}

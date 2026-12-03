@@ -9,7 +9,7 @@ import {
   rshuffle, soulsOf, uid,
   type Ask, type Card, type LogLine, type Phase, type State,
 } from './engine';
-import { declareEnd, H, job, layer, pass, pushStack, roll, run, shopCost, startGame, tickWindow } from './flow';
+import { declareEnd, H, job, layer, pass, pushStack, roll, rollMod, run, shopCost, startGame, tickWindow } from './flow';
 import { scene, type SceneK } from './scenes';
 
 export type { State } from './engine';
@@ -259,7 +259,7 @@ export interface View {
   bonus: string[];
   stack: StackView[];
   win: { uid: string; until: number; passed: PlayerId[] } | null;
-  combat: { p: PlayerId; mon: string; n: number } | null;
+  combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; mod: number } | null;
   turn: { atk: number; buy: number; must: number; mustDeck: number; manual: string | null; rolledAtk: boolean };
   ask: Ask | null;
   waiting: { pid: PlayerId; pub: string }[];
@@ -320,7 +320,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     bonus: st.bonus.map((b) => b.id),
     stack: st.stack.map((s) => ({ uid: s.uid, k: s.k, p: s.p, id: s.id ?? null, label: s.label, v: s.v ?? null, base: s.base ?? null })),
     win: st.win ? { ...st.win, passed: st.win.passed.slice() } : null,
-    combat: st.combat ? { ...st.combat } : null,
+    combat: st.combat ? { ...st.combat, last: st.combat.last ? { ...st.combat.last } : undefined, mod: rollMod(st, st.combat.p, true) } : null,
     turn: { atk: st.turn.atk, buy: st.turn.buy, must: st.turn.must, mustDeck: st.turn.mustDeck, manual: st.turn.manual, rolledAtk: st.turn.rolledAtk },
     ask: myAsks[0] ? JSON.parse(JSON.stringify(myAsks[0])) : null,
     waiting: st.asks.filter((a) => a.pid !== me).map((a) => ({ pid: a.pid, pub: a.pub })),

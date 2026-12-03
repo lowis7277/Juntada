@@ -23,10 +23,10 @@ function Rules() {
 
 /** Los momentos del juego: solo lo público. */
 function moment(v: View, api: GameApi): Moment | null {
-  if (v.phase === 'done' && v.winner) return { key: 'done', eyebrow: 'Fin de la partida', title: v.winner === api.me ? '¡Ganaste!' : `Gana ${api.name(v.winner)}`, tone: v.winner === api.me ? 'green' : 'gold', who: v.winner };
+  if (v.phase === 'done' && v.winner) return { key: 'done', eyebrow: 'Fin de la partida', title: v.winner === api.me ? '¡Ganaste!' : `Gana ${api.name(v.winner)}`, tone: v.winner === api.me ? 'green' : 'gold', who: v.winner, auto: 3000 };
   if (v.phase === 'play' && v.cur) {
-    if (v.cur === api.me) return { key: `turn-${v.turnNo}`, title: 'Tu turno', sub: 'Looteás 1. Después: loot, ataque y compra.', tone: 'gold', who: api.me, forMe: true };
-    return { key: `turn-${v.turnNo}`, title: `Turno de ${api.name(v.cur)}`, tone: 'night', who: v.cur };
+    if (v.cur === api.me) return { key: `turn-${v.turnNo}`, title: 'Tu turno', sub: 'Looteás 1. Después: loot, ataque y compra.', tone: 'gold', who: api.me, forMe: true, auto: 1800 };
+    return { key: `turn-${v.turnNo}`, title: `Turno de ${api.name(v.cur)}`, tone: 'night', who: v.cur, auto: 1400 };
   }
   return null;
 }

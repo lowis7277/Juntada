@@ -172,4 +172,31 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 @keyframes fs-drop{from{transform:translate(-50%,-20px);opacity:0}}
 .fs-final .btn{width:100%;margin-top:12px}
 
+/* combate: el que ataca enfrentado al monstruo */
+.fs-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:8px;padding:6px;border-radius:14px;background:linear-gradient(90deg,rgba(111,212,156,.10),rgba(226,72,58,.14));border:1px solid var(--fs-line)}
+.fs-duel-side{display:flex;align-items:center;gap:6px;min-width:0}
+.fs-duel-side.mon{justify-content:flex-end;text-align:right}
+.fs-duel-side .fs-card{flex:none}
+.fs-duel-st{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:11px;font-weight:800;color:var(--fs-mute);line-height:1.2}
+.fs-duel-st b{font:15px "Lilita One";color:var(--fs-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-duel-mid{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px}
+.fs-duel-mid small{font-size:10px;font-weight:800;color:var(--fs-mute)}
+.fs-duel-mid .fs-hit,.fs-duel-mid .fs-miss{font-size:14px;white-space:nowrap}
+.fs-vs{font:22px "Lilita One";color:var(--fs-gold)}
+.fs-hearts{color:var(--fs-red);font-size:12px;letter-spacing:-1px;white-space:nowrap}
+.fs-hearts i{font-style:normal;opacity:.25}
+.fs-hearts i.on{opacity:1}
+.fs-duel.big{margin:4px 0 10px;padding:8px}
+.fs-duel.big .fs-duel-st{font-size:12px}
+.fs-duel.big .fs-duel-st b{font-size:17px}
+.fs-duel.big .fs-hearts{font-size:15px}
+.fs-duel.big .fs-duel-mid .fs-hit,.fs-duel.big .fs-duel-mid .fs-miss{font-size:17px}
+@media (max-width:400px){.fs-duel{grid-template-columns:1fr auto 1fr}.fs-duel-side{flex-direction:column;align-items:flex-start}.fs-duel-side.mon{flex-direction:column-reverse;align-items:flex-end}}
+/* el dado para tirar a mano */
+.fs-throw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:18px 0 14px;border:2px dashed var(--fs-gold);border-radius:20px;background:rgba(245,196,81,.08);color:var(--fs-gold);cursor:pointer;font:20px "Lilita One"}
+.fs-throw .fs-die{animation:fs-wobble 1.4s ease-in-out infinite}
+.fs-throw:active .fs-die{transform:scale(.9)}
+@keyframes fs-wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.fs-throw .fs-die{animation:none}}
+
 @media (min-width:560px){.fs-card{--w:96px}}

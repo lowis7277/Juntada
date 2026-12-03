@@ -15,7 +15,9 @@ Fuentes, en orden de autoridad:
 - **Personaje:** antes de empezar, la sala elige el modo: *cada uno elige el que quiere* o *te tocan 3 al azar y te quedás con uno*.
 - **Almas bonus:** se eligen en la sala (sí o no).
 - **Plata sin tope:** no hay bolsa de 100¢; cada uno gana lo que diga la carta.
-- **Dados:** los tira la app, con animación, a la vista de todos.
+- **Dados:** el número lo saca la app, pero cada uno tira su dado a mano: le aparece un dado grande y tiene que tocarlo. La partida espera hasta que lo toque; los demás ven "Bruno tiene que tirar el dado".
+- **Avisos:** todos se van solos en un par de segundos (también "Tu turno"). Si se juntan, quedan los últimos 3. Todo queda en el registro.
+- **Combate:** mientras alguien pelea, arriba de todo queda fija una franja con el personaje enfrentado al monstruo: vida, daño, lo que necesita sacar, lo que suma al dado y la última tirada.
 - **Responder (la pila):** cuando algo entra en la pila, a **todos** les aparece la misma ventana "¿Respondés?". Se cierra cuando todos tocaron "Paso" o a los **15 segundos**. Como es igual para todos, no delata quién tiene algo para jugar.
 - **Negociar:** botón "Dar plata". El trato se arregla en voz alta; dar plata no usa la pila (el que recibe no tiene que aceptar: es un regalo).
 - **Pantalla:** tipo Board Game Arena en el celu de cada uno (ver la skill del proyecto). Primero, una maqueta para verla en el celu.

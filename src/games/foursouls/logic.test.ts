@@ -20,13 +20,19 @@ let T = 1000;
 beforeEach(() => { __setRng(seeded(42)); T = 1000; __setNow(() => T); });
 afterEach(() => { __setRng(null); __setNow(null); });
 
-const A = (st: State, p: string, a: Record<string, unknown>) => act(st, p, { ti: st.ti, ...a } as Action, { isHost: p === st.seats[0] });
+/** Tira los dados que estén esperando que alguien los toque. */
+function throwDice(st: State) {
+  for (let k = 0; k < 50 && st.asks[0]?.die; k++) act(st, st.asks[0].pid, { t: 'ans', id: st.asks[0].id, pick: ['roll'] });
+}
+const A = (st: State, p: string, a: Record<string, unknown>) => { const ok = act(st, p, { ti: st.ti, ...a } as Action, { isHost: p === st.seats[0] }); throwDice(st); return ok; };
 /** Contesta la pregunta pendiente de `p`. */
 function ans(st: State, p: string, pick: string[] | ((o: string[]) => string[])) {
   const a = st.asks.find((x) => x.pid === p);
   if (!a) throw new Error(`${p} no tiene pregunta`);
   const keys = a.opts.map((o) => o.k);
-  return act(st, p, { t: 'ans', id: a.id, pick: typeof pick === 'function' ? pick(keys) : pick });
+  const ok = act(st, p, { t: 'ans', id: a.id, pick: typeof pick === 'function' ? pick(keys) : pick });
+  throwDice(st);
+  return ok;
 }
 /** Arranca una partida de n jugadores, cada uno con el personaje dado (o el primero que le ofrecen). */
 function game(n = 2, chars: string[] = []): State {
@@ -51,7 +57,8 @@ function take(st: State, id: string): Card {
 const cur = (st: State) => st.seats[st.cur];
 /** Pasan todos en la ventana abierta. */
 function passAll(st: State) {
-  for (let k = 0; k < 20 && st.win; k++) for (const p of st.seats) if (st.win && !st.win.passed.includes(p)) act(st, p, { t: 'pass', uid: st.win.uid });
+  throwDice(st);
+  for (let k = 0; k < 20 && st.win; k++) for (const p of st.seats) if (st.win && !st.win.passed.includes(p)) { act(st, p, { t: 'pass', uid: st.win.uid }); throwDice(st); }
 }
 /** Hace algo y después todos pasan en cada ventana que se abra. */
 function go(st: State, p: string, a: Record<string, unknown>) { const ok = A(st, p, a); passAll(st); return ok; }
@@ -226,7 +233,10 @@ describe('Four Souls: loot y la pila', () => {
     const ds = giveLoot(st, q, 'l/dice-shard');
     dice(1, 6);
     A(st, p, { t: 'attack', slot: 0 });
-    act(st, q, { t: 'pass', uid: st.win!.uid }); // el ataque se resuelve y sale la tirada
+    act(st, q, { t: 'pass', uid: st.win!.uid }); // el ataque se resuelve y hay que tirar
+    expect(st.asks[0]?.die).toBeTruthy();
+    expect(st.asks[0]?.pid).toBe(p);
+    throwDice(st);
     const r = st.stack.find((x) => x.k === 'roll')!;
     expect(r.v).toBe(1);
     A(st, q, { t: 'loot', uid: ds.uid });
