@@ -473,7 +473,7 @@ function BoatBar({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?
   );
 }
 
-function CaptainBoard({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?: number; ring?: boolean; onOpen?: () => void; dice?: { sel: string[]; onTap: (d: Die) => void; drop: RefObject<HTMLDivElement | null> } }) {
+export function CaptainBoard({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?: number; ring?: boolean; onOpen?: () => void; dice?: { sel: string[]; onTap: (d: Die) => void; drop: RefObject<HTMLDivElement | null> } }) {
   const fresh = useNew(pl.mounted.flatMap((c) => (c ? [c.uid] : [])));
   const spentNew = useNew(pl.spent.map((d) => d.id));
   const drag = useDiceDrag(dice?.drop, dice?.onTap);
