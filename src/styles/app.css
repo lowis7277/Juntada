@@ -280,11 +280,6 @@ div.fishb{cursor:default}
 .deltas li .ficha,.board li .ficha{flex:none}
 .final-ficha{display:flex;justify-content:center;margin:14px 0 -4px}
 
-/* Mesa: un celu en el medio que no juega y muestra el tablero */
-.mesa-opt{display:grid;gap:6px;margin:12px 0 0;justify-items:center;text-align:center}
-.mesa-opt .btn{width:auto;display:inline-flex;align-items:center;gap:8px}
-.mesa-opt .sub{font-size:13px;margin:0}
-.mesa-icon{vertical-align:-3px;margin-right:4px}
 
 /* Menú de la sala en los juegos con pantalla compacta */
 .gamemenu{display:grid;gap:10px}

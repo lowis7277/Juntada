@@ -90,8 +90,6 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 
 **Pantalla compacta:** un juego con mucho para mostrar (Deep Regrets) puede marcar `compact` en su `GameDef`: la app no muestra la barra de la sala ni la de "qué pasa ahora", y el juego dibuja su propia línea con `now` y un botón que llama a `api.openMenu()` (pausa, sonido, terminar). Si se corta la conexión, la barra vuelve.
 
-**Mesa:** en la sala, cualquiera puede marcar su celu (o una tablet) como **mesa**. La mesa no juega ni cuenta para la cantidad de jugadores; queda en el medio y muestra el componente `Board` del juego, que recibe `view(estado, pid)` con el `pid` de la mesa: la vista de alguien de afuera, sin nada secreto. Los juegos sin `Board` no usan la mesa.
-
 ## Cómo probar
 
 - `npm run dev` y abrí `http://localhost:8765/Juntada/?debug`. "Probar" crea una sala falsa con 2 a 10 jugadores. La barra de arriba cambia de jugador y marca al pescador y al rojo. También está en `.claude/launch.json` para el panel de previsualización.

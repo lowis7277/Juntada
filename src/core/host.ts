@@ -139,17 +139,10 @@ export class Host {
       return;
     }
     if (m.a === 'pause' || m.a === 'resume') return this.pauseAct(pid, m.a);
-    if (m.a === 'mesa') {
-      const p = H.players.find((x) => x.id === pid);
-      if (!p || H.phase !== 'room') return;
-      if (m.on) p.mesa = true; else delete p.mesa;
-      this.changed();
-      return;
-    }
     if (!isHost) return;
     if (m.a === 'start' && H.phase === 'room') {
       const G = GAMES[m.game]; if (!G) return;
-      const ids = H.players.filter((p) => this.online.has(p.id) && !p.mesa).map((p) => p.id);
+      const ids = H.players.filter((p) => this.online.has(p.id)).map((p) => p.id);
       if (ids.length < G.min || ids.length > G.max || (G.counts && !G.counts.includes(ids.length))) return;
       H.game = { id: G.id, players: ids, st: G.create(ids, { debug: this.debug }), awarded: null };
       H.phase = 'game';
@@ -212,17 +205,14 @@ export class Host {
   view(pid: PlayerId): ViewMsg {
     const H = this.H; const g = H.game; const G = g ? GAMES[g.id] : null;
     const inGame = !!(g && g.players.includes(pid));
-    const mesa = !!H.players.find((p) => p.id === pid)?.mesa;
     let gv: unknown = null;
     if (g && G && inGame) { try { gv = G.view(g.st, pid, { isHost: pid === H.hostId }); } catch (e) { console.error(e); } }
-    // La mesa ve lo que vería alguien de afuera: nunca lo secreto de un jugador.
-    else if (g && G && mesa && G.Board) { try { gv = G.view(g.st, pid, { isHost: false }); } catch (e) { console.error(e); } }
     return {
       t: 'view',
       me: pid,
       room: {
         code: H.code, hostId: H.hostId, phase: H.phase, debug: this.debug,
-        players: H.players.map((p, i) => ({ id: p.id, name: p.name, look: p.look ?? assignLook(undefined, [], i), online: this.online.has(p.id), inGame: !!g?.players.includes(p.id), mesa: !!p.mesa })),
+        players: H.players.map((p, i) => ({ id: p.id, name: p.name, look: p.look ?? assignLook(undefined, [], i), online: this.online.has(p.id), inGame: !!g?.players.includes(p.id) })),
         night: H.night, last: H.last, gameId: g ? g.id : null, paused: H.pause ? { by: H.pause.by } : null,
       },
       game: gv,

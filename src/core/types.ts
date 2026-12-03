@@ -47,11 +47,6 @@ export interface GameDef<S = any, V = any> {
   results(st: S): Result[];
   Screen: ComponentType<{ view: V; api: GameApi }>;
   /**
-   * Tablero para el celu (o la tablet) que está en el medio como "mesa": no juega, solo muestra.
-   * Recibe la vista de alguien que no juega (nada secreto de nadie). Sin Board, la mesa no se usa.
-   */
-  Board?: ComponentType<{ view: V; api: GameApi }>;
-  /**
    * Pantalla compacta: el juego usa todo el alto. La barra de la sala y la línea de "qué pasa ahora"
    * no se muestran; el juego dibuja su propia línea (con lo de `now`) y un botón que llama a `api.openMenu()`
    * (sala, terminar, pausa y sonido). Si se corta la conexión, la barra de la sala vuelve a aparecer.
@@ -93,8 +88,7 @@ export interface NowLine { text: string; who?: PlayerId; tone?: Tone; /** Pide a
 
 export interface DebugInfo { pescador?: PlayerId; red?: PlayerId; labels?: Record<PlayerId, string> }
 
-/** mesa: este celu queda en el medio, no juega y muestra el tablero del juego. */
-export interface RoomPlayer { id: PlayerId; name: string; look?: number; mesa?: boolean }
+export interface RoomPlayer { id: PlayerId; name: string; look?: number }
 
 export interface LastResults {
   game: string;
@@ -122,7 +116,7 @@ export interface RoomView {
   hostId: PlayerId;
   phase: 'room' | 'game';
   debug: boolean;
-  players: { id: PlayerId; name: string; look: number; online: boolean; inGame: boolean; mesa: boolean }[];
+  players: { id: PlayerId; name: string; look: number; online: boolean; inGame: boolean }[];
   night: Record<PlayerId, number>;
   last: LastResults | null;
   gameId: string | null;
@@ -147,8 +141,6 @@ export type HubAction =
   | { t: 'hub'; a: 'end' }
   | { t: 'hub'; a: 'kick'; id: PlayerId }
   | { t: 'hub'; a: 'leave' }
-  /** Usar este celu como mesa (o dejar de usarlo). Solo en la sala. */
-  | { t: 'hub'; a: 'mesa'; on: boolean }
   /** Cualquiera puede pausar o seguir la partida (alguien va al baño, llega la comida). */
   | { t: 'hub'; a: 'pause' }
   | { t: 'hub'; a: 'resume' };

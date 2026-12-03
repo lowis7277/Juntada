@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Host } from './host';
-import type { GameDef, HostToClient, ViewMsg } from './types';
-import { GAMES } from '../games';
+import type { HostToClient, ViewMsg } from './types';
 import type { State, View } from '../games/pescador/logic';
 
 /** Sala de prueba sin red: todos los jugadores viven "en este celu". */
@@ -162,53 +161,5 @@ describe('dibujos de las fichas', () => {
     h.receive('p1', { t: 'pic', pic: 'javascript:alert(1)' });
     h.receive('p1', { t: 'pic', pic: 'data:image/webp;base64,' + 'A'.repeat(20_000) });
     expect(inbox.p0.some((m) => m.t === 'pics' && 'p1' in m.pics)).toBe(false);
-  });
-});
-
-describe('mesa', () => {
-  /** Juego de prueba con tablero: cada uno tiene un secreto y la mesa no lo tiene que ver. */
-  const conMesa: GameDef = {
-    id: 'conmesa', name: 'Con mesa', tagline: '', min: 2, max: 4, lateJoin: false,
-    Art: () => null, Rules: () => null, Screen: () => null, Board: () => null,
-    create: (ids) => ({ ids, secret: Object.fromEntries(ids.map((id) => [id, 'secreto de ' + id])) }),
-    act: () => false,
-    view: (st, pid) => ({ ids: st.ids, mine: st.secret[pid] ?? null }),
-    isDone: () => false, results: () => [],
-  };
-  GAMES.conmesa = conMesa;
-
-  it('la mesa no juega ni cuenta para la cantidad de jugadores', () => {
-    const { h, last } = room(4);
-    h.receive('p3', { t: 'hub', a: 'mesa', on: true });
-    expect(last('p0').room.players.find((p) => p.id === 'p3')!.mesa).toBe(true);
-    h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
-    expect(h.H.phase).toBe('room');
-    h.receive('p3', { t: 'hub', a: 'mesa', on: false });
-    h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
-    expect(h.H.game!.players).toEqual(['p0', 'p1', 'p2', 'p3']);
-  });
-  it('en un juego sin tablero la mesa no recibe nada del juego', () => {
-    const { h, last } = room(5);
-    h.receive('p4', { t: 'hub', a: 'mesa', on: true });
-    h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
-    expect(h.H.game!.players).not.toContain('p4');
-    expect(last('p4').game).toBeNull();
-  });
-  it('con tablero, la mesa recibe la vista de alguien de afuera y no puede jugar', () => {
-    const { h, last } = room(3);
-    h.receive('p2', { t: 'hub', a: 'mesa', on: true });
-    h.receive('p0', { t: 'hub', a: 'start', game: 'conmesa' });
-    expect(h.H.game!.players).toEqual(['p0', 'p1']);
-    expect(last('p2').game).toEqual({ ids: ['p0', 'p1'], mine: null });
-    expect(JSON.stringify(last('p2').game)).not.toContain('secreto');
-    const spy = vi.spyOn(conMesa, 'act');
-    h.receive('p2', { t: 'act', a: { x: 1 } });
-    expect(spy).not.toHaveBeenCalled();
-  });
-  it('solo se cambia en la sala', () => {
-    const { h } = room(3);
-    h.receive('p0', { t: 'hub', a: 'start', game: 'conmesa' });
-    h.receive('p2', { t: 'hub', a: 'mesa', on: true });
-    expect(h.H.players.find((p) => p.id === 'p2')!.mesa).toBeUndefined();
   });
 });

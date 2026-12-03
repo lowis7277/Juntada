@@ -251,11 +251,7 @@ function HostOutdated({ s, v }: { s: AppState; v: ViewMsg }) {
 function Room({ v, s }: { v: ViewMsg; s: AppState }) {
   const r = v.room; const isHost = v.me === r.hostId;
   const online = r.players.filter((p) => p.online);
-  /** Los que juegan: los conectados que no son la mesa. */
-  const players = online.filter((p) => !p.mesa);
-  const amMesa = !!r.players.find((p) => p.id === v.me)?.mesa;
   const playing = r.phase === 'game';
-  const G = playing ? GAMES[r.gameId ?? ''] : null;
   const anyNight = r.players.some((p) => r.night[p.id]);
   const [invite, setInvite] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -272,9 +268,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
       {playing && (
         <section className="panel">
           <h2>Hay una partida en curso</h2>
-          <p className="sub" style={{ marginTop: 6 }}>
-            {amMesa ? `Están jugando ${G?.name ?? ''}, que no usa la mesa: cada uno juega desde su celu.` : `Están jugando ${G?.name ?? ''}. Entrás en la próxima.`}
-          </p>
+          <p className="sub" style={{ marginTop: 6 }}>Están jugando {GAMES[r.gameId ?? '']?.name ?? ''}. Entrás en la próxima.</p>
         </section>
       )}
       {!r.debug && (
@@ -296,7 +290,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
 
       <div className="sec-h">
         <h2>Están acá</h2>
-        <span className="sub">{players.length} {plural(players.length, 'jugador', 'jugadores')}{online.length > players.length ? ' + mesa' : ''}{anyNight ? ' · puntos de la noche' : ''}</span>
+        <span className="sub">{online.length} {plural(online.length, 'conectado')}{anyNight ? ' · puntos de la noche' : ''}</span>
       </div>
       <ul className="people">
         {r.players.map((p) => (
@@ -306,7 +300,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
               : <Ficha look={p.look} s={38} crown={p.id === r.hostId} dim={!p.online} />}
             <span className="pp">
               <b>{p.name}</b>
-              <span>{p.mesa && <MesaIcon />}{[p.id === v.me ? 'vos' : !p.online ? 'desconectado' : p.id === r.hostId ? 'anfitrión' : p.mesa || anyNight ? '' : 'listo', p.mesa ? 'mesa' : ''].filter(Boolean).join(' · ')}{anyNight ? `${p.id === v.me || !p.online || p.id === r.hostId ? ' · ' : ''}${r.night[p.id] ?? 0} pts` : ''}</span>
+              <span>{p.id === v.me ? 'vos' : !p.online ? 'desconectado' : p.id === r.hostId ? 'anfitrión' : anyNight ? '' : 'listo'}{anyNight ? `${p.id === v.me || !p.online || p.id === r.hostId ? ' · ' : ''}${r.night[p.id] ?? 0} pts` : ''}</span>
             </span>
             {isHost && !playing && p.id !== r.hostId && !r.debug && (
               <button className="iconbtn kick" aria-label={`Sacar a ${p.name}`}
@@ -316,19 +310,11 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
         ))}
       </ul>
 
-      {!playing && (
-        <div className="mesa-opt">
-          <button className={`btn ${amMesa ? 'blue' : 'ghost'} small`} onClick={() => { fx.play('tap'); app.send({ t: 'hub', a: 'mesa', on: !amMesa }); }}>
-            <MesaIcon /> {amMesa ? 'Este celu es la mesa · volver a jugar' : 'Usar este celu como mesa'}
-          </button>
-          <p className="sub">{amMesa ? 'No juega: queda en el medio y muestra el tablero en los juegos que lo usan.' : 'Un celu o tablet en el medio que no juega y muestra el tablero.'}</p>
-        </div>
-      )}
       <LastResults v={v} />
       {!playing && (
         <>
           <div className="sec-h"><h2>{isHost ? 'Elegí un juego' : 'Juegos'}</h2>{!isHost && <span className="sub">elige el anfitrión</span>}</div>
-          <div className="games stagger">{GAME_LIST.map((G) => <GameCard key={G.id} G={G} isHost={isHost} n={players.length} />)}</div>
+          <div className="games stagger">{GAME_LIST.map((G) => <GameCard key={G.id} G={G} isHost={isHost} n={online.length} />)}</div>
         </>
       )}
       <div className="stack">
@@ -352,7 +338,7 @@ function GameCard({ G, isHost, n }: { G: GameDef; isHost: boolean; n: number }) 
       <button className="game-art" onClick={() => setRules(true)} aria-label={`Cómo se juega ${G.name}`}><G.Art /></button>
       <div className="game-t">
         <h3>{G.name}</h3>
-        <p className="meta">{players} · {G.tagline}{G.Board ? ' · usa la mesa' : ''}</p>
+        <p className="meta">{players} · {G.tagline}</p>
         <button className="linkbtn" onClick={() => setRules(true)}>Cómo se juega</button>
       </div>
       {isHost && (
@@ -390,15 +376,6 @@ function LastResults({ v }: { v: ViewMsg }) {
   );
 }
 
-/** Una mesita: marca el celu que queda en el medio. */
-function MesaIcon() {
-  return (
-    <svg className="mesa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <rect x="3" y="7" width="18" height="5" rx="1.5" /><path d="M6 12v7M18 12v7" />
-    </svg>
-  );
-}
-
 // ---------- juego ----------
 const MOMENT_SOUND: Record<string, SoundName> = { night: 'night', day: 'dawn', red: 'alarm', green: 'win', gold: 'phase', blue: 'phase' };
 
@@ -408,9 +385,8 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
   const G = GAMES[v.room.gameId!];
   const [menu, setMenu] = useState(false);
   const api: GameApi = { ...app.api(v), openMenu: () => setMenu(true) };
-  const mesa = !!v.room.players.find((p) => p.id === v.me)?.mesa && !!G.Board;
-  const View = mesa ? G.Board! : G.Screen;
-  const compact = !!G.compact && !mesa;
+  const View = G.Screen;
+  const compact = !!G.compact;
   const warn = (s.role === 'client' || s.role === 'host') && !!s.status && s.status !== 'online';
   const m: Moment | null = G.moment ? safe(() => G.moment!(v.game, api)) : null;
   const now: NowLine | null = G.now ? safe(() => G.now!(v.game, api)) : null;
@@ -476,7 +452,6 @@ function DebugBar({ s }: { s: AppState }) {
           {info.red === p.id && <span className="dot red" />}
           {p.name}
           {info.labels?.[p.id] && <span className="tag">{info.labels[p.id]}</span>}
-          {p.mesa && <span className="tag">mesa</span>}
         </button>
       ))}
     </nav>
