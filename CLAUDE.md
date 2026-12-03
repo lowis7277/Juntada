@@ -46,6 +46,7 @@ src/components/Hold.tsx        burbujas y botón de "mantener apretado para ver"
 src/components/Peek.tsx        cartas que se explican: tocar hace lo de siempre, mantener apretado las abre en grande
 src/components/Tutorial.tsx    tutorial salteable de un juego (aparece la primera vez en cada celu)
 src/components/ui.tsx          piezas comunes: Ficha, GameHeader, TimerRing, Tabs, Sheet, Count (números animados), MomentSplash y NowBar
+src/components/Avisos.tsx      cola de avisos en grande (avisos.push): de a uno, se cierran tocándolos, con "+N" de los que quedan
 src/components/Invite.tsx      invitar a la sala: QR y compartir (menú del celu, WhatsApp, Telegram, Discord, copiar)
 src/components/FichaPicker.tsx elegir tu ficha
 src/components/DrawPad.tsx     dibujar tu ficha a mano (se achica a 96×96 y viaja aparte de las vistas)
@@ -71,6 +72,7 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
 - **Las acciones llevan la ronda (`ti`)** para que un doble toque o una acción vieja no avancen dos veces.
 - **Estado de pantalla:** va en `useState` dentro del componente del juego. La app monta la pantalla con `key = jugador`, y El Pescador usa `key = ronda` para que todo arranque de cero en cada ronda.
 - **Sonido y vibración** van en `feedback(vistaAnterior, vista, api)`, disparados por el contador `ev.n`. Ninguna vibración puede depender de un dato secreto: delataría al jugador.
+- **Los avisos se cierran tocándolos, nunca solos.** Así nadie se pierde lo que pasó. Nada de `setTimeout` para ocultar un aviso: los avisos en grande ("Tu turno", la carta que alguien jugó, un canto) van con `avisos.push(...)` de `src/components/Avisos.tsx`, que los muestra en cola, de a uno, y cada toque pasa al siguiente. Los avisos cortos de la sala (`app.toast`) también esperan un toque. Ningún aviso puede trabar el juego: se cierran con un toque en cualquier parte y los cortos van arriba, lejos de los botones.
 
 ## Cómo agregar un juego
 
@@ -82,7 +84,7 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
 2. Sumalo a `GAME_LIST` en `src/games/index.ts`.
 3. `api` trae: `me`, `isHost`, `debug`, `name(id)`, `look(id)` (la ficha, para `<Ficha>`), `send(accion)`, `backToRoom()` y `night`.
 4. Si el juego tiene plazos (votos, reacciones, negociación con reloj), implementá `tick(estado, ahora)`: el anfitrión lo llama cada medio segundo. Guardá los plazos con el reloj de `src/core/clock.ts` (`gameNow()`, que se frena en las pausas) y mandá `now` en la vista para que cada celu corrija la diferencia de reloj. Heavy is the Crown es el ejemplo.
-5. Para que siempre se entienda qué está pasando: implementá `moment(vista, api)` (cada vez que cambia su `key`, la app muestra una pantalla corta con sonido y vibración: "Cae la noche", "Tu turno") y `now(vista, api)` (la línea de arriba: "Juega Caro"). Usá `GameHeader`, `TimerRing` y `Ficha` de `src/components/ui.tsx` para que todos los juegos se vean parecidos. Noche de Lobos es el ejemplo. Ninguno de los dos puede depender de un dato secreto.
+5. Para que siempre se entienda qué está pasando: implementá `moment(vista, api)` (cada vez que cambia su `key`, la app suma a la cola de avisos una pantalla con sonido y vibración: "Cae la noche", "Tu turno") y `now(vista, api)` (la línea de arriba: "Juega Caro"). Usá `GameHeader`, `TimerRing` y `Ficha` de `src/components/ui.tsx` para que todos los juegos se vean parecidos. Noche de Lobos es el ejemplo. Ninguno de los dos puede depender de un dato secreto.
 
 Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescador no lo permite.
 
