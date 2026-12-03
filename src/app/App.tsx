@@ -220,6 +220,22 @@ function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) 
   );
 }
 
+/** El menú de la sala para los juegos con pantalla compacta: lo mismo que la barra de arriba. */
+function GameMenu({ v, s, open, onClose }: { v: ViewMsg; s: AppState; open: boolean; onClose: () => void }) {
+  const isHost = v.me === v.room.hostId;
+  return (
+    <Sheet open={open} onClose={onClose} title={v.room.debug ? 'Prueba' : `Sala ${v.room.code}`}>
+      <div className="gamemenu">
+        {!v.room.paused && <button className="btn blue" onClick={() => { onClose(); app.send({ t: 'hub', a: 'pause' }); }}>Pausar el juego</button>}
+        <button className="btn ghost" onClick={() => app.toggleMute()}>{s.muted ? 'Activar el sonido' : 'Silenciar'}</button>
+        {isHost && (
+          <button className="btn ghost" onClick={() => { if (confirm('¿Terminar el juego ahora? No se reparten puntos de la noche.')) { onClose(); app.send({ t: 'hub', a: 'end' }); } }}>Terminar el juego</button>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
 /** Para el anfitrión: alguien llegó con una versión más nueva y no pudo entrar. */
 function HostOutdated({ s, v }: { s: AppState; v: ViewMsg }) {
   if (!s.hostOutdated || v.me !== v.room.hostId) return null;
@@ -390,9 +406,12 @@ function safe<T>(f: () => T): T | null { try { return f(); } catch (e) { console
 
 function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
   const G = GAMES[v.room.gameId!];
-  const api: GameApi = app.api(v);
+  const [menu, setMenu] = useState(false);
+  const api: GameApi = { ...app.api(v), openMenu: () => setMenu(true) };
   const mesa = !!v.room.players.find((p) => p.id === v.me)?.mesa && !!G.Board;
   const View = mesa ? G.Board! : G.Screen;
+  const compact = !!G.compact && !mesa;
+  const warn = (s.role === 'client' || s.role === 'host') && !!s.status && s.status !== 'online';
   const m: Moment | null = G.moment ? safe(() => G.moment!(v.game, api)) : null;
   const now: NowLine | null = G.now ? safe(() => G.now!(v.game, api)) : null;
 
@@ -404,7 +423,8 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
     const prev = seen.current;
     seen.current = { me: v.me, key: m.key };
     if (!prev || prev.me !== v.me || prev.key === m.key) return;
-    avisos.push(<MomentSplash m={m} api={api} />);
+    // Lo que es de otro (le toca a otro jugador) no es importante: se cierra solo.
+    avisos.push(<MomentSplash m={m} api={api} />, '', { auto: m.who && !m.forMe ? 2200 : undefined });
     fx.play(m.forMe ? (m.tone === 'red' ? 'alarm' : 'turn') : MOMENT_SOUND[m.tone ?? 'blue']);
     fx.vib(m.forMe ? [90, 60, 180] : 70);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -414,9 +434,11 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
 
   return (
     <>
-      <Topbar v={v} s={s} inGame />
-      {now && <NowBar line={now} api={api} />}
+      {/* Pantalla compacta: el juego dibuja su línea y abre este menú; si se corta la conexión, vuelve la barra. */}
+      {(!compact || warn) && <Topbar v={v} s={s} inGame />}
+      {!compact && now && <NowBar line={now} api={api} />}
       <HostOutdated s={s} v={v} />
+      {compact && <GameMenu v={v} s={s} open={menu} onClose={() => setMenu(false)} />}
       {/* key = jugador: en el modo prueba, cambiar de jugador no mezcla el estado de pantalla. */}
       <View key={v.me} view={v.game} api={api} />
       {v.room.paused && <PauseScreen v={v} api={api} />}

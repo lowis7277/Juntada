@@ -14,6 +14,14 @@ describe('cola de avisos', () => {
     vi.useRealTimers();
   });
 
+  it('los poco importantes (auto) se pueden cerrar solos sin tocar los demás', () => {
+    avisos.clear();
+    avisos.push('a', '', { auto: 2000 }); avisos.push('b');
+    avisos.close(avisos.list()[0].id);
+    expect(avisos.list().map((x) => x.node)).toEqual(['b']);
+    avisos.clear();
+  });
+
   it('clear vacía la cola', () => {
     avisos.push('x'); avisos.push('y');
     avisos.clear();

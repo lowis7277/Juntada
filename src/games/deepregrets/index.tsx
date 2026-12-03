@@ -66,6 +66,7 @@ export const deepregrets: GameDef<State, View> = {
   results,
   Screen,
   Board,
+  compact: true,
   feedback,
   moment,
   now,

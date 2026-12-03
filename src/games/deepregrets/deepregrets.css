@@ -568,3 +568,26 @@
 .dr-man-t{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:14px}
 .dr-man-t th,.dr-man-t td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center}
 .dr-man-t th{color:var(--mute);font-weight:700}
+
+/* Franja de tu bote: siempre a la vista y finita. */
+.dr-bb{display:grid;grid-template-columns:52px 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:2px;align-items:center;padding:6px 8px;margin:2px 0;border-radius:14px;
+  background:#2a2216;border:1px solid rgba(245,196,81,.35);cursor:pointer}
+.dr-bb.paying{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,196,81,.25)}
+.dr-bb-capt{grid-row:1/3;position:relative;width:52px;height:52px;border-radius:50%;background-size:auto 240%;background-position:15% 55%;border:2px solid rgba(245,196,81,.6)}
+.dr-bb-ring{position:absolute;right:-6px;bottom:-4px;font-size:18px}
+.dr-bb-top{display:flex;align-items:center;gap:8px;min-width:0}
+.dr-bb-bucks{font-family:"Lilita One",sans-serif;font-weight:400;font-size:22px;color:var(--gold);min-width:38px;line-height:1}
+.dr-bb-mounts{display:flex;gap:3px}
+.dr-bb-m{width:24px;height:32px;border-radius:4px;overflow:hidden;display:grid;place-items:center;font-size:10px;font-weight:900;color:var(--mute)}
+.dr-bb-m.e{border:1px dashed rgba(255,255,255,.25)}
+.dr-bb-m .dr-card.small{width:24px}
+.dr-bb-gear{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;color:rgba(255,255,255,.25);border:1px dashed rgba(255,255,255,.2)}
+.dr-bb-gear.on{color:var(--gold);border:1px solid rgba(245,196,81,.5)}
+.dr-bb-gear:first-of-type{margin-left:auto}
+.dr-bb-dice{display:flex;align-items:center;gap:2px;min-height:34px;min-width:0}
+.dr-bb-dice .dr-diebtn{padding:0}
+.dr-bb-none{color:var(--mute);font-size:12px}
+.dr-bb-spent{margin-left:auto;display:flex;gap:0;opacity:.8}
+.dr-dock-wait{display:flex;align-items:center;gap:6px}
+.dr-hud .iconbtn{width:32px;height:32px;border-radius:10px}
+.dr-hud .iconbtn svg{width:18px;height:18px}

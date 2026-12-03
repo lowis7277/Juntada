@@ -17,6 +17,8 @@ export interface GameApi {
   backToRoom: () => void;
   /** Puntos de la noche que dejó este juego (cuando terminó). */
   night: Record<PlayerId, number> | null;
+  /** Abre el menú de la sala (terminar, pausa, sonido). Lo usan los juegos con pantalla compacta. */
+  openMenu?(): void;
 }
 
 /**
@@ -49,6 +51,12 @@ export interface GameDef<S = any, V = any> {
    * Recibe la vista de alguien que no juega (nada secreto de nadie). Sin Board, la mesa no se usa.
    */
   Board?: ComponentType<{ view: V; api: GameApi }>;
+  /**
+   * Pantalla compacta: el juego usa todo el alto. La barra de la sala y la línea de "qué pasa ahora"
+   * no se muestran; el juego dibuja su propia línea (con lo de `now`) y un botón que llama a `api.openMenu()`
+   * (sala, terminar, pausa y sonido). Si se corta la conexión, la barra de la sala vuelve a aparecer.
+   */
+  compact?: boolean;
   /** Sonido y vibración cuando cambia la vista. */
   feedback?(prev: V, next: V, api: GameApi): void;
   /**

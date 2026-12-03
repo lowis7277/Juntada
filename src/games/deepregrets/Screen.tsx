@@ -125,7 +125,7 @@ export function Screen({ view, api }: P) {
         <Strip view={view} api={api} me={me} myTurn={myTurn} hookMine={hookMine} mode={mode} setMode={setMode} sel={sel} pay={pay} setPay={setPay} dropRef={dropRef} open={(k) => setSheet({ k } as SheetK)} />
         {me && view.mine && (
           <>
-            <CaptainBoard pl={me} rolls={rolls} ring={view.ring === api.me} onOpen={() => setSheet({ k: 'boat' })}
+            <BoatBar pl={me} rolls={rolls} ring={view.ring === api.me} onOpen={() => setSheet({ k: 'boat' })}
               dice={hookMine && !(view.hook?.cost?.diff === 0) ? { sel: pay, onTap: payTap, drop: dropRef } : undefined} />
             <HandFan view={view} api={api} me={me} mode={mode} sel={sel} setSel={setSel}
               onFish={(c) => setSheet({ k: 'fish', c })} onItem={(c) => setSheet({ k: 'item', c })} onTok={(t) => setSheet({ k: 'tok', t })} />
@@ -192,7 +192,6 @@ function useFitHeight(ref: RefObject<HTMLDivElement | null>) {
 
 function Hud({ view, api, onHelp, onLog, newLog, pane, setPane, children }: P & { onHelp: () => void; onLog: () => void; newLog: number; pane: Pane; setPane: (p: Pane) => void; children: ReactNode }) {
   // Qué pasa ahora ya lo dice la barra de arriba de la app: acá van el día, los jugadores y los botones.
-  void api;
   return (
     <div className="dr-hud">
       <span className="dr-day" title={DAYS[view.day - 1]}>
@@ -209,6 +208,11 @@ function Hud({ view, api, onHelp, onLog, newLog, pane, setPane, children }: P & 
         {newLog > 0 && <b key={newLog} className="dr-badge new">{newLog}</b>}
       </button>
       <button type="button" className="iconbtn dr-help" aria-label="Cómo se juega" onClick={onHelp}>?</button>
+      {api.openMenu && (
+        <button type="button" className="iconbtn" aria-label="Menú de la sala: pausa, sonido y terminar" onClick={() => api.openMenu?.()}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
+        </button>
+      )}
     </div>
   );
 }
@@ -425,6 +429,49 @@ const BUCK_X = (n: number) => 44.6 + n * 5.05;
  * fila, los dados frescos y gastados en sus zonas, y abajo la lata, el bote, la caña y el reel.
  * Con `dice`, los dados frescos se tocan o se arrastran (por ejemplo, hasta el pez del anzuelo).
  */
+/**
+ * Tu bote en una franja finita, siempre a la vista: tu pescador, la plata, los trofeos,
+ * la caña y el reel, y los dados grandes (para tocar o arrastrar hasta el pez).
+ * Tocándola se abre el tablero entero con su dibujo.
+ */
+function BoatBar({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?: number; ring?: boolean; onOpen?: () => void; dice?: { sel: string[]; onTap: (d: Die) => void; drop: RefObject<HTMLDivElement | null> } }) {
+  const fresh = useNew(pl.mounted.flatMap((c) => (c ? [c.uid] : [])));
+  const spentNew = useNew(pl.spent.map((d) => d.id));
+  const drag = useDiceDrag(dice?.drop, dice?.onTap);
+  const rod = pl.items.find((c) => c.uid === pl.rod);
+  const reel = pl.items.find((c) => c.uid === pl.reel);
+  const shownFresh = dice ? pl.fresh.filter((d) => !dice.sel.includes(d.id)) : pl.fresh;
+  return (
+    <div className={`dr-bb ${dice ? 'paying' : ''}`} onClick={onOpen} role="button" aria-label="Ver tu bote">
+      <span className="dr-bb-capt" style={{ backgroundImage: `url(${img.captain(pl.capt ?? 'alba')})` }}>
+        {ring && <span className="dr-bb-ring" title="Tenés el salvavidas">🛟</span>}
+      </span>
+      <div className="dr-bb-top">
+        <b className="dr-bb-bucks" aria-label={`${pl.bucks} pesos`}><Count value={pl.bucks} />$</b>
+        <span className="dr-bb-mounts">
+          {pl.mounted.map((c, i) => (
+            <span key={i} className={`dr-bb-m ${c ? '' : 'e'}`}>
+              {c ? <span className={fresh.has(c.uid) ? 'dr-land' : ''}><FishCard id={c.id} small /></span> : `×${MOUNTS[i]}`}
+            </span>
+          ))}
+        </span>
+        <span className={`dr-bb-gear ${rod ? 'on' : ''}`} title={rod ? ITEM_BY_ID[rod.id].name : 'Sin caña'}><ItemIcon kind="rod" s={16} /></span>
+        <span className={`dr-bb-gear ${reel ? 'on' : ''}`} title={reel ? ITEM_BY_ID[reel.id].name : 'Sin reel'}><ItemIcon kind="reel" s={16} /></span>
+      </div>
+      <div className="dr-bb-dice" onClick={(e) => dice && e.stopPropagation()}>
+        {shownFresh.map((d) => dice
+          ? <button key={`${d.id}:${d.v}:${rolls}`} type="button" className={`dr-diebtn dr-roll drag ${drag.lifted === d.id ? 'lifted' : ''}`} aria-label={`Dado de ${d.v}`} {...drag.bind(d)}><DieFace kind={d.kind} v={d.v} s={32} /></button>
+          : <span key={`${d.id}:${d.v}:${rolls}`} className="dr-roll"><DieFace kind={d.kind} v={d.v} s={30} /></span>)}
+        {shownFresh.length === 0 && <small className="dr-bb-none">sin dados frescos</small>}
+        <span className="dr-bb-spent" aria-label={`${pl.spent.length} dados gastados`}>
+          {pl.spent.map((d) => <span key={d.id} className={spentNew.has(d.id) ? 'dr-spend' : ''}><DieFace kind={d.kind} v={d.v} s={16} dim /></span>)}
+        </span>
+      </div>
+      {drag.ghost}
+    </div>
+  );
+}
+
 function CaptainBoard({ pl, ring, onOpen, dice, rolls = 0 }: { pl: PlayerView; rolls?: number; ring?: boolean; onOpen?: () => void; dice?: { sel: string[]; onTap: (d: Die) => void; drop: RefObject<HTMLDivElement | null> } }) {
   const fresh = useNew(pl.mounted.flatMap((c) => (c ? [c.uid] : [])));
   const spentNew = useNew(pl.spent.map((d) => d.id));
@@ -546,8 +593,10 @@ function Waiting({ view, api }: P) {
     const f = FISH_BY_ID[h.id];
     t = `${api.name(h.p)} tiene ${f.name} en el anzuelo${h.cost ? ` · dificultad ${h.cost.diff}` : ''}`;
   } else if (view.waiting.length) t = fmt(api, view.waiting[0].pub);
-
-  return <p className="dr-dock-wait">{t}{t && <span className="dr-dots"><i /><i /><i /></span>}</p>;
+  const who = h?.id ? h.p : view.waiting[0]?.pid ?? (view.phase === 'act' ? view.cur : null);
+  if (!t && who && who !== api.me) t = `Juega ${api.name(who)}`;
+  if (!t) return null;
+  return <p className="dr-dock-wait">{who && <Ficha look={api.look(who)} s={22} />}{t}<span className="dr-dots"><i /><i /><i /></span></p>;
 }
 
 
