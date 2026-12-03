@@ -591,3 +591,19 @@
 .dr-dock-wait{display:flex;align-items:center;gap:6px}
 .dr-hud .iconbtn{width:32px;height:32px;border-radius:10px}
 .dr-hud .iconbtn svg{width:18px;height:18px}
+
+/* La moneda */
+.dr-coinask{text-align:center}
+.dr-coin-opts{display:grid;gap:4px;text-align:left;font-size:14px;margin:4px 0 10px}
+.dr-coin-opts p{margin:0}
+.dr-coin{width:78px;height:78px;border-radius:50%;border:4px solid #b8892c;background:radial-gradient(circle at 35% 30%,#ffe7a0,#f5c451 55%,#c4922e);color:#5a3a00;
+  font-family:"Lilita One",sans-serif;font-size:30px;display:inline-grid;place-items:center;cursor:pointer;box-shadow:0 6px 0 #8a6114,0 10px 18px rgba(0,0,0,.4);margin:0 auto}
+.dr-coin:active{transform:translateY(3px);box-shadow:0 3px 0 #8a6114}
+.dr-coin.spin{animation:dr-coinspin .65s cubic-bezier(.3,.6,.4,1) both}
+@keyframes dr-coinspin{0%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-70px) rotateX(900deg)}100%{transform:translateY(0) rotateX(1800deg)}}
+.dr-coin.big{width:130px;height:130px;font-size:30px;cursor:default}
+.dr-coin.land{animation:dr-coinland .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes dr-coinland{0%{transform:translateY(-120px) rotateX(720deg) scale(.6)}100%{transform:none}}
+.dr-coin.tails{background:radial-gradient(circle at 35% 30%,#e6e9ee,#b9c0c9 55%,#7d8691);border-color:#69717b;color:#262c33;box-shadow:0 6px 0 #4f565f,0 10px 18px rgba(0,0,0,.4)}
+/* Aviso chico importante (te toca un remordimiento): se queda hasta el toque. */
+.dr-aviso.keep{border-color:#b77aa8;box-shadow:0 0 0 2px rgba(183,122,168,.35),0 8px 20px rgba(0,0,0,.5)}

@@ -714,6 +714,14 @@ function opStep(st: State, job: Job, op: Op) {
     }
     case 'bucks': addBucks(st, p, op.n); log(st, `${nm(p)} gana ${op.n} $.`); bump(st, 'bucks', p); return;
     case 'coin': {
+      // La moneda la tira el jugador: primero se le pide que la tire, después sale cara o cruz.
+      if (!ans) {
+        ask(st, job, {
+          title: 'Tirá la moneda', opts: [textOpt('flip', 'Tirar la moneda')], min: 1, max: 1,
+          coin: { h: opsText(op.h), t: opsText(op.t) }, pub: `${nm(p)} está por tirar la moneda`,
+        });
+        return;
+      }
       const heads = rand() < 0.5;
       st.coin = { n: (st.coin?.n ?? 0) + 1, heads, who: p };
       log(st, `Moneda de ${nm(p)}: ${heads ? 'cara' : 'cruz'}.`);

@@ -94,6 +94,8 @@ export interface Ask {
   mus?: 'roll' | 'keep';
   /** Para la pantalla: cartas que se muestran arriba de las opciones. */
   show?: string[];
+  /** Tirar la moneda: el jugador la tira con un toque. */
+  coin?: { h: string; t: string };
 }
 
 /** Un trabajo pendiente de la cola (una operación de una carta o un paso del día). */

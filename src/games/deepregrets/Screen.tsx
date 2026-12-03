@@ -134,6 +134,7 @@ export function Screen({ view, api }: P) {
       </div>
       <Avisos view={view} api={api} />
       {me && <Robaste view={view} me={me} />}
+      <CoinWatch view={view} api={api} />
       <Sheet open={sheet?.k === 'player'} onClose={close} title={sheet?.k === 'player' ? api.name(sheet.p) : ''}>
         {sheet?.k === 'player' && <PlayerDetail view={view} api={api} p={sheet.p} />}
       </Sheet>
@@ -578,6 +579,7 @@ function Items({ pl, onItem }: P & { pl: PlayerView; onItem?: (c: Card) => void 
 function Strip({ view, api, me, myTurn, hookMine, mode, setMode, sel, pay, setPay, dropRef, open }: P & { me?: PlayerView; myTurn: boolean; hookMine: boolean; mode: Mode; setMode: (m: Mode, first?: string) => void; sel: string[]; pay: string[]; setPay: (f: (s: string[]) => string[]) => void; dropRef: RefObject<HTMLDivElement | null>; open: (k: 'dive' | 'coffin') => void }) {
   let body: ReactNode;
   if (view.ask?.mus === 'roll' && me) body = <RollPanel key={view.ask.id} ask={view.ask} view={view} api={api} me={me} />;
+  else if (view.ask?.coin) body = <CoinPanel key={view.ask.id} ask={view.ask} api={api} />;
   else if (view.ask) body = <AskPanel key={view.ask.id} ask={view.ask} view={view} api={api} />;
   else if (hookMine && me) body = <HookPanel view={view} api={api} me={me} pay={pay} setPay={setPay} dropRef={dropRef} />;
   else if (me && myTurn && (mode === 'sell' || mode === 'mount')) body = <SellBar view={view} api={api} me={me} mode={mode} sel={sel} onCancel={() => setMode(null)} />;
@@ -626,6 +628,43 @@ function RollPanel({ ask, view, api, me }: P & { ask: Ask; me: PlayerView }) {
       <button type="button" className="btn dr-rollbtn" disabled={shaking}onClick={roll}>
         🎲 {n ? `Tirar ${n} ${n === 1 ? 'dado' : 'dados'}` : 'No tirar nada'}
       </button>
+    </div>
+  );
+}
+
+/** La moneda: el jugador la tira con un toque. Se ve qué pasa con cara y con cruz. */
+function CoinPanel({ ask, api }: { ask: Ask; api: GameApi }) {
+  const [spin, setSpin] = useState(false);
+  const c = ask.coin!;
+  const flip = () => {
+    if (spin) return;
+    setSpin(true);
+    fx.vib(15);
+    // Gira un momento antes de mandar, para que se sienta como tirarla.
+    setTimeout(() => api.send({ t: 'ans', id: ask.id, pick: ['flip'] }), 650);
+  };
+  return (
+    <section className="dr-ask dr-coinask" aria-live="polite">
+      <h2>Tirá la moneda</h2>
+      <div className="dr-coin-opts">
+        <p><b>Cara:</b> {c.h}</p>
+        <p><b>Cruz:</b> {c.t}</p>
+      </div>
+      <button type="button" className={`dr-coin ${spin ? 'spin' : ''}`} onClick={flip} aria-label="Tirar la moneda">
+        <span>$</span>
+      </button>
+      <p className="hint">{spin ? 'Girando…' : 'Tocá la moneda para tirarla.'}</p>
+    </section>
+  );
+}
+
+/** El resultado de tu moneda, en grande, hasta que lo toques. */
+function CoinResult({ coin }: { coin: NonNullable<View['coin']> }) {
+  return (
+    <div className="dr-got">
+      <span className="dr-got-t">Moneda</span>
+      <span className={`dr-coin big land ${coin.heads ? 'heads' : 'tails'}`}><span>{coin.heads ? 'Cara' : 'Cruz'}</span></span>
+      <span className="dr-got-s">Salió <b>{coin.heads ? 'cara' : 'cruz'}</b>.</span>
     </div>
   );
 }
@@ -975,6 +1014,9 @@ function Grave({ view }: { view: View }) {
 
 // ---------- avisos: cada cosa que pasa, explicada, de a una ----------
 const QUIET = /^(Empieza el|.* paga con|.* lanza en)/;
+/** Un aviso chico es importante si te nombra y tiene que ver con tus remordimientos. */
+const important = (l: LogLine, me: PlayerId) => l.text.includes(`{{${me}}}`) && /remordimiento/i.test(l.text);
+
 export function Avisos({ view, api }: P) {
   const last = view.log.at(-1)?.n ?? 0;
   const seen = useRef(last);
@@ -985,12 +1027,19 @@ export function Avisos({ view, api }: P) {
     seen.current = last;
     if (fresh.length) setQueue((q) => q.concat(fresh).slice(-12));
   }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Los avisos no se van solos: cada toque pasa al siguiente. Lo viejo queda en "Qué pasó".
+  // Los que te tocan de cerca (robás o perdés un remordimiento) se quedan hasta que los toques.
+  // Los demás se van solos. Un toque siempre pasa al siguiente; lo viejo queda en "Qué pasó".
   const cur = queue[0];
+  const keep = !!cur && important(cur, api.me);
+  useEffect(() => {
+    if (!cur || keep) return;
+    const t = setTimeout(() => setQueue((q) => (q[0]?.n === cur.n ? q.slice(1) : q)), queue.length > 2 ? 1500 : 2600);
+    return () => clearTimeout(t);
+  }, [cur?.n, keep]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cur) return null;
   const mine = cur.who === api.me;
   return createPortal(
-    <button type="button" className={`dr-aviso ${mine ? 'mine' : ''}`} key={cur.n} onClick={() => setQueue((q) => q.slice(1))} aria-live="polite">
+    <button type="button" className={`dr-aviso ${mine ? 'mine' : ''} ${keep ? 'keep' : ''}`} key={cur.n} onClick={() => setQueue((q) => q.slice(1))} aria-live="polite">
       {cur.fish && FISH_BY_ID[cur.fish] ? <span className="dr-aviso-card"><FishCard id={cur.fish} small /></span>
         : cur.item && ITEM_BY_ID[cur.item] ? <span className="dr-aviso-item"><ItemCard id={cur.item} /></span>
         : cur.who ? <Ficha look={api.look(cur.who)} s={34} /> : null}
@@ -1006,6 +1055,17 @@ export function Avisos({ view, api }: P) {
 
 type Got = { key: string; kind: 'reg'; v: number } | { key: string; kind: 'dink' | 'item'; id: string };
 /** Lo que robaste vos: se muestra en grande solo en tu celu, como cuando mirás la carta, y se guarda con un toque. */
+function CoinWatch({ view, api }: P) {
+  const last = useRef(view.coin?.n ?? 0);
+  useEffect(() => {
+    const c = view.coin;
+    if (!c || c.n <= last.current) return;
+    last.current = c.n;
+    if (c.who === api.me) avisos.push(<CoinResult coin={c} />, 'dim');
+  }, [view.coin?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 function Robaste({ view, me }: { view: View; me: PlayerView }) {
   const prev = useRef<{ keys: Set<string>; ask: boolean } | null>(null);
   const regs = view.mine?.regrets ?? [];

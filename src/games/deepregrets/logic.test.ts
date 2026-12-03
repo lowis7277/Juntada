@@ -145,6 +145,22 @@ describe('pesca', () => {
     expect(st.P[p].fresh.map((d) => d.id)).toEqual(['y']);
     expect(st.cur).not.toBe(p);
   });
+  it('la moneda la tira el jugador: hasta que no toca, no sale nada', () => {
+    const st = start();
+    const p = st.cur!;
+    top(st, 3, 'midasDevil'); // dificultad 3, al atraparlo se tira la moneda
+    st.P[p].depth = 2;
+    st.P[p].fresh = [die(3, 'x')];
+    const coins = st.coin?.n ?? 0;
+    expect(go(st, p, { t: 'cast', s: 3 })).toBe(true);
+    expect(go(st, p, { t: 'pay', dice: ['x'] })).toBe(true);
+    const q = st.asks.find((x) => x.coin);
+    expect(q?.pid).toBe(p);
+    expect(st.coin?.n ?? 0).toBe(coins);
+    expect(act(st, p, { t: 'ans', id: q!.id, pick: ['flip'] })).toBe(true);
+    expect(st.coin?.n).toBe(coins + 1);
+  });
+
   it('no alcanza: gasta un dado, roba un Dink y el pez queda revelado', () => {
     const st = start();
     const p = st.cur!;
