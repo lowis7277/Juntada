@@ -72,7 +72,7 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
 - **Las acciones llevan la ronda (`ti`)** para que un doble toque o una acción vieja no avancen dos veces.
 - **Estado de pantalla:** va en `useState` dentro del componente del juego. La app monta la pantalla con `key = jugador`, y El Pescador usa `key = ronda` para que todo arranque de cero en cada ronda.
 - **Sonido y vibración** van en `feedback(vistaAnterior, vista, api)`, disparados por el contador `ev.n`. Ninguna vibración puede depender de un dato secreto: delataría al jugador.
-- **Los avisos se cierran tocándolos, nunca solos.** Así nadie se pierde lo que pasó. Nada de `setTimeout` para ocultar un aviso: los avisos en grande ("Tu turno", la carta que alguien jugó, un canto) van con `avisos.push(...)` de `src/components/Avisos.tsx`, que los muestra en cola, de a uno, y cada toque pasa al siguiente. Los avisos cortos de la sala (`app.toast`) también esperan un toque. Ningún aviso puede trabar el juego: se cierran con un toque en cualquier parte y los cortos van arriba, lejos de los botones.
+- **Los avisos se cierran tocándolos.** Así nadie se pierde lo que pasó. La excepción son los poco importantes, como que le toca a otro jugador (un momento con `who` que no es `forMe`): esos se van solos (`avisos.push(nodo, clase, { auto: ms })`). Nada de `setTimeout` para ocultar un aviso: los avisos en grande ("Tu turno", la carta que alguien jugó, un canto) van con `avisos.push(...)` de `src/components/Avisos.tsx`, que los muestra en cola, de a uno, y cada toque pasa al siguiente. Los avisos cortos de la sala (`app.toast`) también esperan un toque. Ningún aviso puede trabar el juego: se cierran con un toque en cualquier parte y los cortos van arriba, lejos de los botones.
 
 ## Cómo agregar un juego
 
@@ -87,6 +87,8 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
 5. Para que siempre se entienda qué está pasando: implementá `moment(vista, api)` (cada vez que cambia su `key`, la app suma a la cola de avisos una pantalla con sonido y vibración: "Cae la noche", "Tu turno") y `now(vista, api)` (la línea de arriba: "Juega Caro"). Usá `GameHeader`, `TimerRing` y `Ficha` de `src/components/ui.tsx` para que todos los juegos se vean parecidos. Noche de Lobos es el ejemplo. Ninguno de los dos puede depender de un dato secreto.
 
 Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescador no lo permite.
+
+**Pantalla compacta:** un juego con mucho para mostrar (Deep Regrets) puede marcar `compact` en su `GameDef`: la app no muestra la barra de la sala ni la de "qué pasa ahora", y el juego dibuja su propia línea con `now` y un botón que llama a `api.openMenu()` (pausa, sonido, terminar). Si se corta la conexión, la barra vuelve.
 
 ## Cómo probar
 

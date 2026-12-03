@@ -234,9 +234,11 @@ div.fishb{cursor:default}
 @media (min-width:420px){.school{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Cartas que se explican: mantener apretado abre la carta en grande (src/components/Peek.tsx). */
+/* Las imágenes de una carta no se agarran: así mantener apretado no abre el menú del navegador. */
+.peek img,.peek-back img{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 .peek{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.peek-back{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--safe-b));background:rgba(3,8,14,.78);backdrop-filter:blur(3px);animation:fadein .15s both}
-.peek-in{width:100%;max-width:340px;text-align:center;animation:rise .25s cubic-bezier(.2,1.2,.4,1) both}
+.peek-back{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--safe-b));background:rgba(3,8,14,.78);backdrop-filter:blur(3px);animation:fadein .15s both;overflow-y:auto;align-items:safe center}
+.peek-in{width:100%;max-width:380px;margin:auto 0;text-align:center;animation:rise .25s cubic-bezier(.2,1.2,.4,1) both}
 .peek-in h3{font-family:"Lilita One";font-weight:400;font-size:28px;margin:14px 0 4px}
 .peek-in .peek-kind{display:inline-block;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .peek-in p{margin:8px 0 0;font-size:17px;line-height:1.4}
@@ -277,3 +279,7 @@ div.fishb{cursor:default}
 .reveal-red .redfish{display:inline-flex;animation:redfish .6s .4s var(--ease-pop) both}
 .deltas li .ficha,.board li .ficha{flex:none}
 .final-ficha{display:flex;justify-content:center;margin:14px 0 -4px}
+
+
+/* Menú de la sala en los juegos con pantalla compacta */
+.gamemenu{display:grid;gap:10px}
