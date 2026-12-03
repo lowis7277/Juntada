@@ -7,6 +7,7 @@ import type { GameApi, PlayerId } from '../../core/types';
 import { Count, Ficha, GameHeader, Sheet } from '../../components/ui';
 import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
+import { avisos } from '../../components/Avisos';
 import { fx } from '../../lib/fx';
 import { CAPTAINS, CAPTAIN_NAME, DAYS, DIFF_RANGE, FISH_BY_ID, ITEM_BY_ID, MOUNTS, SHOP_PRICES, SIZE_NAME, madness } from './cards';
 import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, KIND_NAME, RegretCard } from './art';
@@ -958,8 +959,6 @@ type Got = { key: string; kind: 'reg'; v: number } | { key: string; kind: 'dink'
 /** Lo que robaste vos: se muestra en grande solo en tu celu, como cuando mirás la carta, y se guarda con un toque. */
 function Robaste({ view, me }: { view: View; me: PlayerView }) {
   const prev = useRef<{ keys: Set<string>; ask: boolean } | null>(null);
-  const [queue, setQueue] = useState<Got[]>([]);
-  const [going, setGoing] = useState(false);
   const regs = view.mine?.regrets ?? [];
   const keys = [...regs.map((r) => r.uid), ...me.dinks.map((c) => c.uid), ...me.items.map((c) => c.uid)];
   const sig = keys.join(',');
@@ -972,26 +971,22 @@ function Robaste({ view, me }: { view: View; me: PlayerView }) {
     for (const c of me.dinks) if (!p.keys.has(c.uid)) got.push({ key: c.uid, kind: 'dink', id: c.id });
     // Lo que elegiste en una tienda ya lo viste al elegirlo.
     if (!p.ask) for (const c of me.items) if (!p.keys.has(c.uid)) got.push({ key: c.uid, kind: 'item', id: c.id });
-    if (got.length) setQueue((q) => q.concat(got));
+    if (got.length) fx.vib(15);
+    // Van a la cola de avisos de la app: de a uno y se cierran tocándolos.
+    for (const g of got) avisos.push(<GotCard g={g} />, 'dim');
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (prev.current) prev.current.ask = !!view.ask; }, [view.ask]);
-  const cur = queue[0];
-  if (!cur) return null;
-  const take = () => {
-    if (going) return;
-    fx.vib(10);
-    setGoing(true);
-    setTimeout(() => { setGoing(false); setQueue((q) => q.slice(1)); }, 320);
-  };
-  const title = cur.kind === 'reg' ? 'Robaste un remordimiento' : cur.kind === 'dink' ? 'Robaste un cachivache' : `Robaste: ${KIND_NAME[ITEM_BY_ID[cur.id].kind].toLowerCase()}`;
-  return createPortal(
-    <button type="button" className={`dr-got ${going ? 'go' : ''}`} key={cur.key} onClick={take} aria-live="polite">
-      <span className="dr-got-t">{title}{queue.length > 1 && <small> · quedan {queue.length - 1}</small>}</span>
-      <span className="dr-got-c">{cur.kind === 'reg' ? <RegretCard v={cur.v} /> : <ItemInfo id={cur.id} />}</span>
-      {cur.kind === 'reg' && <span className="dr-got-s">Vale <b>{cur.v}</b> al final. Es secreto: nadie más lo ve.</span>}
-      <span className="dr-got-h">Tocá para guardarla en tu mano</span>
-    </button>,
-    document.body,
+  return null;
+}
+
+function GotCard({ g }: { g: Got }) {
+  const title = g.kind === 'reg' ? 'Robaste un remordimiento' : g.kind === 'dink' ? 'Robaste un cachivache' : `Robaste: ${KIND_NAME[ITEM_BY_ID[g.id].kind].toLowerCase()}`;
+  return (
+    <div className="dr-got">
+      <span className="dr-got-t">{title}</span>
+      <span className="dr-got-c">{g.kind === 'reg' ? <RegretCard v={g.v} /> : <ItemInfo id={g.id} />}</span>
+      {g.kind === 'reg' ? <span className="dr-got-s">Vale <b>{g.v}</b> al final. Es secreto: nadie más lo ve.</span> : <span className="dr-got-s">Va a tu mano.</span>}
+    </div>
   );
 }
 

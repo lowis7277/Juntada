@@ -1,6 +1,7 @@
 // Pantallas de la app: inicio, conectando, sala y juego, más la barra del modo prueba.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Fish, Hook, Logo, Speaker } from '../components/art';
+import { AvisoLayer, avisos } from '../components/Avisos';
 import { FichaPicker } from '../components/FichaPicker';
 import { InviteSheet, QR } from '../components/Invite';
 import { Ficha, MomentSplash, NowBar, Sheet } from '../components/ui';
@@ -26,8 +27,23 @@ export function App() {
       {s.role === 'debug' && s.screen === 'live' && <DebugBar s={s} />}
       {/* key: al cambiar de pantalla, todo entra con su animación. */}
       <main key={key} className="wrap" onPointerDown={() => fx.unlock()}>{screen}</main>
-      <div id="toast" className={s.toast ? 'on' : ''} role="status" aria-live="polite">{s.toast}</div>
+      <AvisoLayer hidden={!!v?.room.paused} />
+      <Toast s={s} />
     </>
+  );
+}
+
+/** Avisos cortos de la sala, de a uno: tocar cierra el actual y muestra el siguiente. */
+function Toast({ s }: { s: AppState }) {
+  const msg = s.toasts[0];
+  const more = s.toasts.length - 1;
+  return (
+    <button type="button" id="toast" className={msg ? 'on' : ''} role="status" aria-live="polite" tabIndex={msg ? 0 : -1}
+      onClick={() => app.dismissToast()} aria-label={msg ? `${msg}. Tocá para cerrar` : undefined}>
+      {/* key: cada aviso nuevo entra con su animación. */}
+      {msg && <span key={s.toasts.length + msg} className="toast-t">{msg}</span>}
+      {more > 0 && <span className="aviso-more">+{more}</span>}
+    </button>
   );
 }
 
@@ -381,19 +397,20 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
   const now: NowLine | null = G.now ? safe(() => G.now!(v.game, api)) : null;
 
   // Anuncio del momento: solo cuando cambia (no al entrar ni al cambiar de jugador en el modo prueba).
-  const [splash, setSplash] = useState<Moment | null>(null);
+  // Va a la cola de avisos, así no tapa ni se pierde otro aviso del juego.
   const seen = useRef<{ me: string; key: string } | null>(null);
   useEffect(() => {
     if (!m) return;
     const prev = seen.current;
     seen.current = { me: v.me, key: m.key };
-    if (!prev || prev.me !== v.me || prev.key === m.key) { if (prev?.me !== v.me) setSplash(null); return; }
-    setSplash(m);
+    if (!prev || prev.me !== v.me || prev.key === m.key) return;
+    avisos.push(<MomentSplash m={m} api={api} />);
     fx.play(m.forMe ? (m.tone === 'red' ? 'alarm' : 'turn') : MOMENT_SOUND[m.tone ?? 'blue']);
     fx.vib(m.forMe ? [90, 60, 180] : 70);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m?.key, v.me]);
-  const close = useCallback(() => setSplash(null), []);
+  // Los avisos son de cada celu: en el modo prueba, cambiar de jugador (o salir del juego) los descarta.
+  useEffect(() => () => avisos.clear(), [v.me]);
 
   return (
     <>
@@ -402,7 +419,6 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
       <HostOutdated s={s} v={v} />
       {/* key = jugador: en el modo prueba, cambiar de jugador no mezcla el estado de pantalla. */}
       <View key={v.me} view={v.game} api={api} />
-      {splash && !v.room.paused && <MomentSplash m={splash} api={api} onDone={close} />}
       {v.room.paused && <PauseScreen v={v} api={api} />}
     </>
   );

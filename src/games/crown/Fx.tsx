@@ -1,7 +1,9 @@
 // Lo que se ve "en grande": la carta que alguien acaba de jugar, los dados rodando,
 // lo que espiaste en secreto y el oro que sube o baja.
+// Los avisos van a la cola común: se cierran tocándolos, nunca solos.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { avisos } from '../../components/Avisos';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { CARD } from './cards';
@@ -15,28 +17,29 @@ const fmt = (api: GameApi, text: string) => text.replace(/\{\{([^}]+)\}\}/g, (_,
 /** Recuerda el último número visto; arranca con el actual para no repetir animaciones al cambiar de pantalla. */
 function useSeen(n: number) { return useRef(n); }
 
-function Layer({ children, onClose, className = '' }: { children: ReactNode; onClose?: () => void; className?: string }) {
-  return createPortal(<div className={`cfx ${className}`} onClick={onClose}>{children}</div>, document.body);
+/** Capa de un aviso en grande. Fuera de la cola (lo que espiaste) va sola sobre la pantalla. */
+function Layer({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`cfx ${className}`}>{children}</div>;
 }
 
 // ---------- carta jugada ----------
 export function PlayFlash({ view, api }: P) {
   const lp = view.lastPlay;
   const seen = useSeen(lp?.n ?? 0);
-  const [show, setShow] = useState<typeof lp>(null);
   useEffect(() => {
     if (!lp || lp.n <= seen.current) return;
     seen.current = lp.n;
-    setShow(lp);
+    avisos.push(<PlayCard show={lp} api={api} />);
     if (lp.t.includes(api.me) && lp.by !== api.me) fx.vib([60, 40, 60]);
-    const t = setTimeout(() => setShow(null), 2800);
-    return () => clearTimeout(t);
-  }, [lp, api.me, seen]);
-  if (!show) return null;
+  }, [lp, api, seen]);
+  return null;
+}
+
+function PlayCard({ show, api }: { show: NonNullable<View['lastPlay']>; api: GameApi }) {
   const def = show.card ? CARD[show.card] : null;
   const vsMe = show.t.includes(api.me) && show.by !== api.me;
   return (
-    <Layer className="flash" onClose={() => setShow(null)}>
+    <Layer className="flash">
       <div className={`flash-in ${vsMe ? 'vs-me' : ''}`}>
         <p className="flash-who">
           {show.by === api.me ? (show.card ? 'Jugaste' : 'Pusiste un caballero boca abajo') : <><b>{api.name(show.by)}</b> {show.card ? 'juega' : 'pone un caballero boca abajo'}</>}
@@ -82,19 +85,19 @@ function RollingDie({ value, s }: { value: number; s?: number }) {
 export function DiceShow({ view, api }: P) {
   const last = view.rolls.at(-1)?.n ?? 0;
   const seen = useSeen(last);
-  const [show, setShow] = useState<View['rolls']>([]);
   useEffect(() => {
     const fresh = view.rolls.filter((r) => r.n > seen.current);
     if (!fresh.length) return;
     seen.current = last;
-    setShow(fresh);
+    avisos.push(<Dice show={fresh} api={api} />);
     if (fresh.some((r) => r.pid === api.me)) fx.vib(30);
-    const t = setTimeout(() => setShow([]), 2600);
-    return () => clearTimeout(t);
-  }, [view.rolls, last, api.me, seen]);
-  if (!show.length) return null;
+  }, [view.rolls, last, api, seen]);
+  return null;
+}
+
+function Dice({ show, api }: { show: View['rolls']; api: GameApi }) {
   return (
-    <Layer className="dice" onClose={() => setShow([])}>
+    <Layer className="dice">
       <div className="dice-in">
         <p className="eyebrow">{show[0].label}</p>
         <div className="dice-row">
@@ -111,27 +114,27 @@ export function DiceShow({ view, api }: P) {
 }
 
 // ---------- resumen de algo que tocó a varios ----------
-/** Aparece después de los dados (para no taparlos) y queda hasta que lo tocás o pasan unos segundos. */
+/** Va a la cola detrás de los dados (para no taparlos) y queda hasta que lo tocás. */
 export function ReportShow({ view, api }: P) {
   const rep = view.report ?? null;
   const seen = useSeen(rep?.n ?? 0);
-  const [show, setShow] = useState<typeof rep>(null);
   useEffect(() => {
     if (!rep || rep.n <= seen.current) return;
     seen.current = rep.n;
-    const t1 = setTimeout(() => { setShow(rep); fx.vib(rep.lines.some((l) => l.tone === 'bad') ? [60, 40, 60] : 30); }, 2700);
-    const t2 = setTimeout(() => setShow(null), 2700 + 7000);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [rep, seen]);
-  if (!show) return null;
+    avisos.push(<Report show={rep} api={api} />);
+    fx.vib(rep.lines.some((l) => l.tone === 'bad') ? [60, 40, 60] : 30);
+  }, [rep, api, seen]);
+  return null;
+}
+
+function Report({ show, api }: { show: NonNullable<View['report']>; api: GameApi }) {
   return (
-    <Layer className="report" onClose={() => setShow(null)}>
+    <Layer className="report">
       <div className="report-in">
         <h2>{show.title}</h2>
         <ul>
           {show.lines.map((l, i) => <li key={i} className={l.tone ?? ''} style={{ animationDelay: `${i * 0.12}s` }}>{fmt(api, l.text)}</li>)}
         </ul>
-        <p className="ov-hint">Tocá para cerrar</p>
       </div>
     </Layer>
   );
@@ -150,7 +153,7 @@ export function PeekModal({ view, api }: P) {
   }, [last, view.peeks, seen]);
   if (!show) return null;
   const seal = show.lines[0] === 'Lealtad' ? 'leal' : show.lines[0] === 'Conspiración' ? 'cons' : null;
-  return (
+  return createPortal(
     <Layer className="peek-modal">
       <div className="peek-in" onClick={(e) => e.stopPropagation()}>
         <p className="eyebrow">👁️ Solo lo ves vos — tapá la pantalla</p>
@@ -164,7 +167,8 @@ export function PeekModal({ view, api }: P) {
         )}
         <button className="btn" onClick={() => setShow(null)}>Listo</button>
       </div>
-    </Layer>
+    </Layer>,
+    document.body,
   );
 }
 

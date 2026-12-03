@@ -1,6 +1,6 @@
 // Pantallas del Truco (cada celu ve sus 3 cartas; la mesa y los cantos son públicos).
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { avisos } from '../../components/Avisos';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
 import { Card, CardBack, Fosforos } from './art';
@@ -210,25 +210,20 @@ function Log({ view, api }: P) {
   );
 }
 
-/** El canto aparece en grande en todas las pantallas. */
+/** El canto aparece en grande en todas las pantallas (en la cola de avisos: se cierra tocándolo). */
 function Shout({ view, api }: P) {
   const s = view.shout;
   const seen = useRef(s?.n ?? 0);
-  const [show, setShow] = useState<typeof s>(null);
   useEffect(() => {
     if (!s || s.n <= seen.current) return;
     seen.current = s.n;
-    setShow(s);
-    const t = setTimeout(() => setShow(null), 1800);
-    return () => clearTimeout(t);
-  }, [s]);
-  if (!show) return null;
-  return createPortal(
-    <div className="shout" onClick={() => setShow(null)}>
-      <div className={`shout-in t${view.team[show.by]}`}><span>{nameOf(api, show.by)}</span><b>{show.text}</b></div>
-    </div>,
-    document.body,
-  );
+    avisos.push(
+      <div className="shout">
+        <div className={`shout-in t${view.team[s.by]}`}><span>{nameOf(api, s.by)}</span><b>{s.text}</b></div>
+      </div>,
+    );
+  }, [s, view.team, api]);
+  return null;
 }
 
 export function feedback(prev: View, v: View, api: GameApi) {
