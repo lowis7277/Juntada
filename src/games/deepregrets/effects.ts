@@ -1000,7 +1000,7 @@ export function doDink(st: State, p: PlayerId, id: string | null): boolean {
   if (P.fresh.length) {
     if (!id || !P.fresh.some((x) => x.id === id)) return false;
     const sc0 = st.sea[h.s][0];
-    log(st, `${nm(p)} suelta ${fishDef(sc0).name}.`, { fish: sc0.id, who: p, why: 'No le alcanzaban los dados (o no quiso): gasta un dado y roba un cachivache.' });
+    log(st, `${nm(p)} suelta ${fishDef(sc0).name}.`, { fish: sc0.id, who: p, why: 'Si no alcanzan los dados (o no se quiere pagar), se gasta un dado y se roba un cachivache.' });
     spendDice(st, p, [id]);
     st.src = 'soltar el pez';
     drawDinks(st, p);

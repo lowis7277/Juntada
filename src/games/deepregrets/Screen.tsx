@@ -9,7 +9,7 @@ import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { fx } from '../../lib/fx';
 import { CAPTAINS, CAPTAIN_NAME, DAYS, DIFF_RANGE, FISH_BY_ID, ITEM_BY_ID, MOUNTS, SHOP_PRICES, SIZE_NAME, madness } from './cards';
-import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, RegretCard } from './art';
+import { DieFace, FishBack, FishCard, FishInfo, ItemCard, ItemIcon, ItemInfo, KIND_NAME, RegretCard } from './art';
 import { SHOP_KEEP, SHOP_LOOK, shopDiscount, type Action, type PlayerView, type ShopKind, type View } from './logic';
 import type { Ask, Card, Die, LogLine, Opt } from './engine';
 import { TUTORIAL } from './tutorial';
@@ -20,7 +20,27 @@ type P = { view: View; api: GameApi };
 type NoTi<T> = T extends unknown ? Omit<T, 'ti'> : never;
 type Send = NoTi<Exclude<Action, { t: 'ans' }>>;
 const send = (api: GameApi, v: View, a: Send) => api.send({ ...a, ti: v.ti });
-export const fmt = (api: GameApi, t: string) => t.replace(/\{\{([^}]+)\}\}/g, (_, id: string) => api.name(id));
+/** Verbos de los avisos en tercera persona y con voseo, para cuando lo hiciste vos. */
+const VOS: Record<string, string> = {
+  abandona: 'abandonás', acepta: 'aceptás', atrapa: 'atrapás', baja: 'bajás', come: 'comés', compra: 'comprás', da: 'das', deja: 'dejás', descarta: 'descartás',
+  desmonta: 'desmontás', elige: 'elegís', espía: 'espiás', está: 'estás', gana: 'ganás', gasta: 'gastás', lanza: 'lanzás', lleva: 'llevás', manda: 'mandás',
+  mira: 'mirás', monta: 'montás', muestra: 'mostrás', ofrece: 'ofrecés', paga: 'pagás', pasa: 'pasás', pone: 'ponés', queda: 'quedás', rechaza: 'rechazás',
+  recibe: 'recibís', refresca: 'refrescás', regala: 'regalás', revela: 'revelás', roba: 'robás', saca: 'sacás', sale: 'salís', sigue: 'seguís', sube: 'subís',
+  suelta: 'soltás', tiene: 'tenés', tira: 'tirás', usa: 'usás', va: 'vas', vende: 'vendés', vuelve: 'volvés',
+};
+/** Pone los nombres. Lo que hiciste vos se dice en segunda persona: "Soltás la Raya", "a vos". */
+export const fmt = (api: GameApi, t: string) => {
+  const me = `{{${api.me}}} `;
+  if (t.startsWith(me)) {
+    const m = /^(se |le )?(\S+)([\s\S]*)$/.exec(t.slice(me.length));
+    const v = m && VOS[m[2]];
+    if (m && v) {
+      const out = (m[1] === 'se ' ? 'te ' : m[1] ?? '') + v + m[3];
+      t = out[0].toUpperCase() + out.slice(1);
+    }
+  }
+  return t.replace(/\{\{([^}]+)\}\}/g, (_, id: string) => (id === api.me ? 'vos' : api.name(id)));
+};
 const ROMAN = ['I', 'II', 'III'];
 const shoalName = (s: number) => `${ROMAN[Math.floor(s / 3)]}·${(s % 3) + 1}`;
 const where = (p: PlayerView) => (p.loc === 'port' ? 'Puerto' : `Mar ${ROMAN[p.depth - 1]}`);
@@ -111,6 +131,7 @@ export function Screen({ view, api }: P) {
         )}
       </div>
       <Avisos view={view} api={api} />
+      {me && <Robaste view={view} me={me} />}
       <Sheet open={sheet?.k === 'player'} onClose={close} title={sheet?.k === 'player' ? api.name(sheet.p) : ''}>
         {sheet?.k === 'player' && <PlayerDetail view={view} api={api} p={sheet.p} />}
       </Sheet>
@@ -470,7 +491,7 @@ function useDiceDrag(drop: RefObject<HTMLDivElement | null> | undefined, onDrop:
       reset();
       if (!st?.moved) return;
       skipClick.current = true;
-      if (over(e.clientX, e.clientY)) { fx.vib(12); fx.play('tap'); onDrop?.(d); }
+      if (over(e.clientX, e.clientY)) { fx.vib(12); onDrop?.(d); }
     },
     onPointerCancel: reset,
     onClick: (e: { stopPropagation: () => void }) => {
@@ -908,14 +929,10 @@ export function Avisos({ view, api }: P) {
     if (last <= seen.current) { seen.current = Math.min(seen.current, last); return; }
     const fresh = view.log.filter((l) => l.n > seen.current && !QUIET.test(l.text));
     seen.current = last;
-    if (fresh.length) setQueue((q) => q.concat(fresh).slice(-5));
+    if (fresh.length) setQueue((q) => q.concat(fresh).slice(-12));
   }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Los avisos no se van solos: cada toque pasa al siguiente. Lo viejo queda en "Qué pasó".
   const cur = queue[0];
-  useEffect(() => {
-    if (!cur) return;
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), queue.length > 2 ? 1600 : 2600);
-    return () => clearTimeout(t);
-  }, [cur?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cur) return null;
   const mine = cur.who === api.me;
   return createPortal(
@@ -927,7 +944,48 @@ export function Avisos({ view, api }: P) {
         <b>{fmt(api, cur.text)}</b>
         {cur.why && <small>{cur.why}</small>}
       </span>
-      {queue.length > 1 && <span className="dr-aviso-n">+{queue.length - 1}</span>}
+      {queue.length > 1 ? <span className="dr-aviso-n">+{queue.length - 1}</span> : <span className="dr-aviso-x" aria-hidden="true">✕</span>}
+    </button>,
+    document.body,
+  );
+}
+
+type Got = { key: string; kind: 'reg'; v: number } | { key: string; kind: 'dink' | 'item'; id: string };
+/** Lo que robaste vos: se muestra en grande solo en tu celu, como cuando mirás la carta, y se guarda con un toque. */
+function Robaste({ view, me }: { view: View; me: PlayerView }) {
+  const prev = useRef<{ keys: Set<string>; ask: boolean } | null>(null);
+  const [queue, setQueue] = useState<Got[]>([]);
+  const [going, setGoing] = useState(false);
+  const regs = view.mine?.regrets ?? [];
+  const keys = [...regs.map((r) => r.uid), ...me.dinks.map((c) => c.uid), ...me.items.map((c) => c.uid)];
+  const sig = keys.join(',');
+  useEffect(() => {
+    const p = prev.current;
+    prev.current = { keys: new Set(keys), ask: !!view.ask };
+    if (!p) return;
+    const got: Got[] = [];
+    for (const r of regs) if (!p.keys.has(r.uid)) got.push({ key: r.uid, kind: 'reg', v: r.v });
+    for (const c of me.dinks) if (!p.keys.has(c.uid)) got.push({ key: c.uid, kind: 'dink', id: c.id });
+    // Lo que elegiste en una tienda ya lo viste al elegirlo.
+    if (!p.ask) for (const c of me.items) if (!p.keys.has(c.uid)) got.push({ key: c.uid, kind: 'item', id: c.id });
+    if (got.length) setQueue((q) => q.concat(got));
+  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (prev.current) prev.current.ask = !!view.ask; }, [view.ask]);
+  const cur = queue[0];
+  if (!cur) return null;
+  const take = () => {
+    if (going) return;
+    fx.vib(10);
+    setGoing(true);
+    setTimeout(() => { setGoing(false); setQueue((q) => q.slice(1)); }, 320);
+  };
+  const title = cur.kind === 'reg' ? 'Robaste un remordimiento' : cur.kind === 'dink' ? 'Robaste un cachivache' : `Robaste: ${KIND_NAME[ITEM_BY_ID[cur.id].kind].toLowerCase()}`;
+  return createPortal(
+    <button type="button" className={`dr-got ${going ? 'go' : ''}`} key={cur.key} onClick={take} aria-live="polite">
+      <span className="dr-got-t">{title}{queue.length > 1 && <small> · quedan {queue.length - 1}</small>}</span>
+      <span className="dr-got-c">{cur.kind === 'reg' ? <RegretCard v={cur.v} /> : <ItemInfo id={cur.id} />}</span>
+      {cur.kind === 'reg' && <span className="dr-got-s">Vale <b>{cur.v}</b> al final. Es secreto: nadie más lo ve.</span>}
+      <span className="dr-got-h">Tocá para guardarla en tu mano</span>
     </button>,
     document.body,
   );
@@ -974,10 +1032,6 @@ function Final({ view, api }: P) {
 export function feedback(prev: View, v: View, api: GameApi) {
   if (v.ev.n !== prev.ev.n) {
     const t = v.ev.type;
-    const SOUND: Record<string, Parameters<typeof fx.play>[0]> = {
-      cast: 'bubble', catch: 'coin', dink: 'pop', reveal: 'tap', sell: 'coin', shop: 'chime', day: 'dawn', end: 'win', coin: 'pop', regret: 'red', pass: 'phase', plug: 'alarm', roll: 'tap',
-    };
-    if (api.isHost && SOUND[t]) fx.play(SOUND[t]);
     if (t === 'end') fx.vib([30, 60, 30, 60, 80]);
     else if ((t === 'catch' || t === 'regret' || t === 'give') && v.ev.who === api.me) fx.vib(25);
   }
@@ -1001,7 +1055,7 @@ function Pick({ view, api }: P) {
           const taken = !!o && o !== api.me;
           return (
             <button key={c} type="button" aria-label={CAPTAIN_NAME(c)} className={`dr-capt ${o === api.me ? 'on' : ''} ${taken ? 'taken' : ''}`} disabled={taken || !view.mine}
-              onClick={() => { fx.play('tap'); send(api, view, { t: 'capt', c }); }}>
+              onClick={() => { fx.vib(10); send(api, view, { t: 'capt', c }); }}>
               <img src={img.captain(c)} alt="" draggable={false} />
               {o && <span className="dr-capt-who"><Ficha look={api.look(o)} s={22} />{o === api.me ? 'vos' : api.name(o)}</span>}
             </button>
