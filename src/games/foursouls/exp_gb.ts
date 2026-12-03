@@ -180,6 +180,9 @@ H.fxRoll2 = (st, j) => {
   ROLL2[j.d.t](st, j.p, j.roll);
   if (j.d.card && !j.d.keep) now_(st, job('discardCard', j.p, { card: j.d.card }));
 };
+// Si la tirada se cancela, la carta del evento igual va al descarte (ver dropFrames).
+const _fx2 = H.fxRoll2;
+H.fxRoll2 = (st, j) => { j.d.hold = !j.d.keep; _fx2(st, j); };
 hook('m/imp', { on: { atkroll: (_st, s, e) => { if (self(s, e.m) && e.v === 3) e.m.tEv++; } } });
 hook('m/knight', { combat: (_st, s, e) => (self(s, e.m) && e.v === 1 ? { hit: true } : undefined) });
 hook('m/parabite', { on: { mhurt: (st, s, e) => { if (self(s, e.m) && e.combat && e.by) st.P[e.by].t.nAtk = (st.P[e.by].t.nAtk ?? 0) - 1; } } });

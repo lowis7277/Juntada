@@ -123,6 +123,7 @@ export function dropFrames(st: State) {
     if (j.k === 'lootDone' || j.k === 'discardCard' || j.k === 'takeSoul') H[j.k](st, j);
     else if (j.k === 'nonMonster' || (j.k === 'attack' && j.d.card)) discard(st, j.d.card);
     else if (j.k === 'prep' && j.d.kind === 'loot') discard(st, j.d.card);
+    else if (j.d.hold && j.d.card) discard(st, j.d.card);
   }
 }
 
@@ -185,7 +186,7 @@ export function run(st: State) {
       const j = F[0];
       if (j.wait) {
         if (j.wait in st.rolled) { j.roll = st.rolled[j.wait]; delete st.rolled[j.wait]; delete j.wait; }
-        else if (!st.stack.some((x) => x.uid === j.wait)) { F.shift(); continue; } // la tirada se canceló: se esfuma
+        else if (!st.stack.some((x) => x.uid === j.wait)) { F.shift(); if (j.d.hold && j.d.card) discard(st, j.d.card); continue; } // la tirada se canceló: se esfuma
       }
       if (!j.wait) {
         F.shift();
