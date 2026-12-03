@@ -4,6 +4,8 @@ import { LOOT, MONSTERS, TREASURES } from './cards';
 import { newItem, newMon, type Card } from './engine';
 
 // ---------- ayudas ----------
+/** Para correr más partidas al azar: FS_SEEDS, FS_STEPS y FS_STATS. */
+const ENV: Record<string, string | undefined> = (globalThis as { process?: { env: Record<string, string> } }).process?.env ?? {};
 function seeded(seed: number) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -444,7 +446,7 @@ describe('Four Souls: cartas', () => {
 describe('Four Souls: partidas al azar', () => {
   it('jugando cualquier cosa, nunca se rompe y las cartas se conservan', { timeout: 600000 }, () => {
     const fins: string[] = [];
-    for (let seed = 1; seed <= Number(process.env.FS_SEEDS ?? 12); seed++) {
+    for (let seed = 1; seed <= Number(ENV.FS_SEEDS ?? 12); seed++) {
       __setRng(seeded(seed));
       const n = 2 + (seed % 5);
       const st = game(n);
@@ -465,7 +467,7 @@ describe('Four Souls: partidas al azar', () => {
         return new Set(out); };
       let prev = ids();
       const rnd = seeded(seed * 31);
-      for (let step = 0; step < Number(process.env.FS_STEPS ?? 600) && st.phase === 'play'; step++) {
+      for (let step = 0; step < Number(ENV.FS_STEPS ?? 600) && st.phase === 'play'; step++) {
         if (st.asks.length) {
           const a = st.asks[0];
           const keys = a.opts.map((o) => o.k);
@@ -496,7 +498,7 @@ describe('Four Souls: partidas al azar', () => {
         if (!st.asks.length && !st.win && !st.stack.length) { const now = ids(); if (total() !== start) { const lost = [...prev].filter((u) => !now.has(u)); console.log(lost, st.log.slice(-25).map((l) => l.t).join(' | ')); } prev = now; }
         if (!st.asks.length && !st.win && !st.stack.length) expect(total(), `seed ${seed} paso ${step}`).toBe(start);
       }
-      if (process.env.FS_STATS) fins.push(`${seed}: ${st.phase} en ${st.turnNo} turnos, almas ${st.seats.map((p) => st.P[p].souls.length).join(',')}`);
+      if (ENV.FS_STATS) fins.push(`${seed}: ${st.phase} en ${st.turnNo} turnos, almas ${st.seats.map((p) => st.P[p].souls.length).join(',')}`);
     }
     if (fins.length) expect(fins.join(' / ')).toBe('');
   });
