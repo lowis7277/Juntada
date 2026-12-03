@@ -77,6 +77,32 @@ export function canEnd(st: State, p: PlayerId) {
   return true;
 }
 
+/** Por qué no se puede hacer algo de tu turno (null si se puede). Solo usa lo que ese jugador ve. */
+function whyNotMain(st: State, p: PlayerId): string | null {
+  if (st.phase !== 'play') return 'Todavía no empezó la partida.';
+  if (st.P[p].dead) return 'Estás muerto: volvés a la vida al final del turno.';
+  if (active(st) !== p) return `Es el turno de ${nm(active(st))}.`;
+  if (st.win || st.stack.length) return 'Primero se tiene que resolver lo que está en la pila.';
+  if (st.asks.length) return 'Hay que esperar a que alguien elija.';
+  if (st.turn.ending || st.frames.some((f) => f.length)) return 'Se está terminando de resolver algo.';
+  return null;
+}
+export function whyNot(st: State, p: PlayerId): { attack: string | null; buy: string | null; end: string | null; loot: string | null } {
+  const main = whyNotMain(st, p);
+  const t = st.turn;
+  const P = st.P[p];
+  const cheapest = Math.min(10, ...st.shop.map((c, i) => (c ? shopCost(st, p, i) : 99)));
+  const attack = main ?? (t.atk <= 0 ? 'Ya atacaste este turno.' : attackTargets(st, p).length ? null : 'No hay nada a qué atacar.');
+  const buy = main ?? (t.buy <= 0 ? 'Ya compraste este turno.' : P.cents < cheapest ? `Te faltan ${cheapest - P.cents}¢: lo más barato cuesta ${cheapest}¢.` : null);
+  let end = main;
+  if (!end && !canEnd(st, p)) end = t.manual && findMon(st, t.manual) ? 'Primero tenés que terminar de pelear con el monstruo que te tocó.' : 'Primero tenés que atacar: una carta te obliga.';
+  let loot: string | null = null;
+  if (!canPlay(st, p)) loot = active(st) === p ? (main ?? 'Ahora no podés jugar loot.') : 'Fuera de tu turno solo podés jugar loot cuando se abre "¿Respondés?".';
+  else if (!lootPlays(st, p)) loot = 'Ya jugaste tu loot de este turno y tu personaje está usado.';
+  else if (shielded(st, p)) loot = 'Trinity Shield: en el turno de su dueño no se puede jugar loot.';
+  return { attack, buy, end, loot };
+}
+
 export function act(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean } = { isHost: false }): boolean {
   if (!a || typeof a !== 'object' || st.phase === 'done' || !st.seats.includes(p)) return false;
   let ok: boolean;
@@ -273,6 +299,8 @@ export interface View {
     end: boolean;
     passed: boolean;
   };
+  /** Por qué no se puede (para explicarlo al tocar un botón apagado). */
+  why: { attack: string | null; buy: string | null; end: string | null; loot: string | null };
   log: LogLine[];
   ev: State['ev'];
   winner: PlayerId | null;
@@ -325,6 +353,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     ask: myAsks[0] ? JSON.parse(JSON.stringify(myAsks[0])) : null,
     waiting: st.asks.filter((a) => a.pid !== me).map((a) => ({ pid: a.pid, pub: a.pub })),
     can,
+    why: isPlayer ? whyNot(st, me) : { attack: null, buy: null, end: null, loot: null },
     log: st.log.slice(-40),
     ev: st.ev,
     winner: st.winner,

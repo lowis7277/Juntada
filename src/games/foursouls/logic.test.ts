@@ -570,3 +570,20 @@ describe('Four Souls: escenas de prueba', () => {
     expect(st.winner).toBe('a');
   });
 });
+
+// ---------- por qué no puedo ----------
+describe('Four Souls: por qué no se puede', () => {
+  it('explica por qué un botón está apagado', () => {
+    const st = game(2);
+    const p = cur(st), q = st.seats.find((x) => x !== p)!;
+    st.P[p].cents = 3;
+    let v = view(st, p);
+    expect(v.why.buy).toContain('Te faltan 7¢');
+    expect(v.why.attack).toBeNull();
+    v = view(st, q);
+    expect(v.why.attack).toContain('Es el turno de');
+    expect(v.why.loot).toContain('¿Respondés?');
+    st.turn.atk = 0;
+    expect(view(st, p).why.attack).toBe('Ya atacaste este turno.');
+  });
+});

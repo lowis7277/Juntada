@@ -205,4 +205,32 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-pickd b{font:16px "Lilita One";display:block;margin-bottom:4px}
 .fs-pickd p{margin:0;font-size:14px;font-weight:700;line-height:1.35}
 
+/* por qué no puedo */
+.fs-act.off{opacity:.42;filter:saturate(.4);box-shadow:none}
+.fs-tip{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:var(--fs-panel2);border:1px solid var(--fs-gold-d);color:var(--fs-ink);font-size:14px;font-weight:800;text-align:center;animation:fs-tipin .2s ease-out}
+@keyframes fs-tipin{from{opacity:0;transform:translateY(-4px)}}
+
+/* números que vuelan */
+.fs-pl-row,.fs-slot,.fs-duel-side{position:relative}
+.fs-floats{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;z-index:3}
+.fs-pl-row .fs-floats{left:auto;right:10px;transform:none;align-items:flex-end}
+.fs-float{font:20px "Lilita One";white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.6);animation:fs-rise 1.6s ease-out forwards}
+.fs-float.bad{color:#ff7a6b}
+.fs-float.good{color:var(--fs-ok)}
+@keyframes fs-rise{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+@media (prefers-reduced-motion:reduce){.fs-float{animation:none}}
+
+/* recorrido de la pantalla */
+.fs-tour{position:fixed;inset:0;z-index:95}
+.fs-tour-hole{position:fixed;border-radius:16px;box-shadow:0 0 0 2px var(--fs-gold),0 0 0 9999px rgba(8,4,3,.78);transition:top .25s,left .25s,width .25s,height .25s;pointer-events:none}
+.fs-tour-dim{position:fixed;inset:0;background:rgba(8,4,3,.78)}
+.fs-tour-bub{position:fixed;left:12px;right:12px;max-width:460px;margin:0 auto;background:var(--fs-panel);border:1px solid var(--fs-gold-d);border-radius:18px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.6);animation:fs-tipin .2s ease-out}
+.fs-tour-top{display:flex;justify-content:space-between;align-items:center}
+.fs-tour-top small{font-size:12px;font-weight:900;color:var(--fs-mute)}
+.fs-tour-x{background:none;border:0;color:var(--fs-mute);font:800 14px Nunito,system-ui;padding:6px;cursor:pointer}
+.fs-tour-bub h3{font:20px "Lilita One";margin:2px 0 4px;color:var(--fs-gold)}
+.fs-tour-bub p{margin:0 0 10px;font-size:15px;font-weight:700;line-height:1.4}
+.fs-tour-btns{display:flex;gap:8px;justify-content:flex-end}
+.fs-tour-btns .btn{width:auto;min-width:110px}
+
 @media (min-width:560px){.fs-card{--w:96px}}
