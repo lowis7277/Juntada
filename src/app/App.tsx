@@ -400,7 +400,7 @@ function GameScreen({ v, s }: { v: ViewMsg; s: AppState }) {
     seen.current = { me: v.me, key: m.key };
     if (!prev || prev.me !== v.me || prev.key === m.key) return;
     // Lo que es de otro (le toca a otro jugador) no es importante: se cierra solo.
-    avisos.push(<MomentSplash m={m} api={api} />, '', { auto: m.who && !m.forMe ? 2200 : undefined });
+    avisos.push(<MomentSplash m={m} api={api} />, '', { auto: m.auto ?? (m.who && !m.forMe ? 2200 : undefined) });
     fx.play(m.forMe ? (m.tone === 'red' ? 'alarm' : 'turn') : MOMENT_SOUND[m.tone ?? 'blue']);
     fx.vib(m.forMe ? [90, 60, 180] : 70);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -83,6 +83,8 @@ export interface Moment {
   who?: PlayerId;
   /** Más largo y con vibración fuerte, para lo que es para vos (tu turno, te atacan). */
   forMe?: boolean;
+  /** Milisegundos para irse solo aunque sea para vos (el juego lo pide; si no, lo tuyo espera un toque). */
+  auto?: number;
 }
 export interface NowLine { text: string; who?: PlayerId; tone?: Tone; /** Pide atención: algo te toca a vos. */ me?: boolean }
 
