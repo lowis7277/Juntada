@@ -102,6 +102,8 @@ export interface Opt {
   sub?: string;
   /** Una carta para dibujar en la opción. */
   card?: string;
+  /** Otra carta que va con esa (el objeto inicial de un personaje). */
+  card2?: string;
   pid?: PlayerId;
 }
 /** Algo que la app le pregunta a un jugador. Solo lo ve ese jugador; los demás ven `pub`. */
@@ -118,6 +120,8 @@ export interface Ask {
   cancel?: boolean;
   /** Cartas para mostrar arriba de las opciones. */
   show?: string[];
+  /** Tocar una opción solo la marca; después hay que confirmar con este verbo ("Elegir"). */
+  confirm?: string;
   /** Es una tirada: la pantalla dibuja el dado grande para tirarlo a mano. */
   die?: { atk: boolean };
 }

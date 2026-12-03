@@ -184,11 +184,6 @@ export function Screen({ view, api }: P) {
       <Table view={view} api={api} onSheet={setSheet} />
       {me && view.mine && <Mine view={view} api={api} me={me} onItem={(uid) => setSheet({ k: 'item', uid })} />}
       {me && view.mine && <Hand view={view} api={api} sel={sel} setSel={setSel} />}
-      <LastLog view={view} api={api} onAll={() => setSheet({ k: 'log' })} />
-      <section className="fs-sec fs-helps">
-        <button type="button" className="btn ghost" onClick={() => setSheet({ k: 'help' })}>Reglamento</button>
-        <button type="button" className="btn ghost" onClick={openTuto}>Tutorial</button>
-      </section>
       {api.debug && view.phase === 'play' && (
         <section className="fs-sec">
           <h2 className="fs-h">Modo prueba <small>salta a una escena armada, le toca a quien la elige</small></h2>
@@ -204,7 +199,7 @@ export function Screen({ view, api }: P) {
       {focus && !minimized && <Focus f={focus} onMin={() => setMinKey(focus!.key)} />}
       <Sheet open={sheet?.k === 'log'} onClose={close} title="Qué pasó">{sheet?.k === 'log' && <LogList view={view} api={api} />}</Sheet>
       <Sheet open={sheet?.k === 'help'} onClose={close} title="Cómo se juega">
-        {sheet?.k === 'help' && <><button type="button" className="btn blue" onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><Manual /></>}
+        {sheet?.k === 'help' && <><a className="btn" href={RULEBOOK} target="_blank" rel="noopener noreferrer">Reglamento oficial (en inglés) ↗</a><button type="button" className="btn blue" onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><h3 className="fs-zl">Resumen y lo que decidimos para la app</h3><Manual /></>}
       </Sheet>
       <Sheet open={sheet?.k === 'attack'} onClose={close} title="¿A qué atacás?">{sheet?.k === 'attack' && <AttackSheet view={view} api={api} onDone={close} />}</Sheet>
       <Sheet open={sheet?.k === 'buy'} onClose={close} title="¿Qué comprás?">{sheet?.k === 'buy' && <BuySheet view={view} api={api} onDone={close} />}</Sheet>
@@ -636,10 +631,11 @@ function Respond({ view, api, now }: P & { now: number }) {
 /** Cualquier cosa que haya que elegir. */
 function AskPanel({ ask, view, api }: P & { ask: Ask }) {
   const [sel, setSel] = useState<string[]>([]);
-  const single = ask.max === 1 && ask.min === 1;
+  const single = ask.max === 1 && ask.min === 1 && !ask.confirm;
   const answer = (pick: string[]) => api.send({ t: 'ans', id: ask.id, pick });
   const tap = (k: string) => {
     if (single) { answer([k]); return; }
+    if (ask.max === 1) { setSel((s) => (s[0] === k ? [] : [k])); return; }
     setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length < ask.max ? [...s, k] : s));
   };
   const ordered = ask.min === ask.max && ask.max > 1 && ask.opts.every((o) => o.card);
@@ -663,9 +659,10 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
       <div className={`fs-opts ${ask.opts.some((o) => o.card) ? 'cards' : ''}`}>
         {ask.opts.map((o) => <OptBtn key={o.k} o={o} api={api} sel={sel.includes(o.k)} n={ordered && sel.includes(o.k) ? sel.indexOf(o.k) + 1 : undefined} onTap={() => tap(o.k)} />)}
       </div>
+      {ask.confirm && <PickDetail o={ask.opts.find((o) => o.k === sel[0])} api={api} />}
       {!single && (
         <button type="button" className="btn" disabled={sel.length < ask.min || sel.length > ask.max} onClick={() => answer(sel)}>
-          {sel.length === 0 && ask.min === 0 ? 'Ninguna' : 'Listo'}
+          {ask.confirm ? (sel.length ? `${ask.confirm} ${fmt(api, ask.opts.find((o) => o.k === sel[0])?.label ?? '')}` : 'Tocá uno') : sel.length === 0 && ask.min === 0 ? 'Ninguna' : 'Listo'}
         </button>
       )}
       {ask.cancel && <button type="button" className="btn ghost small" onClick={() => api.send({ t: 'ans', id: ask.id, pick: [], cancel: true })}>Me arrepiento</button>}
@@ -673,23 +670,30 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
     </div>
   );
 }
+/** Lo que trae la opción marcada (el objeto inicial del personaje), en grande y en castellano. */
+function PickDetail({ o, api }: { o?: Opt; api: GameApi }) {
+  if (!o?.card) return null;
+  const c = def(o.card);
+  return (
+    <div className="fs-pickd">
+      {o.card2 ? <Card id={o.card2} w={96} /> : <Card id={o.card} w={96} />}
+      <div>
+        <b>{fmt(api, o.label)}{o.card2 ? ` viene con ${def(o.card2).name}` : ''}</b>
+        <p>{o.card2 ? def(o.card2).text : c.text}</p>
+      </div>
+    </div>
+  );
+}
 function OptBtn({ o, api, sel, n, onTap }: { o: Opt; api: GameApi; sel: boolean; n?: number; onTap: () => void }) {
+  if (o.card && o.card2) return <div className="fs-opt two"><Card id={o.card} w={88} sel={sel} onTap={onTap} /><Card id={o.card2} w={60} onTap={onTap} /><span>{o.sub ? fmt(api, o.sub) : ''}</span></div>;
   if (o.card) return <div className="fs-opt"><Card id={o.card} w={88} sel={sel} onTap={onTap}>{n && <span className="fs-n">{n}</span>}</Card><span>{o.sub ? fmt(api, o.sub) : ''}</span></div>;
   if (o.pid) return <button type="button" className={`fs-optb ${sel ? 'sel' : ''}`} onClick={onTap}><Ficha look={api.look(o.pid)} s={28} /><b>{o.pid === api.me ? 'Vos' : api.name(o.pid)}</b>{o.sub && <small>{fmt(api, o.sub)}</small>}</button>;
   return <button type="button" className={`fs-optb ${sel ? 'sel' : ''}`} onClick={onTap}><b>{fmt(api, o.label)}</b>{o.sub && <small>{fmt(api, o.sub)}</small>}</button>;
 }
 
 // ---------- registro y avisos ----------
-function LastLog({ view, api, onAll }: P & { onAll: () => void }) {
-  const last = view.log.slice(-5).reverse();
-  return (
-    <section className="fs-sec">
-      <h2 className="fs-h">Qué pasó</h2>
-      <ul className="fs-log">{last.map((l) => <li key={l.n}>{fmt(api, l.t)}</li>)}</ul>
-      <button type="button" className="btn ghost small" onClick={onAll}>Ver todo</button>
-    </section>
-  );
-}
+/** El reglamento oficial, en la página de los que hicieron el juego. */
+const RULEBOOK = 'https://foursouls.com/rules/extended-rulebook/';
 function LogList({ view, api }: P) {
   return <ul className="fs-log all">{view.log.slice().reverse().map((l) => <li key={l.n}>{l.card && <img src={img.card(l.card)} alt="" />}<span>{fmt(api, l.t)}</span></li>)}</ul>;
 }

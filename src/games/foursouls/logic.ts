@@ -199,9 +199,9 @@ function startPick(st: State) {
 function taken(st: State) { return new Set(st.seats.map((q) => st.P[q].char).filter(Boolean)); }
 function pushPickAsk(st: State, p: PlayerId) {
   const t = taken(st);
-  const opts = st.offers[p].filter((c) => !t.has(c)).map((c) => ({ k: c, label: def(c).name, card: c, sub: def(c).start ? def(def(c).start!).name : 'Elige su objeto' }));
+  const opts = st.offers[p].filter((c) => !t.has(c)).map((c) => ({ k: c, label: def(c).name, card: c, card2: def(c).start ?? undefined, sub: def(c).start ? def(def(c).start!).name : 'Elige su objeto al empezar' }));
   st.asks = st.asks.filter((a) => a.pid !== p);
-  st.asks.push({ id: ++st.seq, pid: p, title: 'Elegí tu personaje', text: 'Cada uno viene con su objeto inicial.', opts, min: 1, max: 1, pub: `${nm(p)} está eligiendo personaje` });
+  st.asks.push({ id: ++st.seq, pid: p, title: 'Elegí tu personaje', text: 'Tocá uno para ver su objeto inicial. Mantené apretada una carta para leerla.', opts, min: 1, max: 1, confirm: 'Elegir', pub: `${nm(p)} está eligiendo personaje` });
 }
 function pickChar(st: State, p: PlayerId, c: string) {
   if (taken(st).has(c)) { pushPickAsk(st, p); return; }

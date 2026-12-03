@@ -199,4 +199,10 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 @keyframes fs-wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.fs-throw .fs-die{animation:none}}
 
+/* elegir personaje: su objeto debajo y el detalle del marcado */
+.fs-opt.two>.fs-card+.fs-card{margin-top:-14px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.fs-pickd{display:flex;gap:10px;align-items:flex-start;background:var(--fs-panel);border:1px solid var(--fs-line);border-radius:14px;padding:8px;margin:10px 0}
+.fs-pickd b{font:16px "Lilita One";display:block;margin-bottom:4px}
+.fs-pickd p{margin:0;font-size:14px;font-weight:700;line-height:1.35}
+
 @media (min-width:560px){.fs-card{--w:96px}}
