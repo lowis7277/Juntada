@@ -9,6 +9,7 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 .hchip b{font-size:13px;color:var(--ink);font-weight:900}
 .tt-op{font-family:"Lilita One";font-weight:400;font-size:26px;color:var(--mute);margin:0 2px}
 .hcard{position:relative;display:inline-block;flex:none;vertical-align:bottom;border-radius:6%/3.8%;overflow:hidden;background:#0d0a0f;box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.hcard::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);pointer-events:none}
 .hcard img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-select:none;user-select:none}
 .hcard.dim{filter:grayscale(.7) brightness(.5)}
 .h-back{display:block;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -36,11 +37,11 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 /* ---------- la mesa ---------- */
 .h-table{margin:0 -6px 8px}
 .h-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;padding-top:6px}
-.h-seats.n1{grid-template-columns:minmax(0,1fr)}
-.h-seats.n1 .h-seat{max-width:60%;margin:0 auto;width:100%}
+.h-seats>.h-center{gap:10px;padding:4px 0;min-height:72px}
+.h-seats>.h-center .hc-dir{display:none}
 
 .h-seat,.h-me{position:relative;display:flex;flex-direction:column;gap:3px;padding:7px 8px 8px;border-radius:12px;border:1.5px solid var(--h-line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;text-align:left;transition:opacity .2s,border-color .2s,box-shadow .2s}
-.h-seat{min-height:104px;cursor:pointer}
+.h-seat{min-height:74px;cursor:pointer}
 .h-seat:active{transform:scale(.98)}
 .h-seat.turn,.h-me.turn{border-color:var(--h-orange);box-shadow:0 0 0 2px var(--h-orange),0 0 18px rgba(243,154,43,.45)}
 .h-seat.passed{opacity:.55}
@@ -78,7 +79,14 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 .h-me>.hs-str{font-size:28px;right:10px;bottom:10px;min-width:44px}
 
 /* ---------- tu mano (fija abajo) ---------- */
-.h-dock-space{height:280px}
+.h-dock-space{height:310px}
+.hd-me{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:4px 6px 4px 10px;border-radius:10px;border:1.5px solid var(--h-pink);background:rgba(239,79,166,.1)}
+.hd-me-name{font-size:13px;font-weight:900}
+.hd-me-row{flex:1;display:flex;gap:2px;align-items:center;min-height:32px;overflow:hidden}
+.hd-me-row small{color:var(--mute);font-weight:800}
+.hd-me .hs-tag{position:static}
+.hd-me-str{min-width:36px;padding:3px 7px;border-radius:999px;background:var(--h-black);font-family:"Lilita One";font-weight:400;font-size:20px;line-height:1;text-align:center}
+.hd-me.lead .hd-me-str{background:var(--h-orange);color:var(--h-black)}
 .h-dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 0 calc(10px + var(--safe-b));background:linear-gradient(180deg,rgba(13,10,15,.88),rgba(13,10,15,.97) 30%);border-top:2px solid var(--h-orange);backdrop-filter:blur(6px)}
 .hd-in{max-width:520px;margin:0 auto;padding:0 10px}
 .hd-info{margin:0 0 4px;min-height:38px;font-size:14px;line-height:1.35}
@@ -88,7 +96,8 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 .hd-why{color:var(--mute);font-weight:800}
 .hd-fan{display:flex;align-items:flex-end;justify-content:center;padding-top:16px}
 .hd-card{border:0;padding:0;background:none;cursor:pointer;transition:transform .14s cubic-bezier(.2,1.2,.4,1);position:relative}
-.hd-card .hcard{box-shadow:-3px 3px 8px rgba(0,0,0,.6)}
+.hd-card .hcard{box-shadow:-5px 0 8px rgba(0,0,0,.85)}
+.hd-card .hcard::after{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .hd-card.up{transform:translateY(-16px)}
 .hd-card.up .hcard{box-shadow:0 0 0 3px var(--h-orange),0 10px 18px rgba(0,0,0,.6)}
 .hd-acts{display:flex;gap:8px;margin-top:8px}

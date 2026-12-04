@@ -230,10 +230,12 @@ function TableView({ view, api, onSeat, hit }: P & { onSeat: (p: PlayerId) => vo
   const won = view.phase === 'after' ? view.battle?.result?.winner ?? null : null;
   return (
     <section className="h-table" aria-label="Mesa">
+      {/* Con una cantidad impar de rivales sobra un lugar en la grilla: ahí va el centro, así todo queda más arriba. */}
       <div className={`h-seats n${others.length}`}>
         {others.map((p) => <Seat key={p} view={view} api={api} p={p} lead={L === p} won={won === p} onOpen={() => onSeat(p)} />)}
+        {others.length % 2 === 1 && <Center view={view} api={api} />}
       </div>
-      <Center view={view} api={api} />
+      {others.length % 2 === 0 && <Center view={view} api={api} />}
       <Me view={view} api={api} lead={L === api.me} hit={hit} won={won === api.me} />
     </section>
   );
@@ -267,7 +269,7 @@ function Seat({ view, api, p, lead, won, onOpen }: P & { p: PlayerId; lead: bool
         {view.favor === p && <FavorMark w={19} />}
         <Chips view={view} api={api} p={p} size={17} />
       </span>
-      {b && (
+      {b && row.length > 0 && (
         <span className="hs-row">
           {row.map((id, k) => <span key={id + k} className={view.last?.card === id ? 'h-in' : ''} style={{ marginLeft: k ? step - w : 0 }}><CardFace id={id} w={w} /></span>)}
         </span>
@@ -428,6 +430,7 @@ function Dock({ view, api }: P) {
   return (
     <div className="h-dock">
       <div className="hd-in">
+        <MyLine view={view} api={api} />
         {info}
         <div className="hd-fan" style={{ height: Math.round(cw * RATIO) + 16 }}>
           {hand.map((id, k) => {
@@ -444,6 +447,25 @@ function Dock({ view, api }: P) {
         </div>
         {actions}
       </div>
+    </div>
+  );
+}
+
+/** Tu fila en una línea, arriba de la mano: así siempre ves cuánto tenés sin bajar hasta tu recuadro. */
+function MyLine({ view, api }: P) {
+  const b = view.battle;
+  if (!b || view.phase === 'pick') return null;
+  const row = b.rows[api.me] ?? [];
+  const t = tableOf(view);
+  const lead = (t && view.phase === 'battle' ? leader(t) : b.result?.winner) === api.me;
+  return (
+    <div className={`hd-me ${lead ? 'lead' : ''}`}>
+      <b className="hd-me-name">Tu fila</b>
+      <span className="hd-me-row">
+        {row.length ? row.map((id, k) => <CardFace key={id + k} id={id} w={20} />) : <small>vacía</small>}
+      </span>
+      {b.passed[api.me] && view.phase === 'battle' && <i className="hs-tag dim">Pasaste</i>}
+      <b className="hd-me-str">{b.totals[api.me]}</b>
     </div>
   );
 }

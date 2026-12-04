@@ -101,10 +101,11 @@ Resultado de la partida: `fichas + 1 si ganó`. Así el ganador siempre queda ar
 La pantalla es una mesa con el paño violeta del juego original, aprobada por Lowis en una maqueta (2026-12-04).
 
 - **Los demás van en recuadros de dos columnas**, en el orden en que juegan después de vos (de izquierda a derecha y de arriba abajo). Cada recuadro muestra el nombre, cuántas cartas tiene en la mano (el dorso con el número, bien grande), el **Favor** (la carta en chiquito y la palabra, en naranja), las fichas, las cartas que jugó y la fuerza. Tocar un recuadro abre sus cartas en grande.
-- **En el centro** van la ficha en juego (grande, late despacito) y el Winter, si hay.
+- **En el centro** van la ficha en juego (grande, late despacito) y el Winter, si hay. Con una cantidad impar de rivales, el centro ocupa el lugar que sobra en la grilla. Un recuadro sin cartas jugadas queda bajito.
 - **Tu recuadro**, con borde rosa, queda abajo del centro con tus cartas jugadas más grandes.
 - **Arriba, una frase dice qué pasa**: de quién es el turno y quién va ganando. La fuerza de quien va ganando se resalta en naranja. "Va ganando" usa el mismo desempate que el final (`leader` en `logic.ts`).
-- **La mano queda fija abajo.** Tocar una carta la levanta y dice qué hace y qué pasaría si la jugás, por ejemplo "Vos: 16 → 19, pasás a ganar" (`preview` en `logic.ts`). Recién "Jugar" la baja. Si no se puede jugar, dice por qué.
+- **Arriba de la mano, "Tu fila"**: tus cartas jugadas en chiquito y tu fuerza, para no tener que bajar hasta tu recuadro (la mano tapa media pantalla).
+- **La mano queda fija abajo**, con un borde claro en cada carta para que los números no se mezclen. Tocar una carta la levanta y dice qué hace y qué pasaría si la jugás, por ejemplo "Vos: 16 → 19, pasás a ganar" (`preview` en `logic.ts`). Recién "Jugar" la baja. Si no se puede jugar, dice por qué.
 - **Mantener apretada cualquier carta**, de la mano o de la mesa, la abre en grande con su explicación (`src/components/Peek.tsx`). En la compu sirve el botón derecho.
 - **Cartas:** las originales, con su proporción (382 × 613). Las de destino traen el texto en inglés; al mantenerlas apretadas se explican en castellano.
 - **Avisos:** cuando otro baja una carta de destino, se anuncia en grande unos segundos en todos los celus. Para eso, `last` guarda la última carta jugada, que es pública. Si ibas ganando y te pasan, la frase de arriba lo dice y el celu vibra.
