@@ -11,7 +11,7 @@ export const SCENE_NAME: Record<SceneK, string> = {
   respond: 'Turno de otro: responder con loot y objetos',
   items: 'Muchos objetos para usar',
   win: 'Te falta un alma: matá al jefe',
-  exp: 'Expansiones: habitaciones, personaje con habilidad y huevos (con Requiem)',
+  exp: 'Expansiones: habitaciones, personaje con habilidad, huevos y varios dados (con Requiem)',
 };
 
 /** Saca una carta de donde esté (mazos, descartes, tienda, manos, objetos). */
@@ -90,7 +90,7 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
     if (twin) st.P[twin].char = st.P[me].char; // que no haya dos iguales
     st.P[me].char = 'c/the-capricious';
     st.P[me].cents = 15;
-    item(me, 't/guppys-eye');
+    item(me, 't/guppys-eye', 't/mutant-spider'); // Mutant Spider (Four Souls+): la próxima tirada con 4 dados
     loot(me, 'l/bomb', 'l/a-penny');
     for (const q of others) loot(q, 'l/butter-bean', 'l/dice-shard');
     mons('m/fly', 'm/pooter');

@@ -246,6 +246,23 @@ describe('Four Souls: loot y la pila', () => {
     expect(st.mons[0][0]?.id).not.toBe('m/fly');
     expect(st.P[p].cents).toBeGreaterThanOrEqual(4);
   });
+  it('con varios dados, todos ven qué salió y quién elige', () => {
+    const st = game(3);
+    const p = cur(st), q = st.seats.find((x) => x !== p)!, o = st.seats.find((x) => x !== p && x !== q)!;
+    setMons(st, 'm/fly', 'm/pooter');
+    st.P[p].t.dice = { n: 2, by: q, src: 'c/classic-roller' };
+    dice(2, 5);
+    act(st, p, { ti: st.ti, t: 'attack', slot: 0 } as Action);
+    for (const x of st.seats) if (st.win && !st.win.passed.includes(x)) act(st, x, { t: 'pass', uid: st.win.uid });
+    expect(view(st, p).ask?.die?.multi).toMatchObject({ n: 2, by: q, src: 'c/classic-roller' });
+    expect(view(st, o).waiting[0].pub).toContain('2 dados');
+    act(st, p, { t: 'ans', id: st.asks[0].id, pick: ['roll'] });
+    expect(view(st, q).ask?.dice).toEqual({ p, vals: [2, 5], src: 'c/classic-roller' });
+    expect(view(st, o).waiting[0].dice?.vals).toEqual([2, 5]);
+    ans(st, q, ['1']);
+    // Vale el que eligió (antes se perdía y salía otro número).
+    expect(st.stack.find((x) => x.k === 'roll')?.base).toBe(5);
+  });
   for (const yes of [true, false]) it(`Sacred Heart pregunta si cambiar el 1 por 6 (${yes ? 'sí' : 'no'})`, () => {
     const st = game(2);
     const p = cur(st), q = st.seats.find((x) => x !== p)!;

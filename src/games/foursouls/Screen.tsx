@@ -131,7 +131,7 @@ export function statusLine(v: View, api: GameApi): NowLine | null {
 type SheetK = null
   | { k: 'log' } | { k: 'help' } | { k: 'attack' } | { k: 'buy' }
   | { k: 'item'; uid: string } | { k: 'room'; uid: string } | { k: 'give'; to: PlayerId };
-type FocusK = { key: string; body: ReactNode };
+type FocusK = { key: string; body: ReactNode; close?: string };
 
 // ---------- números que vuelan ("−1 ❤", "+3¢") sobre quien cambió ----------
 type FloatT = { n: number; t: string; tone: 'bad' | 'good' | 'info' };
@@ -198,6 +198,22 @@ function Page({ view, api }: P) {
   useEffect(() => { preloadArt(view.opts.exps); }, [expKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const art = useArtProgress();
   const now = useHostNow(view.now);
+  // El final del combate: se guarda cómo venía la pelea para contar cómo terminó.
+  const fight = useRef<Fought | null>(null);
+  const [ended, setEnded] = useState<(Fought & { killed: boolean; died: boolean; souls: number }) | null>(null);
+  const fm0 = fightMon(view);
+  const att0 = view.combat && view.players.find((p) => p.id === view.combat!.p);
+  if (fm0 && att0) fight.current = { m: fm0, a: att0, hist: view.combat!.hist, pend: atkRollOf(view), logN: fight.current?.m.uid === fm0.uid ? fight.current.logN : view.log.at(-1)?.n ?? 0 };
+  useEffect(() => {
+    if (view.combat) { setEnded(null); return; }
+    const f = fight.current;
+    fight.current = null;
+    if (!f) return;
+    const a = view.players.find((p) => p.id === f.a.id);
+    // La última tirada se resolvió junto con el final: se suma a las del combate.
+    if (f.pend && f.pend.v != null) f.hist = [...f.hist, { v: f.pend.v, hit: f.pend.v >= (f.m.ev ?? 7), p: f.pend.p }];
+    setEnded({ ...f, killed: !view.mons.some((m) => m.uid === f.m.uid), died: !!a?.dead || (a?.hp ?? 1) <= 0, souls: (a?.soulN ?? 0) - f.a.soulN });
+  }, [!!view.combat]); // eslint-disable-line react-hooks/exhaustive-deps
   // Cuando termina un combate, el próximo arranca en foco aunque este se haya achicado.
   useEffect(() => { if (!view.combat) setMinKey((k) => (k?.[0] === 'c' ? null : k)); }, [!!view.combat]); // eslint-disable-line react-hooks/exhaustive-deps
   const me = view.players.find((p) => p.id === api.me);
@@ -217,6 +233,8 @@ function Page({ view, api }: P) {
   if (fightMon(view)) focus = { key: `c${view.combat!.mon}`, body: <CombatFocus view={view} api={api} now={now} /> };
   else if (view.ask) focus = { key: `a${view.ask.id}`, body: <AskPanel key={view.ask.id} ask={view.ask} view={view} api={api} /> };
   else if (view.win) focus = { key: `w${view.win.uid}`, body: <Respond view={view} api={api} now={now} /> };
+  else if (view.waiting[0]?.dice) { const w0 = view.waiting[0]; focus = { key: `d${w0.pid}${w0.dice!.vals.join('')}`, body: <DiceWait view={view} api={api} w={w0} /> }; }
+  else if (ended) focus = { key: `e${ended.m.uid}`, body: <FightEnd view={view} api={api} f={ended} />, close: 'Seguir' };
   const minimized = !!focus && minKey === focus.key;
   const myTurn = view.cur === api.me;
 
@@ -270,7 +288,7 @@ function Page({ view, api }: P) {
       )}
 
       <Avisos view={view} api={api} />
-      {focus && !minimized && <Focus f={focus} onMin={() => setMinKey(focus!.key)} />}
+      {focus && !minimized && <Focus f={focus} onMin={() => (focus!.close ? setEnded(null) : setMinKey(focus!.key))} />}
       <Sheet open={sheet?.k === 'log'} onClose={close} title="Qué pasó">{sheet?.k === 'log' && <LogList view={view} api={api} />}</Sheet>
       <Sheet open={sheet?.k === 'help'} onClose={close} title="Cómo se juega">
         {sheet?.k === 'help' && <><a className="btn" href={RULEBOOK} target="_blank" rel="noopener noreferrer">Reglamento oficial (en inglés) ↗</a><button type="button" className="btn blue" onClick={() => { close(); openTuto(); }}>Ver el tutorial</button><button type="button" className="btn blue" onClick={() => { close(); window.scrollTo({ top: 0 }); setTimeout(openTour, 250); }}>Recorrido de la pantalla</button><h3 className="fs-zl">Resumen y lo que decidimos para la app</h3><Manual /></>}
@@ -679,7 +697,11 @@ function CombatFocus({ view, api, now }: P & { now: number }) {
     ? `${roll.p === api.me ? (hit ? 'Le pegás' : 'Fallás') : `${api.name(roll.p)} ${hit ? 'le pega' : 'falla'}`} con un ${roll.v}`
     : top ? stackLine(top, api).t : '';
   let me = false, big = '', small = '';
-  if (ask?.die?.atk) { me = true; big = mine ? 'Te toca atacar' : `Tirás contra ${def(m.id).name}`; small = need <= 1 ? 'Le pegás con cualquier número' : need > 6 ? 'No le podés pegar' : `Tirá el dado: con ${need} o más le pegás`; }
+  const multi = ask?.die?.multi;
+  const wd = !ask && !w ? view.waiting[0]?.dice : undefined;
+  if (ask?.die?.atk) { me = true; big = mine ? 'Te toca atacar' : `Tirás contra ${def(m.id).name}`; small = need <= 1 ? 'Le pegás con cualquier número' : need > 6 ? 'No le podés pegar' : multi ? `Tirás ${multi.n} dados${multi.src ? ` (${def(multi.src).name})` : ''} y ${multi.by === api.me ? 'elegís vos' : `${api.name(multi.by)} elige`} cuál vale` : `Tirá el dado: con ${need} o más le pegás`; }
+  else if (ask?.dice) { me = true; big = '¿Cuál dado vale?'; small = `${ask.dice.p === api.me ? 'Sacaste' : `${api.name(ask.dice.p)} sacó`} ${andList(ask.dice.vals)}`; }
+  else if (wd) { big = `${api.name(view.waiting[0].pid)} elige cuál vale`; small = `${wd.p === api.me ? 'Sacaste' : `${api.name(wd.p)} sacó`} ${andList(wd.vals)}`; }
   else if (ask) { me = true; big = 'Tenés que elegir'; small = w ? what : ''; }
   else if (w && !view.can.passed) { me = true; big = '¿Respondés?'; small = what; }
   else if (w) { big = roll && top === roll ? (hit ? '¡Pega!' : '¡Falla!') : what; small = missing.length ? `Falta: ${names(missing)}` : ''; }
@@ -696,9 +718,10 @@ function CombatFocus({ view, api, now }: P & { now: number }) {
       <Odds view={view} api={api} m={m} a={a} cur={roll?.v ?? null} />
       {ask?.die?.atk ? (
         <button type="button" className="btn fs-throwbtn" onClick={() => api.send({ t: 'ans', id: ask.id, pick: ['roll'] })}>
-          <Die v="?" s={34} />Tirar para atacar
+          {Array.from({ length: Math.min(4, multi?.n ?? 1) }, (_, i) => <Die key={i} v="?" s={multi ? 28 : 34} />)}{multi ? `Tirar los ${multi.n} dados` : 'Tirar para atacar'}
         </button>
       ) : ask ? <AskPanel key={ask.id} ask={ask} view={view} api={api} />
+        : wd ? <DiceRow vals={wd.vals} tone={(v) => v + c.mod >= ev} />
         : w ? <Respond view={view} api={api} now={now} bare />
         : null}
     </div>
@@ -992,7 +1015,7 @@ function Focus({ f, onMin }: { f: FocusK; onMin: () => void }) {
     <div className="fs-focus-bg">
       <section key={f.key} className="fs fs-focus" role="dialog" aria-modal="true">
         {f.body}
-        <button type="button" className="btn ghost small fs-min" onClick={onMin}>Ver la mesa</button>
+        <button type="button" className={f.close ? 'btn' : 'btn ghost small fs-min'} onClick={onMin}>{f.close ?? 'Ver la mesa'}</button>
       </section>
     </div>,
     document.body,
@@ -1085,10 +1108,23 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
         <h3>{ask.die.atk ? fmt(api, ask.title) : ask.die.src ? `${def(ask.die.src).name} te hace tirar` : fmt(api, ask.title)}</h3>
         {ask.die.atk && <Duel view={view} api={api} big />}
         {!ask.die.atk && ask.die.src && <DieWhy id={ask.die.src} />}
+        {ask.die.multi && <p className="fs-multi">Tirás {ask.die.multi.n} dados{ask.die.multi.src ? ` por ${def(ask.die.multi.src).name}` : ''} y {ask.die.multi.by === api.me ? 'elegís vos' : `${api.name(ask.die.multi.by)} elige`} cuál vale.</p>}
         <button type="button" className="fs-throw" onClick={() => answer(['roll'])} aria-label="Tirar el dado">
-          <Die v="?" s={84} />
-          <b>Tocá para tirar</b>
+          <span className="fs-throw-dice">{Array.from({ length: ask.die.multi?.n ?? 1 }, (_, i) => <Die key={i} v="?" s={ask.die!.multi ? 60 : 84} />)}</span>
+          <b>{ask.die.multi ? `Tocá para tirar los ${ask.die.multi.n}` : 'Tocá para tirar'}</b>
         </button>
+      </div>
+    );
+  }
+  if (ask.dice) {
+    const fm = fightMon(view);
+    const c = view.combat;
+    const tone = fm && c && c.p === ask.dice.p && fm.ev != null ? (v: number) => v + c.mod >= fm.ev! : undefined;
+    return (
+      <div className="fs-ask">
+        <h3 className="fs-dice-h">¿Cuál dado vale?</h3>
+        <p className="fs-mute">{ask.dice.p === api.me ? 'Tiraste' : `${api.name(ask.dice.p)} tiró`} {ask.dice.vals.length} dados{ask.dice.src ? ` por ${def(ask.dice.src).name}` : ''}. Tocá el que vale.</p>
+        <DiceRow vals={ask.dice.vals} tone={tone} onPick={(i) => answer([String(i)])} />
       </div>
     );
   }
@@ -1108,6 +1144,57 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
       )}
       {ask.cancel && <button type="button" className="btn ghost small" onClick={() => api.send({ t: 'ans', id: ask.id, pick: [], cancel: true })}>Me arrepiento</button>}
       {view.waiting.length > 0 && <p className="fs-mini">{fmt(api, view.waiting[0].pub)}</p>}
+    </div>
+  );
+}
+/** "5, 5, 1 y 1". */
+const andList = (xs: (string | number)[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
+/** Varios dados que salieron, uno después del otro. `tone`: si ese número pega (en un combate). */
+function DiceRow({ vals, tone, onPick }: { vals: number[]; tone?: (v: number) => boolean; onPick?: (i: number) => void }) {
+  return (
+    <div className="fs-dicerow">
+      {vals.map((v, i) => {
+        const t = tone ? (tone(v) ? 'hit' : 'miss') : '';
+        const body = <><Die v={v} s={58} /><small>{t === 'hit' ? 'pega' : t === 'miss' ? 'falla' : `dado ${i + 1}`}</small></>;
+        return onPick
+          ? <button key={i} type="button" className={`fs-dd ${t}`} style={{ '--i': i } as CSSProperties} onClick={() => onPick(i)} aria-label={`Elegir el ${v}`}>{body}</button>
+          : <span key={i} className={`fs-dd ${t}`} style={{ '--i': i } as CSSProperties}>{body}</span>;
+      })}
+    </div>
+  );
+}
+/** Para los demás: alguien tiró varios dados y otro elige cuál vale. */
+function DiceWait({ view, api, w }: P & { w: View['waiting'][number] }) {
+  const d = w.dice!;
+  return (
+    <div className="fs-ask">
+      <h3>{w.pid === api.me ? 'Elegís' : `${api.name(w.pid)} elige`} cuál dado vale</h3>
+      <p className="fs-mute">{d.p === api.me ? 'Tiraste' : `${api.name(d.p)} tiró`} {d.vals.length} dados{d.src ? ` por ${def(d.src).name}` : ''}.</p>
+      <DiceRow vals={d.vals} />
+      {view.combat && <p className="fs-mini">Sigue el combate cuando elija.</p>}
+    </div>
+  );
+}
+type Fought = { m: MonView; a: PlayerView; hist: { v: number; hit: boolean; p: PlayerId }[]; pend: StackView | null; logN: number };
+/** Cómo terminó el combate: quién ganó, las tiradas y lo que pasó al final (recompensa, almas). */
+function FightEnd({ view, api, f }: P & { f: Fought & { killed: boolean; died: boolean; souls: number } }) {
+  const mine = f.a.id === api.me;
+  const who = mine ? '' : api.name(f.a.id);
+  const mon = def(f.m.id).name;
+  const big = f.killed ? (mine ? `¡Mataste a ${mon}!` : `¡${who} mató a ${mon}!`) : f.died ? (mine ? `${mon} te mató` : `${mon} mató a ${who}`) : 'Se terminó el ataque';
+  const stamp = f.killed ? '¡MUERTO!' : f.died ? '¡K.O.!' : null;
+  const lines = view.log.filter((l) => l.n > f.logN).slice(-6);
+  return (
+    <div className="fs-fight">
+      <div className={`fs-cturn ${f.killed ? 'win' : f.died ? 'lose' : ''}`}><Ficha look={api.look(f.a.id)} s={32} /><div><b>{big}</b>{f.souls > 0 && <small>{mine ? 'Ganás' : 'Gana'} {f.souls === 1 ? 'un alma' : `${f.souls} almas`}</small>}</div></div>
+      <div className="fs-arena">
+        <div className={`fs-fighter ${f.died ? 'out' : ''}`}><Card id={f.a.char} w={92} /><b>{mine ? 'Vos' : who}</b></div>
+        <div className="fs-amid"><span className="fs-vs">{f.killed || f.died ? '' : 'VS'}</span></div>
+        <div className={`fs-fighter ${f.killed ? 'out' : ''}`}><Card id={f.m.id} w={92} /><b>{mon}</b></div>
+        {stamp && <b className={`fs-stamp ${f.killed ? 'hit' : 'miss'}`}>{stamp}</b>}
+      </div>
+      {f.hist.length > 0 && <div className="fs-hist fs-hist-c">{f.hist.map((h, i) => <span key={i} className={h.hit ? 'hit' : 'miss'}>{h.v} {h.hit ? '✓' : '✗'}</span>)}</div>}
+      {lines.length > 0 && <ul className="fs-log fs-endlog">{lines.map((l) => <li key={l.n}>{l.card && <img src={img.card(l.card)} alt="" />}<span>{fmt(api, l.t)}</span></li>)}</ul>}
     </div>
   );
 }

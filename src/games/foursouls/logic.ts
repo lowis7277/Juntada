@@ -392,7 +392,7 @@ export interface View {
   combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; hist: { v: number; hit: boolean; p: PlayerId }[]; mod: number } | null;
   turn: { atk: number; buy: number; must: number; mustDeck: number; manual: string | null; rolledAtk: boolean };
   ask: Ask | null;
-  waiting: { pid: PlayerId; pub: string }[];
+  waiting: { pid: PlayerId; pub: string; dice?: { p: PlayerId; vals: number[]; src?: string } }[];
   can: {
     main: boolean;
     respond: boolean;
@@ -470,7 +470,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     combat: st.combat ? { ...st.combat, last: st.combat.last ? { ...st.combat.last } : undefined, hist: (st.combat.hist ?? []).map((h) => ({ ...h })), mod: rollMod(st, st.combat.p, true) } : null,
     turn: { atk: st.turn.atk, buy: st.turn.buy, must: st.turn.must, mustDeck: st.turn.mustDeck, manual: st.turn.manual, rolledAtk: st.turn.rolledAtk },
     ask: myAsks[0] ? JSON.parse(JSON.stringify(myAsks[0])) : null,
-    waiting: st.asks.filter((a) => a.pid !== me).map((a) => ({ pid: a.pid, pub: a.pub })),
+    waiting: st.asks.filter((a) => a.pid !== me).map((a) => ({ pid: a.pid, pub: a.pub, ...(a.dice ? { dice: { ...a.dice, vals: [...a.dice.vals] } } : {}) })),
     can,
     why: isPlayer ? whyNot(st, me) : { attack: null, buy: null, end: null, loot: null },
     log: st.log.slice(-40),

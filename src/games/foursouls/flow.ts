@@ -56,25 +56,33 @@ export function roll(st: State, j: Job, why: string, p: PlayerId = j.p, atk = fa
   const src: string | undefined = d.card?.id ?? (typeof d.item === 'string' ? (findItem(st, d.item)?.it ? behave(findItem(st, d.item)!.it) : undefined) : undefined) ?? (typeof d.id === 'string' ? d.id : undefined) ?? byName(why);
   now_(st, job('throw', p, { u, why, atk, src }), j);
 }
+/** Mutant Spider, Cursed Lil Haunt, Classic Roller: esta tirada se hace con varios dados y alguien elige cuál vale. */
+function multiOf(st: State, p: PlayerId): { n: number; by: PlayerId; src?: string } | null {
+  if (st.turn.f.spider) return { n: 4, by: st.turn.f.spider as PlayerId, src: 't/mutant-spider' };
+  if (st.P[p].t.dice) return st.P[p].t.dice as { n: number; by: PlayerId; src?: string };
+  if (allMons(st).some(({ m }) => m.id === 'm/cursed-lil-haunt')) return { n: 2, by: left(st, p), src: 'm/cursed-lil-haunt' };
+  return null;
+}
 H.throw = (st, j) => {
   const { u, why, atk } = j.d as { u: string; why: string; atk: boolean };
   if (!j.ans) {
-    ask(st, j, { title: why, text: 'Tocá el dado para tirarlo.', opts: [textOpt('roll', 'Tirar el dado')], min: 1, max: 1, pub: `${nm(j.p)} tiene que tirar el dado por ${why}`, die: { atk, src: j.d.src } });
+    const m = multiOf(st, j.p);
+    ask(st, j, { title: why, text: 'Tocá el dado para tirarlo.', opts: [textOpt('roll', 'Tirar el dado')], min: 1, max: 1, pub: `${nm(j.p)} tiene que tirar ${m ? `${m.n} dados` : 'el dado'} por ${why}`, die: { atk, src: j.d.src, ...(m ? { multi: m } : {}) } });
     return;
   }
   const p = j.p;
   const P = st.P[p];
-  // Mutant Spider, Cursed Lil Haunt, Classic Roller: se tiran varios dados y alguien elige cuál vale.
+  // Varios dados: se tiran todos y alguien elige cuál vale.
   if (!j.d.chosen) {
-    const lil = allMons(st).some(({ m }) => m.id === 'm/cursed-lil-haunt');
-    const multi = st.turn.f.spider ? { n: 4, by: st.turn.f.spider as PlayerId } : P.t.dice ? P.t.dice as { n: number; by: PlayerId } : lil ? { n: 2, by: left(st, p) } : null;
+    // Ya tirados: vale el que se eligió (lo que los pidió ya se gastó al tirarlos).
+    const multi: { n: number; by: PlayerId; src?: string } | null = j.d.dice ? { n: j.d.dice.length, by: p } : multiOf(st, p);
     if (multi) {
       if (!j.d.dice) {
         delete st.turn.f.spider; delete P.t.dice;
         j.d.dice = Array.from({ length: multi.n }, d6);
         delete j.ans;
         log(st, `${nm(p)} tira ${multi.n} dados: ${j.d.dice.join(', ')}.`);
-        ask(st, j, { title: `${nm(p)} sacó ${j.d.dice.join(', ')}: ¿cuál vale?`, opts: j.d.dice.map((v: number, i: number) => textOpt(String(i), String(v))), min: 1, max: 1, pub: `${nm(multi.by)} elige cuál de los dados vale` }, multi.by);
+        ask(st, j, { title: `${nm(p)} sacó ${j.d.dice.join(', ')}: ¿cuál vale?`, opts: j.d.dice.map((v: number, i: number) => textOpt(String(i), String(v))), min: 1, max: 1, pub: `${nm(multi.by)} elige cuál de los dados vale`, dice: { p, vals: [...j.d.dice], src: multi.src } }, multi.by);
         return;
       }
       j.d.chosen = j.d.dice[Number(j.ans[0])];

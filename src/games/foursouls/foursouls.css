@@ -347,3 +347,26 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 @media (prefers-reduced-motion:reduce){.fs-throwbtn .fs-die,.fs-fighter.hurt,.fs-stamp{animation:none}}
 .fs-arena.hit .fs-need,.fs-arena.miss .fs-need{visibility:hidden}
 .fs-ev-t{text-align:left}
+
+/* ---------- varios dados: salen uno después del otro ---------- */
+.fs-dicerow{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:4px 0}
+.fs-dd{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:inherit;padding:6px;border-radius:14px;font:inherit}
+.fs-dd .fs-die{animation:fs-roll .7s var(--ease-pop) both;animation-delay:calc(var(--i) * .45s)}
+.fs-dd small{font:800 12px Nunito,system-ui;color:var(--fs-mute);animation:fs-in .3s both;animation-delay:calc(var(--i) * .45s + .5s)}
+.fs-dd.hit small{color:var(--fs-ok)}.fs-dd.miss small{color:#f08a7f}
+.fs-dd.hit .fs-die{box-shadow:inset 0 -5px 0 #d6c4ad,0 0 0 3px var(--fs-ok),0 6px 14px rgba(0,0,0,.5)}
+.fs-dd.miss .fs-die{box-shadow:inset 0 -5px 0 #d6c4ad,0 0 0 3px rgba(226,72,58,.8),0 6px 14px rgba(0,0,0,.5)}
+button.fs-dd{cursor:pointer;background:var(--fs-panel2);border:2px dashed rgba(245,196,81,.5)}
+button.fs-dd:active{transform:scale(.95)}
+.fs-throw-dice{display:flex;gap:10px;justify-content:center}
+.fs-multi{margin:0;font-weight:800;font-size:14px;color:var(--fs-gold)}
+.fs-throwbtn .fs-die+.fs-die{margin-left:-4px}
+
+/* ---------- cómo terminó el combate ---------- */
+.fs-cturn.win{background:linear-gradient(90deg,#3f8f5f,#2c6b46);border-color:transparent;color:#d8ffe8}
+.fs-cturn.lose{background:linear-gradient(90deg,#8f3a2f,#5e2219);border-color:transparent;color:#ffd9d2}
+.fs-fighter.out .fs-card{filter:grayscale(1) brightness(.55);transform:rotate(-8deg);transition:transform .6s,filter .6s}
+.fs-hist-c{justify-content:center}
+.fs-endlog{margin:0;max-height:none}
+@media (prefers-reduced-motion:reduce){.fs-dd .fs-die,.fs-dd small{animation:none}}
+.fs-fight .fs-dice-h{display:none}

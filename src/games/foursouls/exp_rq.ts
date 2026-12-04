@@ -41,7 +41,7 @@ ABIL['c/classic-roller'] = [{
   res: (st, j) => {
     const r = st.stack.find((x) => `s:${x.uid}` === j.d.picks[0]);
     if (!r) return;
-    st.P[r.p].t.dice = { n: 2, by: P_(j.d.picks[1]) };
+    st.P[r.p].t.dice = { n: 2, by: P_(j.d.picks[1]), src: 'c/classic-roller' };
     now_(st, job('reThrow', r.p, { r: r.uid }));
   },
 }];

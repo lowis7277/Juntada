@@ -141,7 +141,9 @@ export interface Ask {
   /** Tocar una opción solo la marca; después hay que confirmar con este verbo ("Elegir"). */
   confirm?: string;
   /** Es una tirada: la pantalla dibuja el dado grande para tirarlo a mano. */
-  die?: { atk: boolean; src?: string };
+  die?: { atk: boolean; src?: string; multi?: { n: number; by: PlayerId; src?: string } };
+  /** Se tiraron varios dados: cuáles salieron, quién los tiró y por qué (Classic Roller, Mutant Spider…). */
+  dice?: { p: PlayerId; vals: number[]; src?: string };
 }
 
 /** Un trabajo pendiente. `k` dice qué hacer; `d` sus datos; `ans` la respuesta a su pregunta; `roll` la tirada que esperaba. */
