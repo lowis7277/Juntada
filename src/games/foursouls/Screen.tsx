@@ -292,6 +292,10 @@ function Setup({ view, api }: P) {
   const setE = (n: Exp[]) => { setExps(n); save('fs-exps', n); };
   const toggle = (k: Exp) => setE(exps.includes(k) ? exps.filter((x) => x !== k) : [...exps, k]);
   const setR = (v: boolean) => { setRooms(v); save('fs-rooms', v); };
+  const [noSouls, setNoSouls] = useState<string[]>(() => { const x = saved('fs-nosouls', []); return Array.isArray(x) ? x : []; });
+  const flipSoul = (id: string) => { const n = noSouls.includes(id) ? noSouls.filter((x) => x !== id) : [...noSouls, id]; setNoSouls(n); save('fs-nosouls', n); };
+  const souls = pool('soul', exps);
+  const soulsOn = souls.filter((c) => !noSouls.includes(c.id)).length;
   const hasRooms = exps.includes('rq') || exps.includes('wz');
   const n = (d: Parameters<typeof pool>[0]) => pool(d, exps).length;
   const extra = (k: Exp) => ALL.filter((c) => c.exp === k && c.deck !== 'start' && c.deck !== 'room').length;
@@ -321,9 +325,17 @@ function Setup({ view, api }: P) {
 
         <h3 className="fs-h3"><span className="fs-step">2</span>Almas bonus</h3>
         <div className="fs-choice">
-          <button type="button" className={bonus ? 'on' : ''} onClick={() => setBonus(true)}><b>Con almas bonus</b><small>{exps.includes('rq') ? 'Greed, Gluttony, Guppy y las de Requiem' : 'Greed, Gluttony y Guppy'}</small></button>
+          <button type="button" className={bonus ? 'on' : ''} onClick={() => setBonus(true)}><b>Con almas bonus</b><small>{souls.length} cartas que dan un alma al cumplir lo que piden</small></button>
           <button type="button" className={!bonus ? 'on' : ''} onClick={() => setBonus(false)}><b>Sin</b><small>Solo las almas de los jefes</small></button>
         </div>
+        {bonus && (
+          <>
+            <p className="fs-mini">Estas se ponen en la mesa ({soulsOn} de {souls.length}). Tocá una para sacarla o volver a ponerla; mantené apretada para leerla.</p>
+            <div className="fs-row fs-souls-pick">
+              {souls.map((c) => <Card key={c.id} id={c.id} w={70} off={noSouls.includes(c.id)} tag={noSouls.includes(c.id) ? 'Afuera' : undefined} onTap={() => flipSoul(c.id)} />)}
+            </div>
+          </>
+        )}
 
         <h3 className="fs-h3 fs-h3row"><span><span className="fs-step">3</span>Expansiones</span>
           <span className="fs-quick">
@@ -354,10 +366,10 @@ function Setup({ view, api }: P) {
 
         <div className="fs-summary">
           <b>Se juega con</b>
-          <p>Juego base{names.length ? ` + ${names.join(', ')}` : ''}{hasRooms ? (rooms ? ', con habitaciones' : ', sin habitaciones') : ''}{bonus ? ', con almas bonus' : ''}.</p>
+          <p>Juego base{names.length ? ` + ${names.join(', ')}` : ''}{hasRooms ? (rooms ? ', con habitaciones' : ', sin habitaciones') : ''}{bonus ? `, con ${soulsOn} almas bonus` : ''}.</p>
           <small>{n('char')} personajes · {n('loot')} loot · {n('treasure')} tesoros · {n('monster')} monstruos{hasRooms && rooms ? ` · ${n('room')} habitaciones` : ''}</small>
         </div>
-        <button type="button" className="btn" onClick={() => send(api, view, { t: 'setup', mode, bonus, exps, rooms: hasRooms ? rooms : true })}>Empezar</button>
+        <button type="button" className="btn" onClick={() => send(api, view, { t: 'setup', mode, bonus, exps, rooms: hasRooms ? rooms : true, noSouls })}>Empezar</button>
       </section>
     </div>
   );
@@ -582,6 +594,39 @@ function Duel({ view, api, roll, big = false }: P & { roll?: StackView | null; b
         </div>
         <Card id={m.id} w={w} />
       </div>
+      <DuelOdds view={view} api={api} m={m} a={a} big={big} cur={roll?.v ?? null} />
+    </div>
+  );
+}
+/** Abajo del combate: con qué caras pegás, qué pasa si pegás o fallás, y las tiradas de este combate. */
+function DuelOdds({ view, api, m, a, big, cur }: P & { m: MonView; a: PlayerView; big: boolean; cur: number | null }) {
+  const c = view.combat!;
+  const mine = a.id === api.me;
+  if (m.ev == null) return null;
+  const mod = c.mod;
+  const faces = [1, 2, 3, 4, 5, 6].map((f) => ({ f, hit: f + mod >= m.ev! }));
+  const n = faces.filter((x) => x.hit).length;
+  const hitsLeft = Math.ceil(m.hp / Math.max(1, a.atk));
+  const missLeft = Math.ceil(a.hp / Math.max(1, m.atk));
+  const curBase = cur != null ? cur - mod : null;
+  return (
+    <div className="fs-odds">
+      <div className="fs-faces" aria-label={`Pegás con ${n} de las 6 caras`}>
+        {faces.map((x) => <span key={x.f} className={`${x.hit ? 'hit' : 'miss'} ${curBase === x.f ? 'now' : ''}`}>{x.f}</span>)}
+        <small>{n === 6 ? 'pegás seguro' : n === 0 ? 'no podés pegarle' : `pegás con ${n} de 6`}{mod ? ` (${mod > 0 ? '+' : ''}${mod} al dado)` : ''}</small>
+      </div>
+      {big && (
+        <p className="fs-odds-t">
+          <span className="good">Si pega: {def(m.id).name} pierde {a.atk} ❤{hitsLeft > 1 ? ` · hacen falta ${hitsLeft} golpes para matarlo` : mine ? ' · ¡lo matás!' : ' · ¡lo mata!'}</span>
+          <span className="bad">Si falla: {mine ? 'perdés' : `${api.name(a.id)} pierde`} {m.atk} ❤{missLeft > 1 ? ` · ${mine ? 'aguantás' : 'aguanta'} ${missLeft - 1} fallo${missLeft - 1 === 1 ? '' : 's'} más` : mine ? ' · ¡morís!' : ' · ¡muere!'}</span>
+        </p>
+      )}
+      {c.hist.length > 0 && (
+        <div className="fs-hist" aria-label="Tiradas de este combate">
+          <small>Tiradas:</small>
+          {c.hist.map((h, i) => <span key={i} className={h.hit ? 'hit' : 'miss'} title={h.p === api.me ? 'vos' : api.name(h.p)}>{h.v}{h.hit ? '✓' : '✗'}</span>)}
+        </div>
+      )}
     </div>
   );
 }
@@ -903,8 +948,9 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
   if (ask.die) {
     return (
       <div className="fs-ask">
-        <h3>{fmt(api, ask.title)}</h3>
+        <h3>{ask.die.atk ? fmt(api, ask.title) : ask.die.src ? `${def(ask.die.src).name} te hace tirar` : fmt(api, ask.title)}</h3>
         {ask.die.atk && <Duel view={view} api={api} big />}
+        {!ask.die.atk && ask.die.src && <DieWhy id={ask.die.src} />}
         <button type="button" className="fs-throw" onClick={() => answer(['roll'])} aria-label="Tirar el dado">
           <Die v="?" s={84} />
           <b>Tocá para tirar</b>
@@ -928,6 +974,22 @@ function AskPanel({ ask, view, api }: P & { ask: Ask }) {
       )}
       {ask.cancel && <button type="button" className="btn ghost small" onClick={() => api.send({ t: 'ans', id: ask.id, pick: [], cancel: true })}>Me arrepiento</button>}
       {view.waiting.length > 0 && <p className="fs-mini">{fmt(api, view.waiting[0].pub)}</p>}
+    </div>
+  );
+}
+/** La carta que te hace tirar, con lo que pasa con cada número. */
+function DieWhy({ id }: { id: string }) {
+  const d = def(id);
+  const tab = rollTable(d.text);
+  return (
+    <div className="fs-diewhy">
+      <Card id={id} w={84} />
+      <div>
+        <b>{d.name}</b>
+        {tab.length ? (
+          <div className="fs-rrows">{tab.map((r) => <span key={r.lo}><b>{r.lo === r.hi ? r.lo : `${r.lo}-${r.hi}`}</b> {r.t}</span>)}</div>
+        ) : <p className="fs-mini">{d.text}</p>}
+      </div>
     </div>
   );
 }

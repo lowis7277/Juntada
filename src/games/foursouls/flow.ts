@@ -3,7 +3,7 @@
 // que tirar un dado, el trabajo espera a que la tirada se resuelva en la pila; cuando alguien tiene
 // que elegir, la partida se frena con una pregunta (Ask).
 import type { PlayerId } from '../../core/types';
-import { def, pool } from './cards';
+import { ALL, def, pool } from './cards';
 import {
   active, ANY, allMons, atkOf, attackable, behave, bump, count, d6, discard, draw, findItem, findMon, freshTurn, has,
   holders, inCombat, isGuppy, left, log, maxHp, monAtk, monDef, monEv, monLeft, newItem, newMon, nm, now, order,
@@ -44,18 +44,22 @@ export function ask(st: State, j: Job, a: AskIn, p: PlayerId = j.p) {
 }
 /** `p` tiene que tirar un dado: primero lo toca en su celu (una pregunta con el dado), después la
  *  tirada va a la pila y el trabajo sigue cuando se resuelve (en `j.roll`). */
+const NAMES = new Map<string, string>();
+for (const c of ALL) if (!NAMES.has(c.name)) NAMES.set(c.name, c.id);
+/** La carta por su nombre ("Zombie Jesus", "Black Rune (otra vez)"), para las tiradas que solo dicen por qué. */
+const byName = (why: string) => NAMES.get(why.replace(/ \(otra vez\)$/, '').replace(/:.*$/, ''));
 export function roll(st: State, j: Job, why: string, p: PlayerId = j.p, atk = false) {
   const u = uid(st, 'r');
   j.wait = u;
   // La carta que hace tirar (para mostrar su tabla): el loot jugado, el objeto usado o la carta del trabajo.
   const d = j.d ?? {};
-  const src: string | undefined = d.card?.id ?? (typeof d.item === 'string' ? (findItem(st, d.item)?.it ? behave(findItem(st, d.item)!.it) : undefined) : undefined) ?? (typeof d.id === 'string' ? d.id : undefined);
+  const src: string | undefined = d.card?.id ?? (typeof d.item === 'string' ? (findItem(st, d.item)?.it ? behave(findItem(st, d.item)!.it) : undefined) : undefined) ?? (typeof d.id === 'string' ? d.id : undefined) ?? byName(why);
   now_(st, job('throw', p, { u, why, atk, src }), j);
 }
 H.throw = (st, j) => {
   const { u, why, atk } = j.d as { u: string; why: string; atk: boolean };
   if (!j.ans) {
-    ask(st, j, { title: why, text: 'Tocá el dado para tirarlo.', opts: [textOpt('roll', 'Tirar el dado')], min: 1, max: 1, pub: `${nm(j.p)} tiene que tirar el dado`, die: { atk } });
+    ask(st, j, { title: why, text: 'Tocá el dado para tirarlo.', opts: [textOpt('roll', 'Tirar el dado')], min: 1, max: 1, pub: `${nm(j.p)} tiene que tirar el dado por ${why}`, die: { atk, src: j.d.src } });
     return;
   }
   const p = j.p;
@@ -318,7 +322,7 @@ export function startGame(st: State) {
       st.decks.monster.push(c);
     }
   }
-  if (st.opts.bonus) st.bonus = pool('soul', st.opts.exps).map((c, i) => ({ uid: `b${i}`, id: c.id }));
+  if (st.opts.bonus) st.bonus = pool('soul', st.opts.exps).filter((c) => !st.opts.noSouls?.includes(c.id)).map((c, i) => ({ uid: `b${i}`, id: c.id }));
   // Habitaciones (Requiem): un espacio con una habitación boca arriba (si sale un Dice Room, va al fondo).
   if (st.decks.room.length) {
     st.rooms = [[]];
@@ -719,6 +723,7 @@ H.atkRoll = (st, j) => {
     extra += r.dmg ?? 0; mult *= r.mult ?? 1;
   }
   c.last = { v, hit };
+  c.hist = [...(c.hist ?? []), { v, hit, p: j.p }].slice(-8);
   const out: Job[] = [];
   // Lo que pasa según el número que salió (el monstruo que se ataca).
   if (m.id === 'm/ring-of-flies' && v === 3) out.push(job('ringOfFlies', j.p));
@@ -774,6 +779,7 @@ function pvpRoll(st: State, j: Job) {
   c.n++;
   const hit = v >= (c.ev ?? 4);
   c.last = { v, hit };
+  c.hist = [...(c.hist ?? []), { v, hit, p: j.p }].slice(-8);
   st.turn.rolledAtk = true;
   log(st, hit ? `${nm(j.p)} le pega a ${nm(q)}.` : `${nm(q)} esquiva y contraataca.`);
   bump(st, hit ? 'hit' : 'miss', j.p, { v });

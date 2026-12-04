@@ -268,3 +268,24 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-rrows span.on{color:inherit;background:rgba(245,196,81,.18)}
 .fs-who{display:flex;align-items:center;gap:6px}
 .fs-resp-pile{margin-top:4px}
+.fs-odds{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;padding-top:4px;border-top:1px solid var(--fs-line)}
+.fs-faces{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.fs-faces span{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 12px system-ui;border:1px solid transparent}
+.fs-faces span.hit{background:rgba(111,212,156,.22);color:var(--fs-ok);border-color:rgba(111,212,156,.5)}
+.fs-faces span.miss{background:rgba(226,72,58,.16);color:#f08a7f;border-color:rgba(226,72,58,.4)}
+.fs-faces span.now{outline:2px solid var(--fs-gold);outline-offset:1px;transform:scale(1.12)}
+.fs-faces small{font-size:11px;font-weight:800;color:var(--fs-mute);margin-left:4px}
+.fs-odds-t{margin:0;display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:800}
+.fs-odds-t .good{color:var(--fs-ok)}
+.fs-odds-t .bad{color:#f08a7f}
+.fs-hist{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.fs-hist small{font-size:11px;font-weight:800;color:var(--fs-mute)}
+.fs-hist span{font:800 11px system-ui;padding:2px 5px;border-radius:6px}
+.fs-hist span.hit{background:rgba(111,212,156,.18);color:var(--fs-ok)}
+.fs-hist span.miss{background:rgba(226,72,58,.14);color:#f08a7f}
+.fs-duel.big .fs-faces span{width:28px;height:28px;font-size:14px}
+.fs-diewhy{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;padding:8px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--fs-line)}
+.fs-diewhy>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fs-diewhy>div>b{font:17px "Lilita One";font-weight:400;color:var(--fs-gold)}
+.fs-diewhy .fs-rrows span{color:var(--fs-ink)}
+.fs-souls-pick{padding:4px 2px 8px}

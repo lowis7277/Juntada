@@ -22,7 +22,7 @@ export type { State } from './engine';
 export { __setNow, __setRng } from './engine';
 
 export type Action =
-  | { t: 'setup'; ti: number; mode: 'free' | 'three'; bonus: boolean; exps?: Exp[]; rooms?: boolean }
+  | { t: 'setup'; ti: number; mode: 'free' | 'three'; bonus: boolean; exps?: Exp[]; rooms?: boolean; noSouls?: string[] }
   | { t: 'ans'; id: number; pick: string[]; cancel?: boolean }
   | { t: 'loot'; ti: number; uid: string }
   | { t: 'use'; ti: number; uid: string; ab: number }
@@ -209,7 +209,8 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' } | { t:
     case 'setup': {
       if (st.phase !== 'setup' || !ctx.isHost) return false;
       const exps = Array.isArray(a.exps) ? EXPS.map((x) => x.k).filter((k) => a.exps!.includes(k)) : [];
-      st.opts = { mode: a.mode === 'free' ? 'free' : 'three', bonus: !!a.bonus, exps, rooms: a.rooms !== false };
+      const noSouls = Array.isArray(a.noSouls) ? a.noSouls.filter((x) => typeof x === 'string') : [];
+      st.opts = { mode: a.mode === 'free' ? 'free' : 'three', bonus: !!a.bonus && pool('soul', exps).some((c) => !noSouls.includes(c.id)), exps, rooms: a.rooms !== false, noSouls };
       E.buildDecks(st);
       startPick(st);
       return true;
@@ -388,7 +389,7 @@ export interface View {
   bonus: string[];
   stack: StackView[];
   win: { uid: string; until: number; passed: PlayerId[] } | null;
-  combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; mod: number } | null;
+  combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; hist: { v: number; hit: boolean; p: PlayerId }[]; mod: number } | null;
   turn: { atk: number; buy: number; must: number; mustDeck: number; manual: string | null; rolledAtk: boolean };
   ask: Ask | null;
   waiting: { pid: PlayerId; pub: string }[];
@@ -466,7 +467,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     bonus: st.bonus.map((b) => b.id),
     stack: st.stack.map((s) => ({ uid: s.uid, k: s.k, p: s.p, id: s.id ?? null, label: s.label, v: s.v ?? null, base: s.base ?? null, src: s.k === 'roll' && typeof s.d.src === 'string' ? s.d.src : null })),
     win: st.win ? { ...st.win, passed: st.win.passed.slice() } : null,
-    combat: st.combat ? { ...st.combat, last: st.combat.last ? { ...st.combat.last } : undefined, mod: rollMod(st, st.combat.p, true) } : null,
+    combat: st.combat ? { ...st.combat, last: st.combat.last ? { ...st.combat.last } : undefined, hist: (st.combat.hist ?? []).map((h) => ({ ...h })), mod: rollMod(st, st.combat.p, true) } : null,
     turn: { atk: st.turn.atk, buy: st.turn.buy, must: st.turn.must, mustDeck: st.turn.mustDeck, manual: st.turn.manual, rolledAtk: st.turn.rolledAtk },
     ask: myAsks[0] ? JSON.parse(JSON.stringify(myAsks[0])) : null,
     waiting: st.asks.filter((a) => a.pid !== me).map((a) => ({ pid: a.pid, pub: a.pub })),

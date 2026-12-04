@@ -87,6 +87,15 @@ describe('Four Souls: expansiones, cartas', () => {
     expect(st.rooms[0]).toHaveLength(1);
     expect(st.bonus.map((b) => b.id)).toContain('s/soul-of-envy');
   });
+  it('se pueden sacar almas bonus', () => {
+    const st = create(['a', 'b'], { debug: true });
+    A(st, 'a', { t: 'setup', mode: 'free', bonus: true, exps: ['rq'], noSouls: ['s/soul-of-envy', 's/soul-of-greed'] });
+    ['a', 'b'].forEach((p) => ans(st, p, (ks) => [ks[0]]));
+    const ids = st.bonus.map((b) => b.id);
+    expect(ids).not.toContain('s/soul-of-envy');
+    expect(ids).not.toContain('s/soul-of-greed');
+    expect(ids).toContain('s/soul-of-gluttony');
+  });
   it('Requiem sin habitaciones: no hay mazo ni espacio de habitación', () => {
     const st = game(2, ['rq', 'wz'], [], seeded(5), false);
     expect(st.rooms.flat()).toHaveLength(0);

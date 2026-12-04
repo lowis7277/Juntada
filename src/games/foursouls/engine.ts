@@ -141,7 +141,7 @@ export interface Ask {
   /** Tocar una opción solo la marca; después hay que confirmar con este verbo ("Elegir"). */
   confirm?: string;
   /** Es una tirada: la pantalla dibuja el dado grande para tirarlo a mano. */
-  die?: { atk: boolean };
+  die?: { atk: boolean; src?: string };
 }
 
 /** Un trabajo pendiente. `k` dice qué hacer; `d` sus datos; `ans` la respuesta a su pregunta; `roll` la tirada que esperaba. */
@@ -165,7 +165,8 @@ export interface State {
   phase: Phase;
   /** Opciones de la partida (las elige el anfitrión al empezar). */
   /** rooms: con las habitaciones de Requiem y Warp Zone (se pueden sacar). */
-  opts: { mode: 'free' | 'three'; bonus: boolean; exps: Exp[]; rooms: boolean };
+  /** souls: las almas bonus que se sacaron (por id); el resto de las de las expansiones elegidas, en juego. */
+  opts: { mode: 'free' | 'three'; bonus: boolean; exps: Exp[]; rooms: boolean; noSouls?: string[] };
   /** A quién le toca. */
   cur: number;
   turnNo: number;
@@ -225,7 +226,7 @@ export interface State {
   rolled: Record<string, number>;
   /** El ataque en curso. `mon` es el monstruo (o "p:<jugador>" si se ataca a un jugador); `ev` la evasión del jugador atacado;
    *  `helpers` los que hacen una tirada de ataque más después de cada una del activo (Sibling Rivalry, Gus, Ultra Greed…). */
-  combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; ev?: number; helpers?: PlayerId[] } | null;
+  combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; hist?: { v: number; hit: boolean; p: PlayerId }[]; ev?: number; helpers?: PlayerId[] } | null;
   asks: Ask[];
   seq: number;
   ti: number;
