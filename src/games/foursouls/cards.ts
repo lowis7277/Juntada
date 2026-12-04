@@ -1,7 +1,18 @@
 // Four Souls: las cartas del juego base (2ª edición). Solo datos; lo que hace cada una está en effects.ts.
 // El texto en castellano sale de docs/four-souls.md (generado con un script desde ahí: si cambia una carta, se cambia allá primero).
+// Las de las expansiones están en cards_exp.ts (de docs/four-souls-expansiones.md).
+import { CARDS_EXP } from './cards_exp';
 
-export type Deck = 'char' | 'start' | 'loot' | 'treasure' | 'monster' | 'soul';
+export type Deck = 'char' | 'start' | 'loot' | 'treasure' | 'monster' | 'soul' | 'room';
+/** Las expansiones: Gold Box, Four Souls+, Requiem, Warp Zone y las promos. */
+export type Exp = 'gb' | 'fsp' | 'rq' | 'wz' | 'promo';
+export const EXPS: { k: Exp; name: string; sub: string }[] = [
+  { k: 'gb', name: 'Gold Box', sub: '4 personajes, monstruos, tesoros y loot' },
+  { k: 'fsp', name: 'Four Souls+', sub: '4 personajes, más jefes y maldiciones' },
+  { k: 'rq', name: 'Requiem', sub: '20 personajes, habitaciones y almas bonus' },
+  { k: 'wz', name: 'Warp Zone', sub: '20 personajes invitados y cartas raras' },
+  { k: 'promo', name: 'Promos', sub: 'Tapeworm, Gish y cartas sueltas' },
+];
 export interface Reward { loot?: number; cents?: number; treasure?: number; rollCents?: boolean; rollLoot?: boolean }
 export interface CardDef {
   id: string;
@@ -35,6 +46,16 @@ export interface CardDef {
   reward?: Reward;
   rewardText?: string;
   souls?: number;
+  /** De qué expansión es (sin esto: el juego base). */
+  exp?: Exp;
+  /** Una copia de una carta del juego base: hace lo mismo. */
+  same?: string;
+  /** Loot con Emboscada: se vuelve un monstruo. */
+  ambush?: boolean;
+  /** Indomable: no se puede poner en el descarte ni sacar de su espacio salvo muriendo. */
+  indom?: boolean;
+  /** Un evento que al salir se vuelve un objeto del jugador activo. */
+  becomes?: 'item';
 }
 
 export const CARDS: CardDef[] = [
@@ -327,10 +348,27 @@ export const CARDS: CardDef[] = [
   {id: "s/soul-of-guppy", deck: "soul", name: "Soul of Guppy", text: "El primero con 2 o más objetos de Guppy. (+1)"},
 ];
 
-export const CARD: Record<string, CardDef> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
-export const CHARS = CARDS.filter((c) => c.deck === 'char');
-export const LOOT = CARDS.filter((c) => c.deck === 'loot');
-export const TREASURES = CARDS.filter((c) => c.deck === 'treasure');
-export const MONSTERS = CARDS.filter((c) => c.deck === 'monster');
-export const BONUS_SOULS = CARDS.filter((c) => c.deck === 'soul');
+/** Todas las cartas: el juego base y las expansiones. */
+export const ALL: CardDef[] = [...CARDS, ...CARDS_EXP];
+export const CARD: Record<string, CardDef> = Object.fromEntries(ALL.map((c) => [c.id, c]));
+// Lo que el texto de la carta no dice en números.
+Object.assign(CARD['l/greed-butt'], { kind: 'monster', hp: 8, ev: 2, atk: 1, reward: { cents: 13 }, rewardText: '13¢', souls: 0 });
+for (const id of ['m/balrog', 'm/golden-idol', 'm/grubfather']) CARD[id].act = true;
+/** Fuera del juego: no están en ningún mazo (entran por Dogma). */
+export const OUTSIDE = new Set(['m/the-harbingers', 'm/the-beast']);
+
+/** Lo que entra en una partida con estas expansiones. */
+export function pool(deck: Deck, exps: readonly Exp[] = []): CardDef[] {
+  return ALL.filter((c) => c.deck === deck && (!c.exp || exps.includes(c.exp)) && !OUTSIDE.has(c.id));
+}
+export const CHARS = pool('char');
+export const LOOT = pool('loot');
+export const TREASURES = pool('treasure');
+export const MONSTERS = pool('monster');
+export const BONUS_SOULS = pool('soul');
 export const def = (id: string): CardDef => CARD[id];
+/** La carta del juego base de la que es copia (o ella misma). */
+export const base = (id: string): string => CARD[id]?.same ?? id;
+/** El ataque y la vida de un personaje (casi todos 2/1). */
+export const charHp = (id: string) => CARD[id]?.hp ?? 2;
+export const charAtk = (id: string) => CARD[id]?.atk ?? 1;

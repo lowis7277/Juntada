@@ -246,6 +246,30 @@ describe('Four Souls: loot y la pila', () => {
     expect(st.mons[0][0]?.id).not.toBe('m/fly');
     expect(st.P[p].cents).toBeGreaterThanOrEqual(4);
   });
+  it('avisa una vez cuando alguien queda a un alma de ganar', () => {
+    const st = game(2);
+    const p = cur(st);
+    for (const id of ['m/war', 'm/gurdy', 'm/monstro']) st.P[p].souls.push({ ...take(st, id), v: 1 });
+    go(st, p, { t: 'end' });
+    expect(st.log.filter((l) => l.t.includes('a un alma de ganar'))).toHaveLength(1);
+  });
+  it('con varios dados, todos ven qué salió y quién elige', () => {
+    const st = game(3);
+    const p = cur(st), q = st.seats.find((x) => x !== p)!, o = st.seats.find((x) => x !== p && x !== q)!;
+    setMons(st, 'm/fly', 'm/pooter');
+    st.P[p].t.dice = { n: 2, by: q, src: 'c/classic-roller' };
+    dice(2, 5);
+    act(st, p, { ti: st.ti, t: 'attack', slot: 0 } as Action);
+    for (const x of st.seats) if (st.win && !st.win.passed.includes(x)) act(st, x, { t: 'pass', uid: st.win.uid });
+    expect(view(st, p).ask?.die?.multi).toMatchObject({ n: 2, by: q, src: 'c/classic-roller' });
+    expect(view(st, o).waiting[0].pub).toContain('2 dados');
+    act(st, p, { t: 'ans', id: st.asks[0].id, pick: ['roll'] });
+    expect(view(st, q).ask?.dice).toEqual({ p, vals: [2, 5], src: 'c/classic-roller' });
+    expect(view(st, o).waiting[0].dice?.vals).toEqual([2, 5]);
+    ans(st, q, ['1']);
+    // Vale el que eligió (antes se perdía y salía otro número).
+    expect(st.stack.find((x) => x.k === 'roll')?.base).toBe(5);
+  });
   for (const yes of [true, false]) it(`Sacred Heart pregunta si cambiar el 1 por 6 (${yes ? 'sí' : 'no'})`, () => {
     const st = game(2);
     const p = cur(st), q = st.seats.find((x) => x !== p)!;
@@ -553,6 +577,28 @@ describe('Four Souls: escenas de prueba', () => {
       expect(v.can.attack.length).toBeGreaterThan(0);
     });
   }
+  it("exp: habitaciones, personaje con habilidad y Guppy's Eye (solo lo ve su dueño)", () => {
+    const ids = ['a', 'b', 'c'];
+    const st = create(ids, { debug: true });
+    A(st, 'a', { t: 'setup', mode: 'free', bonus: false, exps: ['fsp', 'rq', 'promo'] });
+    ids.forEach((p) => ans(st, p, (ks) => [ks.find((k) => k !== 'c/eden' && k !== 'c/the-capricious')!]));
+    const all = (x: State) => { const u = uids(x); for (const k of ['room'] as const) u.push(...x.decks[k].map((c) => c.uid), ...x.disc[k].map((c) => c.uid)); u.push(...x.rooms.flat().map((r) => r.uid)); return u.sort(); };
+    const before = all(st);
+    expect(A(st, 'a', { t: 'scene', k: 'exp' })).toBe(true);
+    expect(all(st)).toEqual(before);
+    const va = view(st, 'a');
+    expect(va.rooms.map((r) => r.id)).toEqual(['r/beggar', 'r/gus']);
+    expect(va.rooms[0].abs[0].ok).toBe(true);
+    const me = va.players.find((p) => p.id === 'a')!;
+    expect(me.charAbs.length).toBeGreaterThan(0);
+    expect(me.charAbs[0].ok).toBe(true);
+    expect(va.players.find((p) => p.id === 'b')!.shown).toEqual(st.P.b.hand.map((c) => c.id));
+    expect(va.players.find((p) => p.id === 'b')!.eggs).toBe(1);
+    expect(va.mons[0].eggs).toBe(2);
+    // Los demás no ven ninguna mano.
+    for (const q of ['b', 'c', 'zz']) for (const p of view(st, q).players) expect(p.shown).toBeNull();
+    expect(A(st, 'a', { t: 'use', uid: 'char', ab: 0 })).toBe(true);
+  });
   it('fuera del modo prueba no hace nada', () => {
     const st = create(['a', 'b'], { debug: false });
     A(st, 'a', { t: 'setup', mode: 'free', bonus: false });
@@ -585,5 +631,17 @@ describe('Four Souls: por qué no se puede', () => {
     expect(v.why.loot).toContain('¿Respondés?');
     st.turn.atk = 0;
     expect(view(st, p).why.attack).toBe('Ya atacaste este turno.');
+  });
+});
+
+// ---------- tabla de las tiradas (para mostrar qué pasa con cada número) ----------
+describe('Four Souls: tabla de tiradas', () => {
+  it('lee las tablas de las cartas', async () => {
+    const { rollTable } = await import('./Screen');
+    expect(rollTable('Tirá. 1-2: 1 de daño a cada monstruo. 3-4: re-roleá un objeto. 5-6: descartá tu mano y loot 3.')).toEqual([
+      { lo: 1, hi: 2, t: '1 de daño a cada monstruo' }, { lo: 3, hi: 4, t: 're-roleá un objeto' }, { lo: 5, hi: 6, t: 'descartá tu mano y loot 3' },
+    ]);
+    expect(rollTable('Tirá. 1: loot 1. 2-3: ganá 1¢. 4-6: mirá la de arriba de un mazo. Cada vez que un jugador saca el mismo resultado dos veces seguidas en un turno, recargá esto.').at(-1)).toEqual({ lo: 4, hi: 6, t: 'mirá la de arriba de un mazo' });
+    expect(rollTable('Ganá 3¢.')).toEqual([]);
   });
 });
