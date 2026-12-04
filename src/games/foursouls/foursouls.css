@@ -289,3 +289,61 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-diewhy>div>b{font:17px "Lilita One";font-weight:400;color:var(--fs-gold)}
 .fs-diewhy .fs-rrows span{color:var(--fs-ink)}
 .fs-souls-pick{padding:4px 2px 8px}
+
+/* ---------- pila como línea: abajo lo primero que pasó, arriba lo que se resuelve primero ---------- */
+.fs-tl{list-style:none;margin:0;padding:0 0 0 26px;position:relative}
+.fs-tl:before{content:"";position:absolute;left:11px;top:16px;bottom:16px;width:3px;border-radius:2px;background:linear-gradient(var(--fs-gold),#5a3a30)}
+.fs-ev{position:relative;margin-bottom:10px;animation:fs-in .35s var(--ease-pop)}
+.fs-ev:last-child{margin-bottom:0}
+.fs-ev-dot{position:absolute;left:-26px;top:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:900 11px Nunito,system-ui;color:#1a0f0d;background:var(--c);border:3px solid var(--fs-bg2)}
+.fs-ev-re{margin:0 0 4px;font:800 12px Nunito,system-ui;color:var(--fs-gold)}
+.fs-ev-b{display:flex;gap:10px;align-items:center;background:var(--fs-panel);border:1px solid var(--fs-line);border-left:4px solid var(--c);border-radius:14px;padding:7px 9px}
+.fs-ev.now .fs-ev-b{border-color:rgba(245,196,81,.6);border-left-color:var(--c);box-shadow:0 0 0 3px rgba(245,196,81,.13)}
+.fs-ev-roll{display:flex;align-items:center;gap:4px;flex:none}
+.fs-ev-t{display:flex;flex-direction:column;gap:2px;flex:1;line-height:1.2}
+.fs-ev-t>b{display:flex;align-items:center;gap:5px;font:16px "Lilita One";font-weight:400}
+.fs-ev-t>small{font-size:12px;font-weight:800;color:var(--fs-mute)}
+.fs-ev-t .fs-rfx{margin:2px 0 0}
+
+/* quién ya pasó y quién falta */
+.fs-passed{flex-wrap:wrap}
+.fs-passed span{display:flex;align-items:center;gap:4px;font:800 12px Nunito,system-ui;padding:3px 8px 3px 3px;border-radius:99px;background:var(--fs-panel2);outline:none}
+.fs-passed span.ok{color:var(--fs-ok)}
+.fs-passed span.pend{color:var(--fs-gold);box-shadow:0 0 0 2px rgba(245,196,81,.45)}
+
+/* ---------- combate en foco ---------- */
+.fs-fight{display:flex;flex-direction:column;gap:10px}
+.fs-cturn{display:flex;align-items:center;gap:10px;border-radius:16px;padding:9px 12px;background:var(--fs-panel);border:1px solid var(--fs-line);color:var(--fs-mute)}
+.fs-cturn>div{display:flex;flex-direction:column;min-width:0}
+.fs-cturn b{font:20px/1.1 "Lilita One";font-weight:400;color:var(--fs-ink)}
+.fs-cturn small{font-weight:800;font-size:13px}
+.fs-cturn.me{background:linear-gradient(90deg,#f5c451,#e9a83a);border-color:transparent;color:#3a2410;box-shadow:0 0 0 3px rgba(245,196,81,.22)}
+.fs-cturn.me b{color:#2a1710}
+.fs-arena{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:4px;padding:12px 6px 10px;border-radius:20px;overflow:hidden;
+  background:radial-gradient(80% 70% at 50% 55%,#5a2a1c,#2a1712);border:1px solid var(--fs-line)}
+.fs-fighter{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
+.fs-fighter>b{font:16px/1 "Lilita One";font-weight:400;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-fighter .fs-hearts{font-size:17px;letter-spacing:0}
+.fs-fighter.hurt{animation:fs-shake .5s .25s}
+.fs-ftag{font:800 12px Nunito,system-ui;background:rgba(0,0,0,.35);border-radius:99px;padding:1px 8px}
+.fs-amid{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:58px;padding-top:44px}
+.fs-amid .fs-vs{font-size:26px;text-shadow:0 2px 0 #7a3b12}
+.fs-need{font:800 11px Nunito,system-ui;color:var(--fs-mute);text-align:center;line-height:1.2}
+.fs-need b{display:block;font:22px "Lilita One";font-weight:400;color:var(--fs-ink)}
+.fs-stamp{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%) rotate(-10deg);font:40px "Lilita One";font-weight:400;padding:0 14px;border-radius:12px;border:4px solid;pointer-events:none;z-index:3;animation:fs-stamp .5s var(--ease-pop) both}
+.fs-stamp.hit{color:var(--fs-ok);background:rgba(18,48,30,.8)}
+.fs-stamp.miss{color:#ff7a6c;background:rgba(60,14,10,.8)}
+@keyframes fs-stamp{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(2.2);opacity:0}100%{opacity:1}}
+.fs-codds{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fs-codds .fs-faces{justify-content:center}
+.fs-cmore{text-align:center;font-size:13px;font-weight:800}
+.fs-cmore summary{list-style:none;cursor:pointer;color:var(--fs-mute)}
+.fs-cmore summary::-webkit-details-marker{display:none}
+.fs-cmore p{margin:4px 0 0}
+.fs-cmore .good{color:var(--fs-ok)}.fs-cmore .bad{color:#f08a7f}
+.fs-codds .fs-hist{justify-content:center}
+.fs-throwbtn{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px}
+.fs-throwbtn .fs-die{animation:fs-wobble 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fs-throwbtn .fs-die,.fs-fighter.hurt,.fs-stamp{animation:none}}
+.fs-arena.hit .fs-need,.fs-arena.miss .fs-need{visibility:hidden}
+.fs-ev-t{text-align:left}
