@@ -50,6 +50,7 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 /* ---------- cartas ---------- */
 .fs-card{--w:84px;width:var(--w);aspect-ratio:878/1228;border-radius:calc(var(--w)*.07);overflow:hidden;flex:none;position:relative;background:#000;box-shadow:0 2px 6px rgba(0,0,0,.5);padding:0;border:0;color:inherit;display:block;transition:transform .15s var(--ease-out),outline-color .15s}
 .fs-card img{width:100%;height:100%;object-fit:cover}
+.fs-card.wide{aspect-ratio:1228/878}
 .fs-card.off{filter:grayscale(.6) brightness(.72)}
 .fs-card.dim{opacity:.85}
 .fs-card.can{outline:2px solid rgba(245,196,81,.55);outline-offset:1px}
@@ -60,6 +61,7 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-n{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--fs-gold);color:#3a2304;font-weight:900;font-size:13px;display:grid;place-items:center}
 .fs-info{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;max-width:360px;margin:0 auto}
 .fs-info-img{width:min(78vw,300px);aspect-ratio:878/1228;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.fs-info-img.wide{width:min(92vw,420px);aspect-ratio:1228/878}
 .fs-info h3{font-size:22px}
 .fs-info-t{font-weight:800;font-size:15px;line-height:1.35}
 .fs-info-m{font-size:13px;color:var(--fs-mute,#c9ae99);font-weight:700}
@@ -157,6 +159,8 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-choice button{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;border:1px solid var(--fs-line);background:var(--fs-panel);color:inherit;font:inherit;cursor:pointer;text-align:left}
 .fs-choice button small{font-size:12px;color:var(--fs-mute);font-weight:700}
 .fs-choice button.on{border-color:var(--fs-gold);background:rgba(245,196,81,.14)}
+.fs-exps{flex-wrap:wrap}
+.fs-exps button{flex:1 1 calc(50% - 4px)}
 .fs-setup .btn{width:100%;margin-top:12px}
 
 /* ---------- registro y avisos ---------- */
@@ -234,3 +238,7 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-tour-btns .btn{width:auto;min-width:110px}
 
 @media (min-width:560px){.fs-card{--w:96px}}
+
+.fs-noart{display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:5/7;width:100%;padding:6px;border-radius:8px;background:var(--fs-panel);border:1px solid var(--fs-line);font-weight:800;font-size:12px}
+.fs-shown{margin:0 8px 8px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:rgba(245,196,81,.08);border:1px dashed var(--fs-line)}
+.fs-shown b{font-size:13px}

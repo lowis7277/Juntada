@@ -359,6 +359,12 @@ export interface PlayerView {
   plays: number;
   skip: boolean;
   bumbo: number;
+  /** La habilidad propia del personaje (personajes de las expansiones): se usa como un objeto, con uid 'char'. */
+  charAbs: { label: string; ok: boolean }[];
+  /** Huevos (contadores de las promos) sobre el jugador. */
+  eggs: number;
+  /** Su mano, solo si vos tenés Guppy's Eye y no es tuya. */
+  shown: string[] | null;
 }
 export interface StackView { uid: string; k: E.SItem['k']; p: PlayerId; id: string | null; label: string; v: number | null; base: number | null }
 export interface View {
@@ -422,8 +428,13 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     cur: play ? active(st) : null, turnNo: st.turnNo,
     players: st.seats.map((p) => {
       const P = st.P[p];
+      const ci = charItem(st, p);
+      const eye = isPlayer && me !== p && st.P[me].items.some((it) => behave(it) === 't/guppys-eye');
       return {
         id: p, char: P.char, charOn: P.charOn,
+        charAbs: ABIL[P.char] ? abilitiesOf(ci, st).map((ab, i) => ({ label: ab.label, ok: isPlayer && me === p && play && can.use.some((u) => u.uid === 'char' && u.ab === i) })) : [],
+        eggs: st.eggs[`p:${p}`] ?? 0,
+        shown: eye ? P.hand.map((c) => c.id) : null,
         items: P.items.map((it) => ({
           uid: it.uid, id: it.id, as: behave(it), charged: it.charged, counters: it.counters, eternal: it.eternal,
           abs: abilitiesOf(it, st).map((ab, i) => ({ label: ab.label, ok: isPlayer && me === p && play && can.use.some((u) => u.uid === it.uid && u.ab === i) })),

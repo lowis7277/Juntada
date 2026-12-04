@@ -16,6 +16,14 @@ export function Manual() {
       <p>Elegís un monstruo o la de arriba del mazo. Tirás: si sacás su evasión o más, le hacés tu ataque en daño; si no, te hace su ataque. Se repite hasta que muere uno. Si al atacar el mazo sale un evento o una maldición, se juega y el ataque termina.</p>
       <h3>Morir</h3>
       <p>Descartás 1 loot, perdés 1¢, se destruye 1 objeto que no sea eterno y se desactivan tu personaje y tus objetos. Se pierden las maldiciones. Si era tu turno, termina. Volvés con la vida llena al final del turno.</p>
+      <h3>Expansiones</h3>
+      <p>Se eligen al armar la partida: Gold Box, Four Souls+, Requiem, Warp Zone y las promos. Sus cartas se mezclan con las del juego base.</p>
+      <ul>
+        <li><b>Personajes con habilidad propia:</b> en vez del loot de más, tienen otra habilidad que se activa como un objeto (tocá tu personaje).</li>
+        <li><b>Habitaciones (Requiem):</b> afectan a todos mientras están en juego. Algunas se usan en tu turno y otras se atacan como un monstruo. Al final del turno, si murió un monstruo, el jugador activo puede descartar una.</li>
+        <li><b>Emboscadas (Warp Zone):</b> loot que se juega en cualquier momento y se pone como monstruo en la mesa.</li>
+        <li><b>Huevos y contadores:</b> se ven al lado de cada jugador y debajo de cada monstruo.</li>
+      </ul>
       <h3>Otras cosas</h3>
       <ul>
         <li><b>↷</b> = activar (lo desactiva hasta que se recargue). <b>$</b> = se paga cada vez.</li>

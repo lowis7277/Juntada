@@ -553,6 +553,28 @@ describe('Four Souls: escenas de prueba', () => {
       expect(v.can.attack.length).toBeGreaterThan(0);
     });
   }
+  it("exp: habitaciones, personaje con habilidad y Guppy's Eye (solo lo ve su dueño)", () => {
+    const ids = ['a', 'b', 'c'];
+    const st = create(ids, { debug: true });
+    A(st, 'a', { t: 'setup', mode: 'free', bonus: false, exps: ['fsp', 'rq', 'promo'] });
+    ids.forEach((p) => ans(st, p, (ks) => [ks.find((k) => k !== 'c/eden' && k !== 'c/the-capricious')!]));
+    const all = (x: State) => { const u = uids(x); for (const k of ['room'] as const) u.push(...x.decks[k].map((c) => c.uid), ...x.disc[k].map((c) => c.uid)); u.push(...x.rooms.flat().map((r) => r.uid)); return u.sort(); };
+    const before = all(st);
+    expect(A(st, 'a', { t: 'scene', k: 'exp' })).toBe(true);
+    expect(all(st)).toEqual(before);
+    const va = view(st, 'a');
+    expect(va.rooms.map((r) => r.id)).toEqual(['r/beggar', 'r/gus']);
+    expect(va.rooms[0].abs[0].ok).toBe(true);
+    const me = va.players.find((p) => p.id === 'a')!;
+    expect(me.charAbs.length).toBeGreaterThan(0);
+    expect(me.charAbs[0].ok).toBe(true);
+    expect(va.players.find((p) => p.id === 'b')!.shown).toEqual(st.P.b.hand.map((c) => c.id));
+    expect(va.players.find((p) => p.id === 'b')!.eggs).toBe(1);
+    expect(va.mons[0].eggs).toBe(2);
+    // Los demás no ven ninguna mano.
+    for (const q of ['b', 'c', 'zz']) for (const p of view(st, q).players) expect(p.shown).toBeNull();
+    expect(A(st, 'a', { t: 'use', uid: 'char', ab: 0 })).toBe(true);
+  });
   it('fuera del modo prueba no hace nada', () => {
     const st = create(['a', 'b'], { debug: false });
     A(st, 'a', { t: 'setup', mode: 'free', bonus: false });

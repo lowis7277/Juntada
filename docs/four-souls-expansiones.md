@@ -19,6 +19,24 @@ Todas las expansiones de la 2ª edición (menos las cartas de arte alternativo):
 - **Contadores huevo** (Tapeworm): fichas sobre jugadores o monstruos.
 - Las copias de cartas que ya están en el juego base hacen lo mismo que la base (se marcan `= id`).
 
+## Simplificaciones (para revisar con Lowis)
+
+Cartas que en la app hacen algo más simple que lo impreso, porque el original no entra bien en el motor o le faltan datos:
+
+- **Anima Sola** y **Flip** (The Enigma): falta el otro lado de la carta. Anima Sola se da vuelta y, cada dos activaciones, da loot 1. Flip: al morir recarga el personaje, descarta la mano y da loot 3.
+- **Auction Gavel**: una sola vuelta de ofertas, en orden de turnos.
+- **Social Goals!**: cuenta 4 metas (loot jugados, monstruos muertos, compras y seises); la de dar 6¢ no se cuenta.
+- **The Rainmaker**: la maldición que se busca se le da a un jugador, como cualquier maldición.
+- **Possession**: al empezar tu turno podés elegir a otro jugador; se recargan sus objetos y al final de tu turno hace loot 2.
+- **Rusty Spoons**: el loot al azar va a tu mano y podés jugar uno más.
+- **The Real Left Hand** y **Magic Marker**: suman o restan 1 a una tirada.
+- **Shopkeeper!**: una vez por turno, al empezar, el jugador activo puede tirar.
+- **Focus**: el nivel 2 todavía no hace nada; el 1 y el 3 sí.
+- **Gnawed Leaf**: previene el daño fuera de tu turno, pero no cancela lo demás.
+- **Sibling Rivalry**: el otro jugador tira con vos, pero no se reparten las recompensas.
+- **Distant Admiration**: el otro te da un loot al azar y podés jugar uno más; no se obliga a jugar ese loot.
+- **Polycephalus** (Gold Box): no está en el mod, así que no tiene arte; se muestra con su nombre.
+
 ## Cartas
 
 Formato igual que en `four-souls.md`. Monstruos: `id | nombre | vida/evasión/ataque | texto | recompensa | almas`.

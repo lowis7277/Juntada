@@ -9,9 +9,10 @@ import { Ficha, Sheet, TimerRing } from '../../components/ui';
 import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { fx } from '../../lib/fx';
-import { CARD, def } from './cards';
+import { CARD, charAtk, charHp, def, EXPS, type Exp } from './cards';
+import { ABIL } from './effects';
 import { img, type Back } from './img';
-import type { Action, ItemView, MonView, PlayerView, StackView, Target, View } from './logic';
+import type { Action, ItemView, MonView, PlayerView, RoomView, StackView, Target, View } from './logic';
 import type { Ask, LogLine, Opt } from './engine';
 import { preloadArt, useArtProgress } from './preload';
 import { SCENE_NAME, type SceneK } from './scenes';
@@ -64,7 +65,8 @@ export function CardInfo({ id, extra }: { id: string; extra?: ReactNode }) {
   const d = CARD[id];
   if (!d) return null;
   const lines: string[] = [];
-  if (d.deck === 'char') lines.push('2 de vida · 1 de ataque.', '↷ Jugá una carta de loot adicional en este turno (en cualquier turno, en respuesta a lo que sea).');
+  if (d.deck === 'char') lines.push(`${charHp(id)} de vida · ${charAtk(id)} de ataque.`, ABIL[id] ? '↷ Tiene su propia habilidad: tocá el personaje para usarla.' : '↷ Jugá una carta de loot adicional en este turno (en cualquier turno, en respuesta a lo que sea).');
+  if (d.deck === 'room') lines.push(d.hp != null ? `Habitación que se puede atacar: ${d.hp} de vida · evasión ${d.ev}${d.atk != null ? ` · ${d.atk} de ataque` : ''}.` : 'Habitación: afecta a todos mientras esté en juego. Si en el turno murió un monstruo, el jugador activo puede descartarla al final.');
   if (d.deck === 'monster' && d.kind === 'monster') lines.push(`${d.hp} de vida · ${d.ev == null ? 'no se lo puede atacar' : `evasión ${d.ev}`}${d.atk != null ? ` · ${d.atk} de ataque` : ''}.`);
   if (d.kind === 'event') lines.push('Evento: se juega al salir y va al descarte.');
   if (d.kind === 'curse') lines.push('Maldición: el jugador activo se la da a alguien; la tiene hasta que muera.');
@@ -74,7 +76,7 @@ export function CardInfo({ id, extra }: { id: string; extra?: ReactNode }) {
   if (d.deck === 'start') lines.push('Objeto inicial: Eterno (no se puede destruir).');
   return (
     <div className="fs-info">
-      <img className="fs-info-img" src={img.big.card(id)} alt="" />
+      <img className={`fs-info-img ${d.deck === 'room' ? 'wide' : ''}`} src={img.big.card(id)} alt="" />
       <h3>{d.name}</h3>
       {d.text && <p className="fs-info-t">{d.text}</p>}
       {lines.map((l) => <p key={l} className="fs-info-m">{l}</p>)}
@@ -82,6 +84,13 @@ export function CardInfo({ id, extra }: { id: string; extra?: ReactNode }) {
       {extra}
     </div>
   );
+}
+/** La imagen de una carta; si no hay arte (pasa con alguna carta de expansión), su nombre. */
+function CardImg({ src, name }: { src: string; name: string }) {
+  const [bad, setBad] = useState(false);
+  useEffect(() => setBad(false), [src]);
+  if (bad) return <span className="fs-noart">{name}</span>;
+  return <img src={src} alt="" draggable={false} onError={() => setBad(true)} />;
 }
 function Card({ id, back, w = 84, off, tag, sel, onTap, label, className = '', extra, children }: {
   id?: string | null; back?: Back; w?: number; off?: boolean; tag?: string; sel?: boolean; onTap?: () => void; label?: string; className?: string; extra?: ReactNode; children?: ReactNode;
@@ -91,12 +100,13 @@ function Card({ id, back, w = 84, off, tag, sel, onTap, label, className = '', e
   const name = label ?? (id ? def(id)?.name ?? '' : 'Carta');
   const body = (
     <>
-      {src && <img src={src} alt="" draggable={false} />}
+      {src && <CardImg src={src} name={name} />}
       {tag && <span className="fs-tag">{tag}</span>}
       {children}
     </>
   );
-  const cls = `fs-card ${off ? 'off' : ''} ${sel ? 'sel' : ''} ${onTap ? 'tap' : ''} ${className}`;
+  const wide = !!id && CARD[id]?.deck === 'room';
+  const cls = `fs-card ${wide ? 'wide' : ''} ${off ? 'off' : ''} ${sel ? 'sel' : ''} ${onTap ? 'tap' : ''} ${className}`;
   if (!id) return <button type="button" className={cls} style={style} aria-label={name} onClick={onTap} disabled={!onTap}>{body}</button>;
   return <Peek label={name} info={<CardInfo id={id} extra={extra} />} onTap={onTap} className={cls} style={style}>{body}</Peek>;
 }
@@ -118,7 +128,7 @@ export function statusLine(v: View, api: GameApi): NowLine | null {
 // ---------- la pantalla ----------
 type SheetK = null
   | { k: 'log' } | { k: 'help' } | { k: 'attack' } | { k: 'buy' }
-  | { k: 'item'; uid: string } | { k: 'give'; to: PlayerId };
+  | { k: 'item'; uid: string } | { k: 'room'; uid: string } | { k: 'give'; to: PlayerId };
 type FocusK = { key: string; body: ReactNode };
 
 // ---------- números que vuelan ("−1 ❤", "+3¢") sobre quien cambió ----------
@@ -182,7 +192,8 @@ function Page({ view, api }: P) {
   // La primera vez en este celu, cuando arranca la partida y no hay nada que elegir, el recorrido se abre solo.
   const calm = view.phase === 'play' && !tuto && !tour && !tourSeen && !view.ask && !view.win;
   useEffect(() => { if (!calm) return; const k = setTimeout(() => { window.scrollTo({ top: 0 }); openTour(); }, 1500); return () => clearTimeout(k); }, [calm]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { preloadArt(); }, []);
+  const expKey = view.opts.exps.join(',');
+  useEffect(() => { preloadArt(view.opts.exps); }, [expKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const art = useArtProgress();
   const now = useHostNow(view.now);
   const me = view.players.find((p) => p.id === api.me);
@@ -245,7 +256,7 @@ function Page({ view, api }: P) {
         <section className="fs-sec">
           <h2 className="fs-h">Modo prueba <small>salta a una escena armada, le toca a quien la elige</small></h2>
           <div className="fs-scenes">
-            {(Object.keys(SCENE_NAME) as SceneK[]).map((k) => (
+            {(Object.keys(SCENE_NAME) as SceneK[]).filter((k) => k !== 'exp' || view.opts.exps.includes('rq')).map((k) => (
               <button key={k} type="button" className="btn ghost" onClick={() => { send(api, view, { t: 'scene', k }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{SCENE_NAME[k]}</button>
             ))}
           </div>
@@ -261,6 +272,7 @@ function Page({ view, api }: P) {
       <Sheet open={sheet?.k === 'attack'} onClose={close} title="¿A qué atacás?">{sheet?.k === 'attack' && <AttackSheet view={view} api={api} onDone={close} />}</Sheet>
       <Sheet open={sheet?.k === 'buy'} onClose={close} title="¿Qué comprás?">{sheet?.k === 'buy' && <BuySheet view={view} api={api} onDone={close} />}</Sheet>
       <Sheet open={sheet?.k === 'item'} onClose={close}>{sheet?.k === 'item' && <ItemSheet view={view} api={api} uid={sheet.uid} onDone={close} />}</Sheet>
+      <Sheet open={sheet?.k === 'room'} onClose={close}>{sheet?.k === 'room' && <RoomSheet view={view} api={api} uid={sheet.uid} onDone={close} onAttack={() => setSheet({ k: 'attack' })} />}</Sheet>
       <Sheet open={sheet?.k === 'give'} onClose={close} title="Dar plata">{sheet?.k === 'give' && <GiveSheet view={view} api={api} to={sheet.to} onDone={close} />}</Sheet>
       {tour && <Tour onClose={closeTour} />}
       {tuto && <Tutorial steps={TUTORIAL} onClose={closeTuto} note={view.ask || view.win || myTurn ? 'Te toca: cerrá el tutorial cuando quieras.' : null} />}
@@ -272,6 +284,14 @@ function Page({ view, api }: P) {
 function Setup({ view, api }: P) {
   const [mode, setMode] = useState<'free' | 'three'>('three');
   const [bonus, setBonus] = useState(true);
+  const [exps, setExps] = useState<Exp[]>(() => {
+    try { const x = JSON.parse(localStorage.getItem('fs-exps') || '[]'); return Array.isArray(x) ? x : []; } catch { return []; }
+  });
+  const toggle = (k: Exp) => {
+    const n = exps.includes(k) ? exps.filter((x) => x !== k) : [...exps, k];
+    setExps(n);
+    try { localStorage.setItem('fs-exps', JSON.stringify(n)); } catch { /* sin almacenamiento */ }
+  };
   return (
     <div className="fs fs-page fs-setup">
       <section className="fs-sec">
@@ -289,7 +309,16 @@ function Setup({ view, api }: P) {
               <button type="button" className={bonus ? 'on' : ''} onClick={() => setBonus(true)}><b>Con almas bonus</b><small>Greed, Gluttony y Guppy</small></button>
               <button type="button" className={!bonus ? 'on' : ''} onClick={() => setBonus(false)}><b>Sin</b><small>Solo las almas de los jefes</small></button>
             </div>
-            <button type="button" className="btn" onClick={() => send(api, view, { t: 'setup', mode, bonus })}>Empezar</button>
+            <h3 className="fs-h3">Expansiones</h3>
+            <p className="fs-mute">Sus cartas se mezclan con las del juego base. Tocá las que querés.</p>
+            <div className="fs-choice fs-exps">
+              {EXPS.map((x) => (
+                <button key={x.k} type="button" aria-pressed={exps.includes(x.k)} className={exps.includes(x.k) ? 'on' : ''} onClick={() => toggle(x.k)}>
+                  <b>{exps.includes(x.k) ? '✓ ' : ''}{x.name}</b><small>{x.sub}</small>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn" onClick={() => send(api, view, { t: 'setup', mode, bonus, exps })}>Empezar</button>
           </>
         ) : <p className="fs-wait">El anfitrión está eligiendo cómo se juega…</p>}
       </section>
@@ -347,6 +376,7 @@ function Players({ view, api, open, toggle, onGive }: P & { open: Set<PlayerId>;
                 <span title="Ataque">⚔{p.atk}</span>
                 <span title="Plata">{p.cents}¢</span>
                 <span title="Cartas de loot">🂠{p.hand}</span>
+                {p.eggs > 0 && <span title="Huevos">🥚{p.eggs}</span>}
                 <Souls n={p.soulN} />
               </span>
             </button>
@@ -359,6 +389,12 @@ function Players({ view, api, open, toggle, onGive }: P & { open: Set<PlayerId>;
                 {p.id !== api.me && view.phase === 'play' && (view.players.find((x) => x.id === api.me)?.cents ?? 0) > 0 && (
                   <button type="button" className="btn ghost small fs-give" onClick={() => onGive(p.id)}>Dar plata</button>
                 )}
+              </div>
+            )}
+            {isOpen && p.shown && (
+              <div className="fs-shown">
+                <b>Su mano (la ves por Guppy's Eye)</b>
+                <div className="fs-row">{p.shown.length ? p.shown.map((c, i) => <Card key={`${c}${i}`} id={c} w={64} />) : <span className="fs-mini">No tiene cartas.</span>}</div>
               </div>
             )}
           </div>
@@ -466,6 +502,15 @@ function Table({ view, api, onSheet }: P & { onSheet: (s: SheetK) => void }) {
         </div>
         {view.discTop.monster && <div className="fs-slot"><Card id={view.discTop.monster} w={60} tag={`Descarte ${view.discN.monster}`} /></div>}
       </div>
+      {view.rooms.length > 0 && (
+        <>
+          <h3 className="fs-zl">Habitaciones <small>afectan a todos · tocá una para ver qué hace</small></h3>
+          <div className="fs-zone fs-rooms" data-tour="rooms">
+            {view.rooms.map((r) => <RoomSlot key={r.uid} r={r} view={view} api={api} onTap={() => onSheet({ k: 'room', uid: r.uid })} />)}
+            <div className="fs-slot"><span className="fs-badge2">Mazo: {view.decks.room}</span></div>
+          </div>
+        </>
+      )}
       <h3 className="fs-zl">Tienda · {view.shopCost}¢</h3>
       <div className="fs-zone" data-tour="shop">
         {view.shop.map((c, i) => c && <div key={c.uid} className="fs-slot"><Card id={c.id} w={84} onTap={view.can.buy.includes(i) ? () => onSheet({ k: 'buy' }) : undefined} className={view.can.buy.includes(i) ? 'can' : ''} /></div>)}
@@ -497,7 +542,38 @@ function MonSlot({ m, view, onTap }: P & { m: MonView; i: number; onTap?: () => 
       <Card id={m.id} w={84} onTap={onTap} className={onTap ? 'can' : ''} tag={m.under ? `+${m.under} abajo` : undefined}
         extra={<p className="fs-info-m">Ahora: {m.hp} de vida{m.ev != null ? ` · le pegás con ${m.ev} o más` : ''} · {m.atk} de ataque.</p>} />
       <span className={`fs-badge2 ${m.hp < m.max ? 'hurt' : ''}`}>❤{m.hp}/{m.max}{m.ev != null && <> · 🎯{Math.min(m.ev, 7)}+</>} · ⚔{m.atk}</span>
+      {(m.counters > 0 || m.eggs > 0 || m.hunt) && (
+        <span className="fs-badge2">{[m.counters > 0 && `${m.counters} contador${m.counters === 1 ? '' : 'es'}`, m.eggs > 0 && `🥚${m.eggs}`, m.hunt && 'Cazado'].filter(Boolean).join(' · ')}</span>
+      )}
       {view.turn.manual === m.uid && <span className="fs-badge2 gold">Hay que atacarlo</span>}
+    </div>
+  );
+}
+
+function RoomSlot({ r, view, onTap }: P & { r: RoomView; onTap: () => void }) {
+  const canUse = r.abs.some((a) => a.ok);
+  const canAtk = view.can.attack.includes(`r${r.slot}` as Target);
+  return (
+    <div className={`fs-slot ${r.fight ? 'fight' : ''}`}>
+      <Floats k={`m:${r.uid}`} />
+      <Card id={r.id} w={132} onTap={onTap} className={canUse || canAtk ? 'can' : ''} />
+      {r.hp != null && <span className={`fs-badge2 ${r.max != null && r.hp < r.max ? 'hurt' : ''}`}>❤{r.hp}/{r.max}{r.ev != null && <> · 🎯{Math.min(r.ev, 7)}+</>}{r.atk != null && <> · ⚔{r.atk}</>}</span>}
+      {canUse && <span className="fs-badge2 gold">Podés usarla</span>}
+    </div>
+  );
+}
+function RoomSheet({ view, api, uid, onDone, onAttack }: P & { uid: string; onDone: () => void; onAttack: () => void }) {
+  const r = view.rooms.find((x) => x.uid === uid);
+  if (!r) return null;
+  const canAtk = view.can.attack.includes(`r${r.slot}` as Target);
+  return (
+    <div className="fs-itemsheet">
+      <CardInfo id={r.id} />
+      {r.abs.map((ab, i) => (
+        <button key={i} type="button" className="btn" disabled={!ab.ok} onClick={() => { send(api, view, { t: 'room', uid, ab: i }); onDone(); }}>{ab.label}</button>
+      ))}
+      {canAtk && <button type="button" className="btn blue" onClick={onAttack}>Atacarla</button>}
+      {r.abs.length > 0 && !r.abs.some((a) => a.ok) && <p className="fs-mini">Solo la puede usar el jugador activo, en su turno, cuando no hay nada pendiente.</p>}
     </div>
   );
 }
@@ -511,11 +587,14 @@ function Mine({ view, api, me, onItem }: P & { me: PlayerView; onItem: (uid: str
       <div className="fs-big">
         <span>❤ {me.hp}/{me.maxHp}</span><span>⚔ {me.atk}</span><span>{me.cents}¢</span><span>Almas {me.soulN}/4</span>
         {me.bumbo > 0 && <span>Bum-bo! nivel {me.bumbo}</span>}
+        {me.eggs > 0 && <span>🥚 {me.eggs} huevo{me.eggs === 1 ? '' : 's'}</span>}
       </div>
       <div className="fs-me">
-        {me.char && <Card id={me.char} w={104} off={!me.charOn} tag={me.charOn ? undefined : '↷ usado'} />}
+        {me.char && <Card id={me.char} w={104} off={!me.charOn} tag={me.charOn ? undefined : '↷ usado'}
+          onTap={me.charAbs.length ? () => onItem('char') : undefined} sel={usable.has('char')} />}
         <p className="fs-mute">
           {me.dead ? 'Estás muerto: volvés con la vida llena al final del turno.'
+            : me.charAbs.length ? (me.charOn ? 'Tu personaje tiene su propia habilidad: tocalo para usarla. Se recarga al empezar tu turno.' : 'Tu personaje ya se usó: se recarga al empezar tu turno.')
             : me.charOn ? 'Tu personaje está cargado: si jugás un loot sin tener jugadas, se activa solo para darte una más (en cualquier turno).'
             : 'Tu personaje ya se usó: se recarga al empezar tu turno.'}
           {view.cur === api.me && <><br />Te {me.plays === 1 ? 'queda 1 loot' : `quedan ${me.plays} loot`} para jugar este turno.</>}
@@ -601,7 +680,7 @@ function BuySheet({ view, api, onDone }: P & { onDone: () => void }) {
 }
 function ItemSheet({ view, api, uid, onDone }: P & { uid: string; onDone: () => void }) {
   const me = view.players.find((p) => p.id === api.me);
-  const it = me?.items.find((x) => x.uid === uid);
+  const it = uid === 'char' && me ? { as: me.char, abs: me.charAbs } : me?.items.find((x) => x.uid === uid);
   if (!it) return null;
   return (
     <div className="fs-itemsheet">

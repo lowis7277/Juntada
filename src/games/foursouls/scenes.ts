@@ -5,17 +5,18 @@ import type { PlayerId } from '../../core/types';
 import { def } from './cards';
 import { discard, freshTurn, newItem, newMon, type Card, type State } from './engine';
 
-export type SceneK = 'fight' | 'respond' | 'items' | 'win';
+export type SceneK = 'fight' | 'respond' | 'items' | 'win' | 'exp';
 export const SCENE_NAME: Record<SceneK, string> = {
   fight: 'Tu turno: loot, ataque y compra',
   respond: 'Turno de otro: responder con loot y objetos',
   items: 'Muchos objetos para usar',
   win: 'Te falta un alma: matá al jefe',
+  exp: 'Expansiones: habitaciones, personaje con habilidad y huevos (con Requiem)',
 };
 
 /** Saca una carta de donde esté (mazos, descartes, tienda, manos, objetos). */
 function take(st: State, id: string): Card | null {
-  for (const k of ['loot', 'treasure', 'monster'] as const) {
+  for (const k of ['loot', 'treasure', 'monster', 'room'] as const) {
     for (const pile of [st.decks[k], st.disc[k]]) {
       const i = pile.findIndex((c) => c.id === id);
       if (i >= 0) return pile.splice(i, 1)[0];
@@ -36,6 +37,7 @@ function take(st: State, id: string): Card | null {
 
 export function scene(st: State, me: PlayerId, k: SceneK): boolean {
   if (!st.debug || st.phase !== 'play' || !st.seats.includes(me)) return false;
+  if (k === 'exp' && !st.opts.exps.includes('rq')) return false;
   const others = st.seats.filter((p) => p !== me);
   const loot = (p: PlayerId, ...ids: string[]) => { for (const id of ids) { const c = take(st, id); if (c) st.P[p].hand.push(c); } };
   const item = (p: PlayerId, ...ids: string[]) => { for (const id of ids) { const c = take(st, id); if (c) st.P[p].items.push(newItem(c)); } };
@@ -82,6 +84,20 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
     const m = st.mons[0][0];
     if (m) m.dmg = (def(m.id).hp ?? 1) - 1;
     loot(me, 'l/bomb');
+  }
+  if (k === 'exp') {
+    const twin = st.seats.find((q) => q !== me && st.P[q].char === 'c/the-capricious');
+    if (twin) st.P[twin].char = st.P[me].char; // que no haya dos iguales
+    st.P[me].char = 'c/the-capricious';
+    st.P[me].cents = 15;
+    item(me, 't/guppys-eye');
+    loot(me, 'l/bomb', 'l/a-penny');
+    for (const q of others) loot(q, 'l/butter-bean', 'l/dice-shard');
+    mons('m/fly', 'm/pooter');
+    if (st.mons[0][0]) st.eggs[`m:${st.mons[0][0].uid}`] = 2;
+    st.eggs[`p:${others[0]}`] = 1;
+    for (const pile of st.rooms) for (const r of pile.splice(0)) st.disc.room.push({ uid: r.uid, id: r.id });
+    st.rooms = ['r/beggar', 'r/gus'].map((id) => { const c = take(st, id); return c ? [newMon(c)] : []; }).filter((x) => x.length);
   }
   st.log.push({ n: ++st.logN, t: `Escena de prueba: ${SCENE_NAME[k]}.` });
   return true;

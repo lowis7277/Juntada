@@ -13,8 +13,9 @@ export const TOUR: TourStep[] = [
   { at: 'duel', title: 'El combate', text: 'Mientras alguien pelea, acá ves al que ataca contra el monstruo: vida, daño, qué número necesita y la última tirada.' },
   { at: 'players', title: 'Los jugadores', text: 'Vida, ataque, plata, cartas en la mano y almas de cada uno. Tocá una fila para ver su personaje, sus objetos y sus almas, o para darle plata. Cuando algo cambia, salta el número (−1 ❤, +3¢).' },
   { at: 'mons', title: 'Los monstruos', text: 'En tu turno, tocá uno para atacarlo; el mazo de al lado ataca a la carta de arriba. Mantené apretada cualquier carta para leerla en grande y en castellano.' },
+  { at: 'rooms', title: 'Las habitaciones', text: 'Con Requiem: afectan a todos mientras están en juego. Algunas tienen algo para usar en tu turno (tocalas) y otras se pueden atacar como un monstruo. Si en el turno murió un monstruo, al final podés descartar una.' },
   { at: 'shop', title: 'La tienda', text: 'Tocá un objeto para comprarlo. Cuesta lo que dice al lado de "Tienda".' },
-  { at: 'mine', title: 'Lo tuyo', text: 'Tu personaje (si está cargado, te deja jugar un loot más, también en el turno de otro) y tus objetos. Tocá un objeto para usarlo.' },
+  { at: 'mine', title: 'Lo tuyo', text: 'Tu personaje (si está cargado, te deja jugar un loot más, también en el turno de otro; algunos de las expansiones tienen su propia habilidad: tocalo para usarla) y tus objetos. Tocá un objeto para usarlo.' },
   { at: 'hand', title: 'Tu mano', text: 'Tocá una carta y después "Jugar". Las apagadas no se pueden jugar ahora: tocalas y te dice por qué.' },
   { at: null, title: '¿Respondés?', text: 'Cuando alguien juega algo o tira el dado, a todos les aparece "¿Respondés?" encima de todo, por 15 segundos. Con "Ver la mesa" la achicás para mirar y volvés con el botón de arriba.' },
 ];
