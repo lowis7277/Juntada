@@ -13,7 +13,7 @@ export const CORE = new Set<string>([
   'r/battle-royale', 'r/battle-royale-2', 'r/battle-royale-3', 'r/blessing-of-the-sack', 'm/the-siren', 'm/curse-of-the-suspicious',
   'm/curse-of-blood-lust', 'm/krampus', 'm/gish', 'm/ultra-greed', 'r/gus', 't/1-up', 'l/rib-of-greed', 'l/lucky-toe', 'l/poker-chip',
   't/magnet', 't/damocles', 'l/bag-lunch', 't/backstabber', 'r/the-isaac-of-isaac-re-isaac', 'c/ball-of-tumors', 'c/soulbound',
-  'c/lollypop', 'm/deaths-head', 't/car-battery', 't/fire-mind', 't/abaddon', 't/guppys-eye',
+  'c/lollypop', 'm/deaths-head', 't/car-battery', 't/fire-mind', 't/abaddon', 't/guppys-eye', 's/strawberry', 'c/boyfriend', 'c/crewmate',
 ]);
 /** Suma ganchos a una carta (se pueden registrar en partes). */
 export function hook(id: string, h: HookSet) {
@@ -57,7 +57,7 @@ H.voteFor = (st, j) => {
   const next = voters.find((q) => !(q in st.votes[box]));
   if (next) {
     const opts = (j.d.opts as { k: string; label: string; pid?: PlayerId }[]);
-    const n = j.d.times?.[next] ?? 1;
+    const n = Math.min((j.d.times?.[next] ?? 1) + (st.P[next].char === 'c/crewmate' && opts.length > 1 ? 1 : 0), opts.length);
     if (!j.ans) { ask(st, j, { title: j.d.title, text: j.d.text, opts, min: n, max: n, pub: `${nm(next)} está votando` }, next); return; }
     st.votes[box][next] = j.ans.join(',');
     delete j.ans;

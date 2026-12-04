@@ -300,6 +300,8 @@ for (const id of ['l/purple-heart', 'l/golden-horseshoe', 'l/cains-eye', 'l/swal
 /** Termina de jugarse un loot: va al descarte, queda en juego (trinket) o al fondo (The Sun). */
 H.lootDone = (st, j) => {
   const c: Card = j.d.card;
+  // Una copia (Pop Pop!, Baba) no es una carta; una emboscada que se volvió monstruo ya está en la mesa.
+  if (!c || findMon(st, c.uid) || st.turn.f.ambush?.includes(c.uid)) return;
   const d = def(c.id);
   if (c.id === 'l/lost-soul') { gainSoul(st, j.p, { ...c, v: 1 }); return; }
   if (d.trinket) { st.P[j.p].items.push(newItem(c)); log(st, `${d.name} queda en juego frente a ${nm(j.p)}.`, c.id); return; }
@@ -927,6 +929,7 @@ H.prep = (st, j) => {
   const name = def(d.id).name;
   const tg = d.picks.map((k: string) => targetName(st, k)).filter(Boolean).join(', ');
   pushStack(st, { uid: uid(st, d.kind === 'loot' ? 'l' : 'a'), k: d.kind, p: j.p, id: d.id, label: tg ? `${name} → ${tg}` : name, d: { picks: d.picks, card: d.card, item: d.item, ab: d.ab, gone: d.gone, paid: d.paid, room: d.room, copy: d.copy } });
+  if (d.kind === 'loot') st.P[j.p].t.played = (st.P[j.p].t.played ?? 0) + 1;
   log(st, `${nm(j.p)} ${d.kind === 'loot' ? 'juega' : 'usa'} ${name}${tg ? ` (${tg})` : ''}.`, d.id);
   bump(st, d.kind === 'loot' ? 'play' : 'use', j.p, { card: d.id });
   // Al activar un objeto.
@@ -952,6 +955,7 @@ function targetName(st: State, k: string): string {
 function undoPrep(st: State, j: Job) {
   const d = j.d, P = st.P[j.p];
   if (d.kind === 'loot') {
+    if (!d.card) return;
     P.hand.push(d.card);
     if (d.usedChar) P.charOn = true; else P.plays++;
     return;

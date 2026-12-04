@@ -14,6 +14,7 @@ import { scene, type SceneK } from './scenes';
 import './exp_gb';
 import './exp_fsp';
 import './exp_promo';
+import './exp_wz';
 
 export type { State } from './engine';
 export { __setNow, __setRng } from './engine';

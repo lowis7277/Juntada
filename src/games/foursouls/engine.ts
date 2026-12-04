@@ -199,6 +199,8 @@ export interface State {
   rooms: Mon[][];
   /** Cartas fuera del juego (The Harbingers, The Beast). */
   out: Card[];
+  /** Turno extra de otro jugador (Gun That Can Kill the Past): después se sigue desde acá. */
+  resume?: number | null;
   /** Contadores huevo (Tapeworm): "p:<jugador>" o "m:<monstruo>" → cuántos. */
   eggs: Record<string, number>;
   /** Contadores de las almas bonus (Soul of Lust, Pride, Wrath). */

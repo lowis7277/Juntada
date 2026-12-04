@@ -50,6 +50,15 @@ function uids(st: State): string[] {
   return out;
 }
 
+/** Dónde está una carta (para entender un duplicado). */
+function where(st: State, u: string): string[] {
+  const out: string[] = [];
+  const look = (k: string, cs: ({ uid: string; id: string } | null | undefined)[]) => { for (const c of cs) if (c?.uid === u) out.push(`${k}:${c.id}`); };
+  for (const k of ['loot', 'treasure', 'monster', 'room'] as const) { look(`mazo ${k}`, st.decks[k]); look(`descarte ${k}`, st.disc[k]); }
+  look('tienda', st.shop); look('mesa', st.mons.flat()); look('habitaciones', st.rooms.flat()); look('afuera', st.out);
+  for (const p of st.seats) { const P = st.P[p]; look(`mano ${p}`, P.hand); look(`objetos ${p}`, P.items); look(`maldiciones ${p}`, P.curses); look(`almas ${p}`, P.souls); look(`debajo ${p}`, P.items.map((it) => it.under)); }
+  return out;
+}
 describe('Four Souls: expansiones, cartas', () => {
   it('cada carta de las expansiones hace algo', () => {
     const missing = ALL.filter((c) => c.exp && !c.same && c.deck !== 'char' && c.text && !FX[c.id] && !ABIL[c.id] && !HOOK[c.id] && !CORE.has(c.id)).map((c) => c.id);
@@ -122,7 +131,7 @@ function randomGames(exps: Exp[], seeds: number) {
         const set = new Set(now);
         const lost = [...start].filter((u) => !set.has(u));
         const dup = now.filter((u, i) => now.indexOf(u) !== i);
-        if (lost.length || dup.length) console.log(exps.join('+'), seed, step, { lost, dup }, st.log.slice(-20).map((l) => l.t).join(' | '));
+        if (lost.length || dup.length) console.log(exps.join('+'), seed, step, { lost, dup, where: dup.map((u) => where(st, u)) }, st.log.slice(-20).map((l) => l.t).join(' | '));
         expect(lost, `se perdió una carta (${exps.join('+')}, seed ${seed}, paso ${step})`).toEqual([]);
         expect(dup, `carta duplicada (${exps.join('+')}, seed ${seed}, paso ${step})`).toEqual([]);
       }

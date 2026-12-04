@@ -302,6 +302,8 @@ export function winGame(st: State, p: PlayerId, why: string) {
 }
 
 // ---------- empezar ----------
+/** Los objetos iniciales que empiezan con contadores (niveles). */
+const START_COUNTERS: Record<string, number> = { 'c/ball-of-tumors': 6, 'c/spelunking-pack': 3 };
 export function startGame(st: State) {
   st.phase = 'play';
   for (let s = 0; s < 2; s++) { st.shop[s] = draw(st, 'treasure'); }
@@ -329,7 +331,7 @@ export function startGame(st: State) {
     for (let i = 0; i < 3; i++) { const c = draw(st, 'loot'); if (c) P.hand.push(c); }
     P.cents = 3;
     const s = def(P.char).start;
-    if (s) P.items.push({ ...newItem({ uid: uid(st, 'i'), id: s }, true), charged: true });
+    if (s) P.items.push({ ...newItem({ uid: uid(st, 'i'), id: s }, true), charged: true, counters: START_COUNTERS[s] ?? 0 });
   }
   const cain = st.seats.find((p) => st.P[p].char === 'c/cain');
   st.cur = cain ? st.seats.indexOf(cain) : rint(st.seats.length);
@@ -474,7 +476,10 @@ H.endTurn = (st, j) => {
 };
 
 H.nextTurn = (st) => {
-  if (st.turn.again) { st.turn.again = false; log(st, `${nm(active(st))} juega un turno extra.`); }
+  const extra: PlayerId | undefined = st.turn.f.extraFor;
+  if (extra && st.seats.includes(extra) && extra !== active(st)) { st.resume = (st.cur + 1) % st.seats.length; st.cur = st.seats.indexOf(extra); log(st, `${nm(extra)} juega un turno extra.`); }
+  else if (st.turn.again || extra) { st.turn.again = false; log(st, `${nm(active(st))} juega un turno extra.`); }
+  else if (st.resume != null) { st.cur = st.resume; st.resume = null; }
   else st.cur = (st.cur + 1) % st.seats.length;
   for (const it of st.stack.slice().reverse()) cancelItem(st, it.uid);
   st.stack = []; st.win = null; st.cleared = null; st.combat = null;
@@ -739,6 +744,7 @@ H.atkRoll = (st, j) => {
 };
 /** No recibe daño de combate con esta tirada (Infamy, Placenta, Halo of Flies…). */
 export function playerImmune(st: State, p: PlayerId, v: number) {
+  if (st.P[p].t.hitops && (v === 4 || v === 5)) return true;
   return sources(st).some((s) => s.own === p && HOOK[s.id]?.immune?.(st, s, p, v));
 }
 /** Otro jugador hace una tirada de ataque contra el monstruo que pelea el activo. */
