@@ -609,3 +609,15 @@ describe('Four Souls: por qué no se puede', () => {
     expect(view(st, p).why.attack).toBe('Ya atacaste este turno.');
   });
 });
+
+// ---------- tabla de las tiradas (para mostrar qué pasa con cada número) ----------
+describe('Four Souls: tabla de tiradas', () => {
+  it('lee las tablas de las cartas', async () => {
+    const { rollTable } = await import('./Screen');
+    expect(rollTable('Tirá. 1-2: 1 de daño a cada monstruo. 3-4: re-roleá un objeto. 5-6: descartá tu mano y loot 3.')).toEqual([
+      { lo: 1, hi: 2, t: '1 de daño a cada monstruo' }, { lo: 3, hi: 4, t: 're-roleá un objeto' }, { lo: 5, hi: 6, t: 'descartá tu mano y loot 3' },
+    ]);
+    expect(rollTable('Tirá. 1: loot 1. 2-3: ganá 1¢. 4-6: mirá la de arriba de un mazo. Cada vez que un jugador saca el mismo resultado dos veces seguidas en un turno, recargá esto.').at(-1)).toEqual({ lo: 4, hi: 6, t: 'mirá la de arriba de un mazo' });
+    expect(rollTable('Ganá 3¢.')).toEqual([]);
+  });
+});

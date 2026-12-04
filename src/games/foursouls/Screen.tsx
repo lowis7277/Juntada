@@ -2,14 +2,14 @@
 // qué pasa y lo que podés hacer (atacar, comprar, terminar el turno). Abajo, los jugadores, la pila,
 // la mesa (monstruos, tienda, almas bonus), lo tuyo y tu mano. Lo que hay que resolver ya (responder
 // en la pila, elegir algo) aparece en una capa encima de todo, con "Ver la mesa" para achicarla.
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { GameApi, NowLine, PlayerId } from '../../core/types';
 import { Ficha, Sheet, TimerRing } from '../../components/ui';
 import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { fx } from '../../lib/fx';
-import { CARD, charAtk, charHp, def, EXPS, type Exp } from './cards';
+import { ALL, CARD, charAtk, charHp, def, EXPS, pool, type Exp } from './cards';
 import { ABIL } from './effects';
 import { img, type Back } from './img';
 import type { Action, ItemView, MonView, PlayerView, RoomView, StackView, Target, View } from './logic';
@@ -45,6 +45,7 @@ export const fmt = (api: GameApi, t: string) => {
       t = out[0].toUpperCase() + out.slice(1);
     }
   }
+  t = t.replace(/la tirada de \{\{([^}]+)\}\}/g, (m, id: string) => (id === api.me ? 'tu tirada' : m));
   return t.replace(/\{\{([^}]+)\}\}/g, (_, id: string) => (id === api.me ? 'vos' : api.name(id)));
 };
 const charName = (p: PlayerView) => (p.char ? def(p.char).name : '—');
@@ -284,43 +285,79 @@ function Page({ view, api }: P) {
 function Setup({ view, api }: P) {
   const [mode, setMode] = useState<'free' | 'three'>('three');
   const [bonus, setBonus] = useState(true);
-  const [exps, setExps] = useState<Exp[]>(() => {
-    try { const x = JSON.parse(localStorage.getItem('fs-exps') || '[]'); return Array.isArray(x) ? x : []; } catch { return []; }
-  });
-  const toggle = (k: Exp) => {
-    const n = exps.includes(k) ? exps.filter((x) => x !== k) : [...exps, k];
-    setExps(n);
-    try { localStorage.setItem('fs-exps', JSON.stringify(n)); } catch { /* sin almacenamiento */ }
-  };
+  const saved = (k: string, d: unknown) => { try { const x = localStorage.getItem(k); return x == null ? d : JSON.parse(x); } catch { return d; } };
+  const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+  const [exps, setExps] = useState<Exp[]>(() => { const x = saved('fs-exps', []); return Array.isArray(x) ? x : []; });
+  const [rooms, setRooms] = useState<boolean>(() => saved('fs-rooms', true) !== false);
+  const setE = (n: Exp[]) => { setExps(n); save('fs-exps', n); };
+  const toggle = (k: Exp) => setE(exps.includes(k) ? exps.filter((x) => x !== k) : [...exps, k]);
+  const setR = (v: boolean) => { setRooms(v); save('fs-rooms', v); };
+  const hasRooms = exps.includes('rq') || exps.includes('wz');
+  const n = (d: Parameters<typeof pool>[0]) => pool(d, exps).length;
+  const extra = (k: Exp) => ALL.filter((c) => c.exp === k && c.deck !== 'start' && c.deck !== 'room').length;
+  const names = EXPS.filter((x) => exps.includes(x.k)).map((x) => x.name);
+  if (!api.isHost) {
+    return (
+      <div className="fs fs-page fs-setup">
+        <section className="fs-sec">
+          <h2 className="fs-h">Four Souls</h2>
+          <p className="fs-mute">Gana el primero que junta 4 almas.</p>
+          <p className="fs-wait">El anfitrión está eligiendo cómo se juega…</p>
+        </section>
+      </div>
+    );
+  }
   return (
     <div className="fs fs-page fs-setup">
       <section className="fs-sec">
         <h2 className="fs-h">Four Souls</h2>
-        <p className="fs-mute">Gana el primero que junta 4 almas.</p>
-        {api.isHost ? (
-          <>
-            <h3 className="fs-h3">Personajes</h3>
-            <div className="fs-choice">
-              <button type="button" className={mode === 'three' ? 'on' : ''} onClick={() => setMode('three')}><b>3 al azar</b><small>A cada uno le tocan 3 y elige uno</small></button>
-              <button type="button" className={mode === 'free' ? 'on' : ''} onClick={() => setMode('free')}><b>A dedo</b><small>Cada uno elige el que quiere</small></button>
-            </div>
-            <h3 className="fs-h3">Almas bonus</h3>
-            <div className="fs-choice">
-              <button type="button" className={bonus ? 'on' : ''} onClick={() => setBonus(true)}><b>Con almas bonus</b><small>Greed, Gluttony y Guppy</small></button>
-              <button type="button" className={!bonus ? 'on' : ''} onClick={() => setBonus(false)}><b>Sin</b><small>Solo las almas de los jefes</small></button>
-            </div>
-            <h3 className="fs-h3">Expansiones</h3>
-            <p className="fs-mute">Sus cartas se mezclan con las del juego base. Tocá las que querés.</p>
-            <div className="fs-choice fs-exps">
-              {EXPS.map((x) => (
-                <button key={x.k} type="button" aria-pressed={exps.includes(x.k)} className={exps.includes(x.k) ? 'on' : ''} onClick={() => toggle(x.k)}>
-                  <b>{exps.includes(x.k) ? '✓ ' : ''}{x.name}</b><small>{x.sub}</small>
+        <p className="fs-mute">Gana el primero que junta 4 almas. Elegí cómo se juega y tocá Empezar.</p>
+
+        <h3 className="fs-h3"><span className="fs-step">1</span>Personajes</h3>
+        <div className="fs-choice">
+          <button type="button" className={mode === 'three' ? 'on' : ''} onClick={() => setMode('three')}><b>3 al azar</b><small>A cada uno le tocan 3 y elige uno</small></button>
+          <button type="button" className={mode === 'free' ? 'on' : ''} onClick={() => setMode('free')}><b>A dedo</b><small>Cada uno elige el que quiere</small></button>
+        </div>
+
+        <h3 className="fs-h3"><span className="fs-step">2</span>Almas bonus</h3>
+        <div className="fs-choice">
+          <button type="button" className={bonus ? 'on' : ''} onClick={() => setBonus(true)}><b>Con almas bonus</b><small>{exps.includes('rq') ? 'Greed, Gluttony, Guppy y las de Requiem' : 'Greed, Gluttony y Guppy'}</small></button>
+          <button type="button" className={!bonus ? 'on' : ''} onClick={() => setBonus(false)}><b>Sin</b><small>Solo las almas de los jefes</small></button>
+        </div>
+
+        <h3 className="fs-h3 fs-h3row"><span><span className="fs-step">3</span>Expansiones</span>
+          <span className="fs-quick">
+            <button type="button" onClick={() => setE(EXPS.map((x) => x.k))}>Todas</button>
+            <button type="button" onClick={() => setE([])}>Ninguna</button>
+          </span>
+        </h3>
+        <p className="fs-mini">Sus cartas se mezclan con las del juego base.</p>
+        <div className="fs-sw-list">
+          {EXPS.map((x) => {
+            const on = exps.includes(x.k);
+            return (
+              <Fragment key={x.k}>
+                <button type="button" role="switch" aria-checked={on} className={`fs-sw ${on ? 'on' : ''}`} onClick={() => toggle(x.k)}>
+                  <span className="fs-sw-t"><b>{x.name}</b><small>{x.sub} · +{extra(x.k)} cartas</small></span>
+                  <i className="fs-sw-k" aria-hidden="true" />
                 </button>
-              ))}
-            </div>
-            <button type="button" className="btn" onClick={() => send(api, view, { t: 'setup', mode, bonus, exps })}>Empezar</button>
-          </>
-        ) : <p className="fs-wait">El anfitrión está eligiendo cómo se juega…</p>}
+                {hasRooms && x.k === (exps.includes('rq') ? 'rq' : 'wz') && (
+                  <button type="button" role="switch" aria-checked={rooms} className={`fs-sw sub ${rooms ? 'on' : ''}`} onClick={() => setR(!rooms)}>
+                    <span className="fs-sw-t"><b>{rooms ? 'Con habitaciones' : 'Sin habitaciones'}</b><small>{rooms ? 'Cartas apaisadas que cambian las reglas para todos (Requiem y Warp Zone). Tocá para sacarlas.' : 'El resto de la expansión queda igual. Tocá para volver a ponerlas.'}</small></span>
+                    <i className="fs-sw-k" aria-hidden="true" />
+                  </button>
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
+
+        <div className="fs-summary">
+          <b>Se juega con</b>
+          <p>Juego base{names.length ? ` + ${names.join(', ')}` : ''}{hasRooms ? (rooms ? ', con habitaciones' : ', sin habitaciones') : ''}{bonus ? ', con almas bonus' : ''}.</p>
+          <small>{n('char')} personajes · {n('loot')} loot · {n('treasure')} tesoros · {n('monster')} monstruos{hasRooms && rooms ? ` · ${n('room')} habitaciones` : ''}</small>
+        </div>
+        <button type="button" className="btn" onClick={() => send(api, view, { t: 'setup', mode, bonus, exps, rooms: hasRooms ? rooms : true })}>Empezar</button>
       </section>
     </div>
   );
@@ -412,26 +449,89 @@ function ItemCard({ it, w, onTap, sel }: { it: ItemView; w: number; onTap?: () =
 }
 
 // ---------- la pila ----------
-function Stack({ view, api }: P) {
-  const items = view.stack.slice().reverse();
+const BY_NAME: Record<string, string> = {};
+for (const c of ALL) if (!(c.name in BY_NAME)) BY_NAME[c.name] = c.id;
+/** La carta que hizo tirar el dado ("Black Rune", "Black Rune (otra vez)"). */
+const rollSrc = (label: string): string | null => BY_NAME[label.replace(/ \(otra vez\)$/, '')] ?? null;
+/** La tabla de una carta que dice "Tirá. 1-2: … 3-4: …". */
+export function rollTable(text: string): { lo: number; hi: number; t: string }[] {
+  const re = /(?:^|[\s.(])([1-6])(?:\s*[-–]\s*([1-6]))?(\+)?:\s/g;
+  const hits: { lo: number; hi: number; at: number; end: number }[] = [];
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const lo = Number(m[1]);
+    hits.push({ lo, hi: m[3] ? 6 : m[2] ? Number(m[2]) : lo, at: m.index, end: m.index + m[0].length });
+  }
+  return hits.map((h, i) => {
+    let t = text.slice(h.end, hits[i + 1]?.at ?? text.length).trim();
+    if (!hits[i + 1]) { const cut = t.search(/\.\s+[A-ZÁÉÍÓÚ¡¿]/); if (cut >= 0) t = t.slice(0, cut); }
+    return { lo: h.lo, hi: h.hi, t: t.replace(/[.\s]+$/, '') };
+  });
+}
+/** "Tu tirada por Black Rune", "Tirada de Ana de ataque contra Monstro". */
+function rollTitle(s: StackView, api: GameApi) {
+  const who = s.p === api.me ? 'Tu tirada' : `Tirada de ${api.name(s.p)}`;
+  return s.label.startsWith('Tirada de ataque') ? `${who} de ataque${s.label.slice('Tirada de ataque'.length)}` : `${who} por ${fmt(api, s.label)}`;
+}
+const KIND: Record<StackView['k'], string> = { loot: 'loot', abil: 'habilidad', roll: 'tirada', attack: 'ataque', buy: 'compra', end: 'fin del turno' };
+/** Lo que pasa con una tirada: la fila de la tabla que le toca, o si pega en un combate. */
+function RollFx({ s, view, api, short }: P & { s: StackView; short?: boolean }) {
+  const v = s.v ?? 0;
+  const m = view.combat && s.label.startsWith('Tirada de ataque') ? view.mons.find((x) => x.uid === view.combat!.mon) : null;
+  if (m) {
+    const hit = m.ev != null && v >= m.ev;
+    const a = view.players.find((p) => p.id === s.p);
+    return <p className={`fs-rfx ${hit ? 'good' : 'bad'}`}>{hit ? `Pega (necesitaba ${m.ev} o más): ${def(m.id).name} recibe ${a?.atk ?? 1} de daño.` : `Falla (necesitaba ${m.ev} o más): ${s.p === api.me ? 'recibís' : `${api.name(s.p)} recibe`} ${m.atk} de daño.`}</p>;
+  }
+  const src = s.src ?? rollSrc(s.label);
+  const tab = src ? rollTable(def(src).text) : [];
+  if (!tab.length) return null;
+  const cur = tab.find((r) => v >= r.lo && v <= r.hi);
+  if (short) return <p className="fs-rfx good">Con {v}: <b>{cur ? cur.t : 'no pasa nada'}</b></p>;
   return (
-    <section className="fs-sec fs-stack-sec">
-      <h2 className="fs-h">La pila <small>se resuelve de arriba hacia abajo</small></h2>
-      <div className="fs-stack">{items.map((s, i) => <StackRow key={s.uid} s={s} i={i} view={view} api={api} />)}</div>
+    <div className="fs-rtab">
+      <p className="fs-rfx good">{cur ? <>Con {v}: <b>{cur.t}</b></> : <>Con {v}: no pasa nada</>}</p>
+      <div className="fs-rrows">
+        {tab.map((r) => <span key={r.lo} className={r === cur ? 'on' : ''}><b>{r.lo === r.hi ? r.lo : `${r.lo}-${r.hi}`}</b> {r.t}</span>)}
+      </div>
+      <small className="fs-mini">Si alguien cambia el número (re-roleo, +1…), cambia lo que pasa.</small>
+    </div>
+  );
+}
+function Stack({ view, api }: P) {
+  return (
+    <section className="fs-sec fs-stack-sec" data-tour="stack">
+      <h2 className="fs-h">La pila <small>lo de arriba se resuelve primero</small></h2>
+      <Pile view={view} api={api} />
     </section>
   );
 }
-function StackRow({ s, i, view, api }: P & { s: StackView; i: number }) {
+/** La pila completa, de arriba (lo último jugado, se resuelve primero) hacia abajo. */
+function Pile({ view, api, skipTop }: P & { skipTop?: boolean }) {
+  const items = view.stack.slice().reverse();
   return (
-    <div className={`fs-st ${i === 0 ? 'top' : ''}`}>
-      <span className="fs-st-n">{i + 1}</span>
-      {s.k === 'roll' ? <Die v={s.v ?? 1} s={40} key={`${s.uid}-${s.v}`} /> : s.id ? <Card id={s.id} w={42} /> : <span className="fs-st-ico">{s.k === 'end' ? '⏹' : s.k === 'buy' ? '¢' : '⚔'}</span>}
+    <ol className="fs-stack">
+      {items.map((s, i) => (i === 0 && skipTop ? null : <StackRow key={s.uid} s={s} i={i} under={items[i + 1] ?? null} view={view} api={api} />))}
+    </ol>
+  );
+}
+function StackRow({ s, i, under, view, api }: P & { s: StackView; i: number; under: StackView | null }) {
+  const src = s.k === 'roll' ? s.src ?? rollSrc(s.label) : null;
+  const who = s.p === api.me ? 'Vos' : api.name(s.p);
+  return (
+    <li className={`fs-st ${i === 0 ? 'top' : ''}`}>
+      <span className="fs-st-n">{i === 0 ? '1º' : `${i + 1}º`}</span>
+      <Ficha look={api.look(s.p)} s={26} />
+      {s.k === 'roll' ? <><Die v={s.v ?? 1} s={40} key={`${s.uid}-${s.v}`} />{src && <Card id={src} w={34} />}</> : s.id ? <Card id={s.id} w={42} /> : <span className="fs-st-ico">{s.k === 'end' ? '⏹' : s.k === 'buy' ? '¢' : '⚔'}</span>}
       <span className="fs-st-t">
-        <b>{fmt(api, s.label)}</b>
-        <small>{s.k === 'roll' ? `${s.p === api.me ? 'Tu tirada' : `Tirada de ${api.name(s.p)}`}${s.v !== s.base ? ` · sacó ${s.base}` : ''}` : `${s.p === api.me ? 'Vos' : api.name(s.p)}`}</small>
+        <b>{s.k === 'roll' ? `${rollTitle(s, api)}: ${s.v}` : fmt(api, s.label)}</b>
+        <small>
+          {s.k === 'roll' ? <>{who} · tirada{s.v !== s.base ? ` · sacó ${s.base}, quedó ${s.v}` : ''}</> : <>{who} · {KIND[s.k]}</>}
+          {under && !s.label.includes('→') && <> · <i>responde a {under.k === 'roll' ? (under.p === api.me ? 'tu tirada' : `la tirada de ${api.name(under.p)}`) : fmt(api, under.label)}</i></>}
+        </small>
+        {s.k === 'roll' && <RollFx s={s} view={view} api={api} short={i > 0} />}
       </span>
-      {i === 0 && view.win && <span className="fs-st-win">⏳</span>}
-    </div>
+      {i === 0 && view.win && <span className="fs-st-win" title="Esperando respuestas">⏳</span>}
+    </li>
   );
 }
 function Die({ v, s = 64 }: { v: number | string; s?: number }) {
@@ -732,7 +832,7 @@ function Respond({ view, api, now }: P & { now: number }) {
   const [pick, setPick] = useState<string | null>(null);
   const loot = view.mine?.hand.filter((c) => view.can.loot.includes(c.uid)) ?? [];
   const uses = view.can.use.map((u) => ({ ...u, it: me!.items.find((x) => x.uid === u.uid)! })).filter((u) => u.it);
-  const combat = view.combat && top.k === 'roll' ? view.mons.find((m) => m.uid === view.combat!.mon) : null;
+  const combat = view.combat && top.k === 'roll' && top.label.startsWith('Tirada de ataque') ? view.mons.find((m) => m.uid === view.combat!.mon) : null;
   const passed = view.can.passed;
   return (
     <div className="fs-resp">
@@ -748,16 +848,21 @@ function Respond({ view, api, now }: P & { now: number }) {
             <div>
               <Die v={top.v ?? 1} s={72} key={`${top.uid}-${top.v}`} />
               {top.base !== top.v && <small className="fs-mute">Sacó {top.base}</small>}
-              {combat && combat.ev != null && <b className={(top.v ?? 0) >= combat.ev ? 'fs-hit' : 'fs-miss'}>{(top.v ?? 0) >= combat.ev ? (top.p === api.me ? '¡Le pegás!' : '¡Le pega!') : 'Falla'}</b>}
             </div>
           </div>
         ) : top.id ? <Card id={top.id} w={110} /> : null}
         <div className="fs-played-t">
-          <b>{fmt(api, top.label)}</b>
-          <span>{top.k === 'roll' ? `${top.p === api.me ? 'Tu tirada' : `Tirada de ${api.name(top.p)}`}${combat?.ev != null ? ` · necesita ${combat.ev} o más` : ''}` : top.p === api.me ? 'Lo jugaste vos' : `Lo jugó ${api.name(top.p)}`}</span>
-          {below.length > 0 && <small>Abajo en la pila: {below.map((s) => fmt(api, s.label)).join(' · ')}</small>}
+          <b>{top.k === 'roll' ? rollTitle(top, api) : fmt(api, top.label)}</b>
+          <span className="fs-who"><Ficha look={api.look(top.p)} s={20} />{top.k === 'roll' ? (top.p === api.me ? 'Tiraste vos' : `Tiró ${api.name(top.p)}`) : top.p === api.me ? 'Lo jugaste vos' : `Lo jugó ${api.name(top.p)}`}{below[0] && !top.label.includes('→') ? ` · responde a ${below[0].k === 'roll' ? (below[0].p === api.me ? 'tu tirada' : `la tirada de ${api.name(below[0].p)}`) : fmt(api, below[0].label)}` : ''}</span>
         </div>
       </div>
+      {top.k === 'roll' && <RollFx s={top} view={view} api={api} />}
+      {below.length > 0 && (
+        <div className="fs-resp-pile">
+          <h4 className="fs-zl">Después, en orden ({below.length})</h4>
+          <Pile view={view} api={api} skipTop />
+        </div>
+      )}
       {(loot.length > 0 || uses.length > 0) && !passed && (
         <>
           <h4 className="fs-zl">Podés responder con</h4>

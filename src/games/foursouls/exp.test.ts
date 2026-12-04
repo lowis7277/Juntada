@@ -27,10 +27,10 @@ function ans(st: State, p: string, pick: string[] | ((o: string[]) => string[]))
   return ok;
 }
 const ALLX: Exp[] = EXPS.map((x) => x.k);
-function game(n = 2, exps: Exp[] = ALLX, chars: string[] = [], rnd = seeded(5)): State {
+function game(n = 2, exps: Exp[] = ALLX, chars: string[] = [], rnd = seeded(5), rooms = true): State {
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n);
   const st = create(ids, { debug: true });
-  A(st, 'a', { t: 'setup', mode: 'free', bonus: true, exps });
+  A(st, 'a', { t: 'setup', mode: 'free', bonus: true, exps, rooms });
   ids.forEach((p, i) => ans(st, p, (ks) => [chars[i] ?? ks[Math.floor(rnd() * ks.length)]]));
   return st;
 }
@@ -87,13 +87,19 @@ describe('Four Souls: expansiones, cartas', () => {
     expect(st.rooms[0]).toHaveLength(1);
     expect(st.bonus.map((b) => b.id)).toContain('s/soul-of-envy');
   });
+  it('Requiem sin habitaciones: no hay mazo ni espacio de habitación', () => {
+    const st = game(2, ['rq', 'wz'], [], seeded(5), false);
+    expect(st.rooms.flat()).toHaveLength(0);
+    expect(st.decks.room).toHaveLength(0);
+    expect(st.decks.monster.length).toBeGreaterThan(0);
+  });
 });
 
 // ---------- partidas al azar con expansiones ----------
-function randomGames(exps: Exp[], seeds: number) {
+function randomGames(exps: Exp[], seeds: number, rooms = true) {
   for (let seed = 1; seed <= seeds; seed++) {
     __setRng(seeded(seed * 7 + exps.length));
-    const st = game(2 + (seed % 5), exps, [], seeded(seed * 13));
+    const st = game(2 + (seed % 5), exps, [], seeded(seed * 13), rooms);
     const start = new Set(uids(st));
     let seen = new Map<string, string[]>();
     let logAt = 0;
@@ -144,5 +150,6 @@ function randomGames(exps: Exp[], seeds: number) {
 }
 describe('Four Souls: expansiones, partidas al azar', () => {
   for (const x of ALLX) it(`solo ${x}: nunca se rompe y las cartas se conservan`, { timeout: 600000 }, () => randomGames([x], Number(ENV.FS_SEEDS ?? 4)));
+  it('todas juntas sin habitaciones: nunca se rompe', { timeout: 600000 }, () => randomGames(ALLX, Number(ENV.FS_SEEDS ?? 4), false));
   it('todas juntas: nunca se rompe y las cartas se conservan', { timeout: 600000 }, () => randomGames(ALLX, Number(ENV.FS_SEEDS ?? 8)));
 });

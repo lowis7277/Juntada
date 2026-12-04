@@ -58,10 +58,10 @@ export function scene(st: State, me: PlayerId, k: SceneK): boolean {
 
   if (k === 'fight') {
     st.P[me].cents = 12;
-    loot(me, 'l/bomb', 'l/dice-shard', 'l/a-nickel', 'l/ii-the-high-priestess', 'l/xiv-temperance');
+    loot(me, 'l/bomb', 'l/pills-2', 'l/dice-shard', 'l/a-nickel', 'l/ii-the-high-priestess', 'l/xiv-temperance');
     item(me, 't/spoon-bender', 't/the-d100');
     mons('m/fly', 'm/monstro');
-    for (const q of others) loot(q, 'l/butter-bean', 'l/soul-heart');
+    for (const q of others) loot(q, 'l/butter-bean', 'l/soul-heart', 'l/dice-shard');
   }
   if (k === 'respond') {
     // Le toca a otro: cambiá de jugador en la barra de arriba, atacá con él y respondé con vos.

@@ -164,7 +164,8 @@ export interface State {
   P: Record<PlayerId, Pl>;
   phase: Phase;
   /** Opciones de la partida (las elige el anfitrión al empezar). */
-  opts: { mode: 'free' | 'three'; bonus: boolean; exps: Exp[] };
+  /** rooms: con las habitaciones de Requiem y Warp Zone (se pueden sacar). */
+  opts: { mode: 'free' | 'three'; bonus: boolean; exps: Exp[]; rooms: boolean };
   /** A quién le toca. */
   cur: number;
   turnNo: number;
@@ -259,7 +260,7 @@ export function newPl(char: string): Pl {
 
 export function create(ids: PlayerId[], opts: { debug: boolean }): State {
   const st: State = {
-    debug: opts.debug, seats: ids.slice(), P: {}, phase: 'setup', opts: { mode: 'three', bonus: true, exps: [] },
+    debug: opts.debug, seats: ids.slice(), P: {}, phase: 'setup', opts: { mode: 'three', bonus: true, exps: [], rooms: true },
     cur: 0, turnNo: 0,
     turn: freshTurn(),
     decks: { loot: [], treasure: [], monster: [], room: [] }, disc: { loot: [], treasure: [], monster: [], room: [] },
@@ -279,7 +280,7 @@ export function buildDecks(st: State) {
   st.decks.loot = rshuffle(pool('loot', x).flatMap((c) => Array.from({ length: c.n ?? 1 }, () => mk(c))));
   st.decks.treasure = rshuffle(pool('treasure', x).map(mk));
   st.decks.monster = rshuffle(pool('monster', x).map(mk));
-  st.decks.room = rshuffle(pool('room', x).map(mk));
+  st.decks.room = st.opts.rooms ? rshuffle(pool('room', x).map(mk)) : [];
   st.out = x.includes('rq') ? [mk(CARD['m/the-harbingers'])] : [];
   st.seq = Math.max(st.seq, n);
 }

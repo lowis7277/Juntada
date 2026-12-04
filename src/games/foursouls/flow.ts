@@ -47,7 +47,10 @@ export function ask(st: State, j: Job, a: AskIn, p: PlayerId = j.p) {
 export function roll(st: State, j: Job, why: string, p: PlayerId = j.p, atk = false) {
   const u = uid(st, 'r');
   j.wait = u;
-  now_(st, job('throw', p, { u, why, atk }), j);
+  // La carta que hace tirar (para mostrar su tabla): el loot jugado, el objeto usado o la carta del trabajo.
+  const d = j.d ?? {};
+  const src: string | undefined = d.card?.id ?? (typeof d.item === 'string' ? (findItem(st, d.item)?.it ? behave(findItem(st, d.item)!.it) : undefined) : undefined) ?? (typeof d.id === 'string' ? d.id : undefined);
+  now_(st, job('throw', p, { u, why, atk, src }), j);
 }
 H.throw = (st, j) => {
   const { u, why, atk } = j.d as { u: string; why: string; atk: boolean };
@@ -77,7 +80,7 @@ H.throw = (st, j) => {
   const mod = rollMod(st, p, atk);
   P.t.rolls = (P.t.rolls ?? 0) + 1;
   if (atk) { P.t.atkRolls = (P.t.atkRolls ?? 0) + 1; delete P.t.nAtk; }
-  const it: SItem = { uid: u, k: 'roll', p, label: why, d: { mod }, base, v: clamp(base + mod), atk };
+  const it: SItem = { uid: u, k: 'roll', p, label: why, d: { mod, src: j.d.src }, base, v: clamp(base + mod), atk };
   pushStack(st, it);
   log(st, `${nm(p)} tira: ${it.v}${it.v !== base ? ` (sacó ${base})` : ''}.`);
   bump(st, 'roll', p, { v: it.v });

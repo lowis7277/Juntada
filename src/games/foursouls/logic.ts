@@ -22,7 +22,7 @@ export type { State } from './engine';
 export { __setNow, __setRng } from './engine';
 
 export type Action =
-  | { t: 'setup'; ti: number; mode: 'free' | 'three'; bonus: boolean; exps?: Exp[] }
+  | { t: 'setup'; ti: number; mode: 'free' | 'three'; bonus: boolean; exps?: Exp[]; rooms?: boolean }
   | { t: 'ans'; id: number; pick: string[]; cancel?: boolean }
   | { t: 'loot'; ti: number; uid: string }
   | { t: 'use'; ti: number; uid: string; ab: number }
@@ -209,7 +209,7 @@ function doAction(st: State, p: PlayerId, a: Exclude<Action, { t: 'ans' } | { t:
     case 'setup': {
       if (st.phase !== 'setup' || !ctx.isHost) return false;
       const exps = Array.isArray(a.exps) ? EXPS.map((x) => x.k).filter((k) => a.exps!.includes(k)) : [];
-      st.opts = { mode: a.mode === 'free' ? 'free' : 'three', bonus: !!a.bonus, exps };
+      st.opts = { mode: a.mode === 'free' ? 'free' : 'three', bonus: !!a.bonus, exps, rooms: a.rooms !== false };
       E.buildDecks(st);
       startPick(st);
       return true;
@@ -366,7 +366,7 @@ export interface PlayerView {
   /** Su mano, solo si vos tenés Guppy's Eye y no es tuya. */
   shown: string[] | null;
 }
-export interface StackView { uid: string; k: E.SItem['k']; p: PlayerId; id: string | null; label: string; v: number | null; base: number | null }
+export interface StackView { uid: string; k: E.SItem['k']; p: PlayerId; id: string | null; label: string; v: number | null; base: number | null; src: string | null }
 export interface View {
   me: PlayerId;
   ti: number;
@@ -464,7 +464,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     discTop: { loot: st.disc.loot.at(-1)?.id ?? null, treasure: st.disc.treasure.at(-1)?.id ?? null, monster: st.disc.monster.at(-1)?.id ?? null },
     discN: { loot: st.disc.loot.length, treasure: st.disc.treasure.length, monster: st.disc.monster.length },
     bonus: st.bonus.map((b) => b.id),
-    stack: st.stack.map((s) => ({ uid: s.uid, k: s.k, p: s.p, id: s.id ?? null, label: s.label, v: s.v ?? null, base: s.base ?? null })),
+    stack: st.stack.map((s) => ({ uid: s.uid, k: s.k, p: s.p, id: s.id ?? null, label: s.label, v: s.v ?? null, base: s.base ?? null, src: s.k === 'roll' && typeof s.d.src === 'string' ? s.d.src : null })),
     win: st.win ? { ...st.win, passed: st.win.passed.slice() } : null,
     combat: st.combat ? { ...st.combat, last: st.combat.last ? { ...st.combat.last } : undefined, mod: rollMod(st, st.combat.p, true) } : null,
     turn: { atk: st.turn.atk, buy: st.turn.buy, must: st.turn.must, mustDeck: st.turn.mustDeck, manual: st.turn.manual, rolledAtk: st.turn.rolledAtk },

@@ -83,10 +83,10 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 
 /* ---------- pila ---------- */
 .fs-stack-sec{border-color:rgba(245,196,81,.4)}
-.fs-stack{display:flex;flex-direction:column;gap:6px}
+.fs-stack{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
 .fs-st{display:flex;gap:8px;align-items:center;background:var(--fs-panel);border-radius:12px;padding:6px;animation:fs-in .35s var(--ease-pop)}
 .fs-st.top{outline:2px solid var(--fs-gold)}
-.fs-st-n{font:14px "Lilita One";color:var(--fs-gold);width:16px;text-align:center}
+.fs-st-n{font:13px "Lilita One";color:var(--fs-gold);width:20px;text-align:center;flex:none}
 .fs-st-ico{width:42px;height:42px;display:grid;place-items:center;font-size:20px;background:var(--fs-panel2);border-radius:8px}
 .fs-st-t{display:flex;flex-direction:column;flex:1;line-height:1.2}
 .fs-st-t b{font-size:14px}
@@ -159,8 +159,6 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-choice button{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;border:1px solid var(--fs-line);background:var(--fs-panel);color:inherit;font:inherit;cursor:pointer;text-align:left}
 .fs-choice button small{font-size:12px;color:var(--fs-mute);font-weight:700}
 .fs-choice button.on{border-color:var(--fs-gold);background:rgba(245,196,81,.14)}
-.fs-exps{flex-wrap:wrap}
-.fs-exps button{flex:1 1 calc(50% - 4px)}
 .fs-setup .btn{width:100%;margin-top:12px}
 
 /* ---------- registro y avisos ---------- */
@@ -242,3 +240,31 @@ body:has(.fs-page){background:radial-gradient(120% 60% at 50% 0,#3a1d14 0,#1a0f0
 .fs-noart{display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:5/7;width:100%;padding:6px;border-radius:8px;background:var(--fs-panel);border:1px solid var(--fs-line);font-weight:800;font-size:12px}
 .fs-shown{margin:0 8px 8px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:rgba(245,196,81,.08);border:1px dashed var(--fs-line)}
 .fs-shown b{font-size:13px}
+.fs-step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--fs-gold);color:#2a1a08;font:800 13px system-ui;margin-right:8px;vertical-align:2px}
+.fs-h3row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-quick{display:flex;gap:6px}
+.fs-quick button{font:700 12px system-ui;padding:6px 10px;border-radius:999px;border:1px solid var(--fs-line);background:var(--fs-panel);color:inherit;cursor:pointer}
+.fs-sw-list{display:flex;flex-direction:column;gap:6px}
+.fs-sw{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:14px;border:1px solid var(--fs-line);background:var(--fs-panel);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px}
+.fs-sw.on{border-color:var(--fs-gold);background:rgba(245,196,81,.12)}
+.fs-sw.sub{margin-left:18px;width:calc(100% - 18px);border-style:dashed}
+.fs-sw-t{flex:1;display:flex;flex-direction:column;gap:2px}
+.fs-sw-t small{font-size:12px;color:var(--fs-mute);font-weight:700}
+.fs-sw-k{flex:none;width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;transition:background .15s}
+.fs-sw-k::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s var(--ease-out)}
+.fs-sw.on .fs-sw-k{background:var(--fs-gold)}
+.fs-sw.on .fs-sw-k::after{transform:translateX(18px)}
+.fs-summary{margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--fs-line)}
+.fs-summary p{margin:4px 0}
+.fs-summary small{color:var(--fs-mute);font-weight:700;font-size:12px}
+.fs-st-t i{font-style:normal;color:var(--fs-ink)}
+.fs-rfx{margin:6px 0 0;padding:6px 8px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.3}
+.fs-rfx.good{background:rgba(245,196,81,.14);border:1px solid rgba(245,196,81,.45)}
+.fs-rfx.bad{background:rgba(229,72,77,.14);border:1px solid rgba(229,72,77,.45)}
+.fs-rtab{display:flex;flex-direction:column;gap:6px}
+.fs-rrows{display:flex;flex-direction:column;gap:3px}
+.fs-rrows span{font-size:12px;font-weight:700;color:var(--fs-mute);padding:3px 6px;border-radius:8px}
+.fs-rrows span b{display:inline-block;min-width:26px;color:inherit}
+.fs-rrows span.on{color:inherit;background:rgba(245,196,81,.18)}
+.fs-who{display:flex;align-items:center;gap:6px}
+.fs-resp-pile{margin-top:4px}
