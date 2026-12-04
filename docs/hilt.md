@@ -1,6 +1,6 @@
 # Hilt — diseño
 
-Adaptación de **Hilt** (diseño de Dominique Ehrhard, editorial CMYK) a Juntada. Las reglas salen del reglamento oficial "How to play Hilt". El arte es propio de Juntada: no se usa nada del arte original.
+Adaptación de **Hilt** (diseño de Dominique Ehrhard, editorial CMYK) a Juntada. Las reglas salen del reglamento oficial "How to play Hilt". Desde diciembre de 2026 usa el **arte original** (cartas, dorso y fichas), recortado del mod de Tabletop Simulator "Hilt [Scripted]" que tiene Lowis, en `public/hl/` (`s/` chicas, `b/` grandes).
 
 De 3 a 6 jugadores, unos 30 minutos. Cada uno juega desde su celu con su mano; la mesa (filas de cartas, fichas, Favor) es pública.
 
@@ -15,7 +15,7 @@ Las cartas no se roban entre batallas: quedarse sin cartas (o ser el último con
 - **Mazo de 96 cartas** más la carta **Favor** (97 en total).
   - Fuerza: 15 × `1`, y 8 × cada `2`, `3`, `4`, `5`, `6`, `10`.
   - Destino: 15 × Bait, 6 × Fury, 3 × Legend, 3 × Winter, 3 × Crows, 3 × Doves.
-- **30 fichas**: 10 rojas, 10 azules y 10 doradas.
+- **30 fichas**: 10 rosas (flor), 10 blancas (rueda) y 10 naranjas (sol), como las del juego original. En el código siguen llamándose `rojo`, `azul` y `oro`.
 
 ## Preparación
 
@@ -98,16 +98,17 @@ Resultado de la partida: `fichas + 1 si ganó`. Así el ganador siempre queda ar
 
 ## Pantalla
 
-La pantalla simula la mesa, porque se juega en persona y así cada uno se ubica enseguida.
+La pantalla es una mesa con el paño violeta del juego original, aprobada por Lowis en una maqueta (2026-12-04).
 
-- **Vos abajo y los demás alrededor de una mesa de paño**, en el orden en que están sentados: el siguiente en sentido horario queda a tu izquierda. Cada asiento muestra el nombre, las cartas en la mano, las fichas, las cartas jugadas en chiquito y la fuerza. Tocar un asiento abre sus cartas en grande.
-- **En el centro** van la ficha en juego y el Winter, si hay.
-- **Arriba, una frase dice qué pasa**: de quién es el turno y quién va ganando. La fuerza de quien va ganando se resalta en dorado. "Va ganando" usa el mismo desempate que el final (`leader` en `logic.ts`).
+- **Los demás van en recuadros de dos columnas**, en el orden en que juegan después de vos (de izquierda a derecha y de arriba abajo). Cada recuadro muestra el nombre, cuántas cartas tiene en la mano (el dorso con el número, bien grande), el **Favor** (la carta en chiquito y la palabra, en naranja), las fichas, las cartas que jugó y la fuerza. Tocar un recuadro abre sus cartas en grande.
+- **En el centro** van la ficha en juego (grande, late despacito) y el Winter, si hay.
+- **Tu recuadro**, con borde rosa, queda abajo del centro con tus cartas jugadas más grandes.
+- **Arriba, una frase dice qué pasa**: de quién es el turno y quién va ganando. La fuerza de quien va ganando se resalta en naranja. "Va ganando" usa el mismo desempate que el final (`leader` en `logic.ts`).
 - **La mano queda fija abajo.** Tocar una carta la levanta y dice qué hace y qué pasaría si la jugás, por ejemplo "Vos: 16 → 19, pasás a ganar" (`preview` en `logic.ts`). Recién "Jugar" la baja. Si no se puede jugar, dice por qué.
 - **Mantener apretada cualquier carta**, de la mano o de la mesa, la abre en grande con su explicación (`src/components/Peek.tsx`). En la compu sirve el botón derecho.
-- **Cartas heráldicas:** las de fuerza son de pergamino con un escudo y el 10 es dorado. Las de destino son oscuras, con marco dorado, medallón, cinta con el nombre y un motivo propio (copos, llamas, luna…).
+- **Cartas:** las originales, con su proporción (382 × 613). Las de destino traen el texto en inglés; al mantenerlas apretadas se explican en castellano.
 - **Avisos:** cuando otro baja una carta de destino, se anuncia en grande unos segundos en todos los celus. Para eso, `last` guarda la última carta jugada, que es pública. Si ibas ganando y te pasan, la frase de arriba lo dice y el celu vibra.
-- **Animaciones:** la carta jugada cae sobre la fila, la fuerza cuenta hasta su valor nuevo, la ficha vuela al que ganó y las cartas entran a la mano al repartir. Con "reducir movimiento" activado en el celu, no se animan.
+- **Animaciones:** la carta jugada cae sobre la fila, la fuerza cuenta hasta su valor nuevo, la ficha cae sobre el recuadro del que ganó y las cartas entran a la mano al repartir. Con "reducir movimiento" activado en el celu, no se animan.
 - **El tutorial** (`tutorial.tsx`, con `src/components/Tutorial.tsx`) aparece la primera vez que el celu juega Hilt y se puede saltear. El botón "?" lo vuelve a abrir. La partida no lo espera.
 
 ## Acciones

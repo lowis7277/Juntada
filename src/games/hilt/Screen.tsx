@@ -1,13 +1,14 @@
-// Pantallas de Hilt como una mesa: vos abajo, los demás alrededor en el orden en que están sentados
-// (sentido horario), la ficha en juego en el centro y tu mano fija al pie. Cada celu ve solo su mano.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+// Pantallas de Hilt sobre el paño violeta del juego original: los demás en recuadros, en el orden en que
+// juegan después de vos, la ficha en juego en el centro, tu fila abajo y tu mano fija al pie.
+// Cada celu ve solo su mano.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { avisos } from '../../components/Avisos';
 import type { GameApi, PlayerId } from '../../core/types';
 import type { SoundName } from '../../lib/fx';
 import { Peek } from '../../components/Peek';
 import { Tutorial, useTutorial } from '../../components/Tutorial';
 import { fx } from '../../lib/fx';
-import { Back, CardFace, CardInfo, Chip, FateIcon, KIND_HINT, KIND_NAME } from './art';
+import { Back, CardFace, CardInfo, Chip, FavorMark, KIND_HINT, KIND_NAME, RATIO, preloadArt } from './art';
 import { COLOR_NAME, COLORS, chipTotal, isForce, kindOf, leader, preview, type Action, type CardId, type Color, type Table, type View } from './logic';
 import { TUTORIAL } from './tutorial';
 import './hilt.css';
@@ -35,9 +36,6 @@ function shortOf(v: View, me: PlayerId, id: CardId): string {
 }
 
 const tableOf = (v: View): Table | null => (v.battle ? { seats: v.seats, favor: v.favor, rows: v.battle.rows, winter: v.battle.winter } : null);
-
-/** Ángulos (en grados, 180 = izquierda, 270 = arriba, 360 = derecha) de los demás, según cuántos son. */
-const ANGLES: Record<number, number[]> = { 1: [270], 2: [215, 325], 3: [195, 270, 345], 4: [185, 240, 300, 355], 5: [180, 222, 270, 318, 360] };
 
 /** Cuánto se corre cada carta para que entren todas en `avail` px (encimadas si hace falta). */
 const fanStep = (n: number, w: number, avail: number, gap = 6) => (n <= 1 ? 0 : Math.min(w + gap, (avail - w) / (n - 1)));
@@ -105,6 +103,7 @@ export function Screen({ view, api }: P) {
   const [tuto, openTuto, closeTuto] = useTutorial('hilt');
   const myTurn = view.phase === 'battle' && view.battle?.turn === api.me;
   const [passedBy, seenPass] = useOvertaken(view, api.me);
+  useEffect(() => { preloadArt(); }, []);
   if (view.done) return <div className="hilt"><Final view={view} api={api} /><Log view={view} api={api} /></div>;
   return (
     <div className="hilt">
@@ -185,7 +184,7 @@ function FlashCard({ show, api }: { show: NonNullable<View['last']>; api: GameAp
   const k = kindOf(show.card);
   return (
     <div className="h-flash">
-      <CardFace id={show.card} w={110} />
+      <CardFace id={show.card} w={120} big />
       <p><b>{api.name(show.by)}</b> jugó <b>{KIND_NAME[k]}</b></p>
       <small>{KIND_HINT[k]}.</small>
     </div>
@@ -224,54 +223,57 @@ function Status({ view, api, passedBy, onSeen }: P & { passedBy: PlayerId | null
 
 function TableView({ view, api, onSeat, hit }: P & { onSeat: (p: PlayerId) => void; hit: boolean }) {
   const i = Math.max(0, view.seats.indexOf(api.me));
-  // Los demás en sentido horario desde vos: el siguiente queda a tu izquierda.
+  // Los demás en el orden en que juegan después de vos (sentido horario), de izquierda a derecha y de arriba abajo.
   const others = [...view.seats.slice(i + 1), ...view.seats.slice(0, i)];
-  const angles = ANGLES[others.length] ?? ANGLES[5];
   const t = tableOf(view);
   const L = t && view.phase === 'battle' ? leader(t) : view.battle?.result?.winner ?? null;
-  const pos = (p: PlayerId) => {
-    if (p === api.me) return { left: '50%', top: '90%' };
-    const a = (angles[others.indexOf(p)] * Math.PI) / 180;
-    return { left: `${50 + 38 * Math.cos(a)}%`, top: `${50 + 35 * Math.sin(a)}%` };
-  };
-  const won = view.phase === 'after' ? view.battle?.result?.winner : null;
+  const won = view.phase === 'after' ? view.battle?.result?.winner ?? null : null;
   return (
     <section className="h-table" aria-label="Mesa">
-      <div className="h-felt" />
-      {others.map((p) => <Seat key={p} view={view} api={api} p={p} lead={L === p} onOpen={() => onSeat(p)} style={pos(p)} />)}
+      <div className={`h-seats n${others.length}`}>
+        {others.map((p) => <Seat key={p} view={view} api={api} p={p} lead={L === p} won={won === p} onOpen={() => onSeat(p)} />)}
+      </div>
       <Center view={view} api={api} />
-      <Me view={view} api={api} lead={L === api.me} hit={hit} />
-      {won && view.chip && (
-        <span key={view.battleNo} className="h-fly" style={{ '--x': pos(won).left, '--y': pos(won).top } as CSSProperties} aria-hidden="true">
-          <Chip color={view.chip} size={30} />
-        </span>
-      )}
+      <Me view={view} api={api} lead={L === api.me} hit={hit} won={won === api.me} />
     </section>
   );
 }
 
-function Seat({ view, api, p, lead, onOpen, style }: P & { p: PlayerId; lead: boolean; onOpen: () => void; style: CSSProperties }) {
+/** Fichas de un jugador, una por color con cuántas tiene. */
+function Chips({ view, p, size }: P & { p: PlayerId; size: number }) {
+  return <>{COLORS.map((c) => view.chips[p][c] > 0 && <Chip key={c} color={c} n={view.chips[p][c]} size={size} />)}</>;
+}
+
+/** La ficha que se acaba de ganar, que cae sobre el recuadro del ganador. */
+function WonChip({ view }: { view: View }) {
+  return view.chip ? <span key={view.battleNo} className="h-won" aria-hidden="true"><Chip color={view.chip} size={40} /></span> : null;
+}
+
+function Seat({ view, api, p, lead, won, onOpen }: P & { p: PlayerId; lead: boolean; won: boolean; onOpen: () => void }) {
   const b = view.battle;
   const row = b?.rows[p] ?? [];
   const turn = view.phase === 'battle' && b?.turn === p;
   const passed = !!b?.passed[p] && view.phase === 'battle';
-  const step = fanStep(row.length, 20, 66, 3);
+  const w = 30;
+  const step = fanStep(row.length, w, 104, 3);
   return (
-    <button type="button" className={`h-seat ${turn ? 'turn' : ''} ${passed ? 'passed' : ''} ${lead ? 'lead' : ''}`} style={style} onClick={onOpen}
-      aria-label={`${api.name(p)}: ${view.counts[p]} cartas en la mano${b ? `, fuerza ${b.totals[p]}` : ''}. Tocá para ver sus cartas.`}>
-      <span className="hs-name">{view.favor === p && <FateIcon k="favor" s={12} />}{api.name(p)}</span>
+    <button type="button" className={`h-seat ${turn ? 'turn' : ''} ${passed ? 'passed' : ''} ${lead ? 'lead' : ''}`} onClick={onOpen}
+      aria-label={`${api.name(p)}: ${view.counts[p]} cartas en la mano${view.favor === p ? ', tiene el Favor' : ''}${b ? `, fuerza ${b.totals[p]}` : ''}. Tocá para ver sus cartas.`}>
+      <span className="hs-head">
+        <span className="hs-name">{api.name(p)}</span>
+        <span className="hs-hand" title="Cartas en la mano"><Back w={18} /><b>{view.counts[p]}</b></span>
+      </span>
       <span className="hs-meta">
-        <span className="hs-hand"><Back s={9} />{view.counts[p]}</span>
-        {COLORS.map((c) => view.chips[p][c] > 0 && <Chip key={c} color={c} n={view.chips[p][c]} size={11} />)}
+        {view.favor === p && <FavorMark w={19} />}
+        <Chips view={view} api={api} p={p} size={17} />
       </span>
       {b && (
         <span className="hs-row">
-          <span className="hs-cards">
-            {row.map((id, k) => <span key={id + k} className={view.last?.card === id ? 'h-in' : ''} style={{ marginLeft: k ? step - 20 : 0 }}><CardFace id={id} w={20} /></span>)}
-          </span>
-          <Count n={b.totals[p]} />
+          {row.map((id, k) => <span key={id + k} className={view.last?.card === id ? 'h-in' : ''} style={{ marginLeft: k ? step - w : 0 }}><CardFace id={id} w={w} /></span>)}
         </span>
       )}
+      {b && <Count n={b.totals[p]} />}
+      {won && <WonChip view={view} />}
       {turn && <i className="hs-tag">Turno</i>}
       {passed && <i className="hs-tag dim">Pasó</i>}
     </button>
@@ -280,35 +282,44 @@ function Seat({ view, api, p, lead, onOpen, style }: P & { p: PlayerId; lead: bo
 
 function Center({ view, api }: P) {
   const b = view.battle;
+  const r = b?.result;
   return (
     <div className="h-center">
-      {view.phase === 'after' && b?.result?.winner
-        ? <><span className="hc-pending gone" /><small>{b.result.winner === api.me ? '¡Para vos!' : `Para ${api.name(b.result.winner)}`}</small></>
-        : view.phase === 'pick' || !view.chip
-        ? <><span className="hc-pending">?</span><small>{view.can.pick.length ? 'Elegí la ficha' : `Elige ${api.name(view.favor)}`}</small></>
-        : (
-          <>
-            <span className="hc-chip"><Chip color={view.chip} size={34} /></span>
-            <small>Ficha en juego</small>
-          </>
-        )}
+      <div className="hc-slot">
+        {view.phase === 'after' && r?.winner
+          ? <><span className="hc-pending gone" /><small>{r.winner === api.me ? '¡Para vos!' : `Para ${api.name(r.winner)}`}</small></>
+          : view.phase === 'pick' || !view.chip
+          ? <><span className="hc-pending">?</span><small>{view.can.pick.length ? 'Elegí la ficha' : `Elige ${api.name(view.favor)}`}</small></>
+          : <><span key={view.chip + view.battleNo} className="hc-chip"><Chip color={view.chip} size={56} /></span><small>Ficha en juego</small></>}
+      </div>
+      {view.phase === 'battle' && <span className="hc-dir" aria-label="Se juega en este orden, empezando arriba a la izquierda">↻</span>}
       {b?.winter && (
-        <Peek className={`hc-winter ${view.last?.card === b.winter.id ? 'h-in' : ''}`} label="Winter en el centro" info={<CardInfo id={b.winter.id} now={`La jugó ${who(api, b.winter.by)}.`} />}>
-          <CardFace id={b.winter.id} w={28} />
-        </Peek>
+        <div className="hc-slot">
+          <Peek className={`hc-winter ${view.last?.card === b.winter.id ? 'h-in' : ''}`} label="Winter en el centro" info={<CardInfo id={b.winter.id} now={`La jugó ${who(api, b.winter.by)}.`} />}>
+            <CardFace id={b.winter.id} w={40} />
+          </Peek>
+          <small>Winter de {who(api, b.winter.by)}</small>
+        </div>
       )}
-      {view.phase === 'battle' && <small className="hc-dir" aria-label="Se juega en sentido horario">↻</small>}
     </div>
   );
 }
 
-function Me({ view, api, lead, hit }: P & { lead: boolean; hit: boolean }) {
+function Me({ view, api, lead, hit, won }: P & { lead: boolean; hit: boolean; won: boolean }) {
   const b = view.battle;
   const row = b?.rows[api.me] ?? [];
-  const w = 30;
-  const step = fanStep(row.length, w, 190, 4);
+  const width = useWidth();
+  const w = 46;
+  const step = fanStep(row.length, w, Math.min(width, 520) - 100, 4);
+  const turn = b?.turn === api.me && view.phase === 'battle';
   return (
-    <div className={`h-me ${lead ? 'lead' : ''} ${hit ? 'hit' : ''} ${b?.turn === api.me && view.phase === 'battle' ? 'turn' : ''}`}>
+    <div className={`h-me ${lead ? 'lead' : ''} ${hit ? 'hit' : ''} ${turn ? 'turn' : ''}`}>
+      <div className="hs-head">
+        <span className="hs-name">Vos</span>
+        {view.favor === api.me && <FavorMark w={19} />}
+        <span className="hs-meta"><Chips view={view} api={api} p={api.me} size={18} /></span>
+        <span className="hs-hand" title="Cartas en tu mano"><Back w={18} /><b>{view.mine.length}</b></span>
+      </div>
       {b && (
         <div className="hm-row">
           {row.map((id, k) => (
@@ -319,13 +330,10 @@ function Me({ view, api, lead, hit }: P & { lead: boolean; hit: boolean }) {
           {row.length === 0 && <span className="sub">Tus cartas jugadas van acá</span>}
         </div>
       )}
-      <div className="hm-line">
-        {view.favor === api.me && <FateIcon k="favor" s={13} />}
-        <b>Vos</b>
-        {COLORS.map((c) => view.chips[api.me][c] > 0 && <Chip key={c} color={c} n={view.chips[api.me][c]} size={12} />)}
-        {b && <Count n={b.totals[api.me]} />}
-        {b?.passed[api.me] && view.phase === 'battle' && <i className="hs-tag dim">Pasaste</i>}
-      </div>
+      {b && <Count n={b.totals[api.me]} />}
+      {won && <WonChip view={view} />}
+      {turn && <i className="hs-tag">Te toca</i>}
+      {b?.passed[api.me] && view.phase === 'battle' && <i className="hs-tag dim">Pasaste</i>}
     </div>
   );
 }
@@ -340,8 +348,8 @@ function Dock({ view, api }: P) {
   useEffect(() => { if (sel && !view.mine.includes(sel)) setSel(null); }, [view.mine, sel]);
   useEffect(() => { if (!myTurn) setBait(false); }, [myTurn]);
 
-  const cw = 60;
-  const step = fanStep(hand.length, cw, Math.min(width, 520) - 28);
+  const cw = 68;
+  const step = fanStep(hand.length, cw, Math.min(width, 520) - 20, 4);
   const why = sel ? whyNot(view, api.me, sel) : null;
 
   const play = (card: CardId) => {
@@ -421,7 +429,7 @@ function Dock({ view, api }: P) {
     <div className="h-dock">
       <div className="hd-in">
         {info}
-        <div className="hd-fan" style={{ height: Math.round(cw * 1.42) + 14 }}>
+        <div className="hd-fan" style={{ height: Math.round(cw * RATIO) + 16 }}>
           {hand.map((id, k) => {
             const dim = myTurn && !c.play.includes(id);
             return (
@@ -429,7 +437,7 @@ function Dock({ view, api }: P) {
                 style={{ marginLeft: k ? step - cw : 0, zIndex: sel === id ? 40 : k, animationDelay: `${Math.min(k, 12) * 45}ms` }}
                 onTap={() => { fx.vib(8); setBait(false); setSel(sel === id ? null : id); }}
                 info={<CardInfo id={id} now={myTurn ? (whyNot(view, api.me, id) ?? previewText(view, api, id)) : null} />}>
-                <CardFace id={id} w={cw} corner dim={dim} />
+                <CardFace id={id} w={cw} dim={dim} />
               </Peek>
             );
           })}
@@ -447,7 +455,7 @@ function SeatSheet({ view, api, p, onClose }: P & { p: PlayerId; onClose: () => 
     <div className="h-sheet-back" onClick={onClose}>
       <div className="h-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Cartas de ${api.name(p)}`}>
         <button type="button" className="h-sheet-x" onClick={onClose} aria-label="Cerrar">×</button>
-        <h3>{view.favor === p && <FateIcon k="favor" s={18} />} {api.name(p)}</h3>
+        <h3>{api.name(p)} {view.favor === p && <FavorMark w={22} />}</h3>
         <p className="sub">
           {view.counts[p]} {view.counts[p] === 1 ? 'carta' : 'cartas'} en la mano
           {chipTotal(view.chips[p]) === 0 ? ' · sin fichas' : ''}

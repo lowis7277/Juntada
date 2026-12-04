@@ -6,9 +6,10 @@ import { pick, shuffle } from '../../lib/util';
 // ---------- cartas ----------
 export type Color = 'rojo' | 'azul' | 'oro';
 export const COLORS: Color[] = ['rojo', 'azul', 'oro'];
-export const COLOR_NAME: Record<Color, string> = { rojo: 'rojas', azul: 'azules', oro: 'doradas' };
-/** Para hablar de una ficha: "la ficha roja". */
-export const COLOR_ONE: Record<Color, string> = { rojo: 'roja', azul: 'azul', oro: 'dorada' };
+// Los ids quedan como estaban; se nombran por cómo se ven las fichas originales (rosa con flor, blanca con rueda, naranja con sol).
+export const COLOR_NAME: Record<Color, string> = { rojo: 'rosas', azul: 'blancas', oro: 'naranjas' };
+/** Para hablar de una ficha: "la ficha rosa". */
+export const COLOR_ONE: Record<Color, string> = { rojo: 'rosa', azul: 'blanca', oro: 'naranja' };
 export const CHIPS_PER_COLOR = 10;
 export const HAND_SIZE = 10;
 export const WIN_SAME = 3;
