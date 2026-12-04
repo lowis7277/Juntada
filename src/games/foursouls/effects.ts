@@ -835,6 +835,7 @@ export function getFx(kind: 'loot' | 'abil', id: string, ab = 0): Fx | null {
 }
 /** De qué carta salen las habilidades de un objeto ahora (Re-Isaac y Cow on a Trash Farm las cambian). */
 export function abilKey(st: State, it: Item): string {
+  if (it.uid === 'char') return it.id;
   if (st.rooms.some((r) => r[r.length - 1]?.id === 'r/the-isaac-of-isaac-re-isaac')) return 'isaac:reroll';
   const own = st.seats.find((q) => st.P[q].items.includes(it));
   if (own && st.P[own].f.cow) return '';
@@ -868,7 +869,14 @@ export function shielded(st: State, p: PlayerId) {
 /** Puede jugar un loot ahora (si tiene alguno). */
 export function lootPlays(st: State, p: PlayerId) {
   const P = st.P[p];
-  return P.plays > 0 || P.charOn || (p === active(st) && st.turn.free);
+  return P.plays > 0 || charLoot(st, p) || (p === active(st) && st.turn.free);
+}
+/** El personaje está cargado y su ↷ es el loot adicional (los de Warp Zone tienen otro ↷). */
+export const charLoot = (st: State, p: PlayerId) => st.P[p].charOn && !ABIL[st.P[p].char];
+/** El personaje como si fuera un objeto (para usar su ↷ propio): uid "char". */
+export function charItem(st: State, p: PlayerId): Item {
+  const P = st.P[p];
+  return { uid: 'char', id: P.char, charged: P.charOn && !P.f.cow, counters: 0, eternal: true };
 }
 
 /**
@@ -949,6 +957,7 @@ function undoPrep(st: State, j: Job) {
     return;
   }
   const ab = getFx('abil', d.id, d.ab) as Ab;
+  if (d.item === 'char') { P.charOn = true; return; }
   if (d.room) { if (ab.cents) P.cents += ab.cents; if (ab.life) P.dmg = Math.max(0, P.dmg - ab.life); if (d.paid) for (const c of d.paid) { st.disc.loot = st.disc.loot.filter((x) => x.uid !== c.uid); P.hand.push(c); } return; }
   const f = findItem(st, d.item);
   if (d.gone) { P.items.push(d.gone); st.disc.treasure = st.disc.treasure.filter((x) => x.uid !== d.gone.uid); }
@@ -1004,6 +1013,14 @@ export function useRoom(st: State, p: PlayerId, u: string, i: number): boolean {
 /** Usar una habilidad de un objeto: se paga y se elige lo que haga falta. */
 export function useAbil(st: State, p: PlayerId, u: string, i: number): boolean {
   const P = st.P[p];
+  if (u === 'char') {
+    const c = charItem(st, p);
+    if (shielded(st, p) || !abilReady(st, p, c, i)) return false;
+    P.charOn = false;
+    log(st, `${nm(p)} activa su personaje.`, P.char);
+    layer(st, [job('prep', p, { kind: 'abil', id: P.char, item: 'char', ab: i, picks: [] })]);
+    return true;
+  }
   const it = P.items.find((x) => x.uid === u);
   if (!it || shielded(st, p) || !abilReady(st, p, it, i)) return false;
   const ab = abilitiesOf(it, st)[i];

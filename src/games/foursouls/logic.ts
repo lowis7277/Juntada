@@ -2,7 +2,7 @@
 // Reglas y decisiones en docs/four-souls.md.
 import type { PlayerId, Result } from '../../core/types';
 import { def, EXPS, pool, type Exp } from './cards';
-import { abilitiesOf, abilReady, couldRespond, FX, getFx, lootPlays, playLoot, shielded, useAbil, useRoom, roomAbilReady, ABIL } from './effects';
+import { abilitiesOf, abilReady, charItem, couldRespond, FX, getFx, lootPlays, playLoot, shielded, useAbil, useRoom, roomAbilReady, ABIL } from './effects';
 import * as E from './engine';
 import {
   active, allMons, atkOf, attackable, behave, bump, findMon, hpLeft, log, maxHp, monAtk, monDef, monEv, monLeft, nm, now,
@@ -408,7 +408,7 @@ export function view(st: State, me: PlayerId, _ctx?: { isHost: boolean }): View 
     main: canMain(st, me),
     respond: canRespond(st, me),
     loot: canPlay(st, me) && lootPlays(st, me) ? st.P[me].hand.filter((c) => playableLoot(st, me, c)).map((c) => c.uid) : [],
-    use: canPlay(st, me) && !shielded(st, me) ? st.P[me].items.flatMap((it) => abilitiesOf(it, st).map((_, i) => ({ uid: it.uid, ab: i })).filter((x) => abilReady(st, me, it, x.ab))) : [],
+    use: canPlay(st, me) && !shielded(st, me) ? [charItem(st, me), ...st.P[me].items].flatMap((it) => abilitiesOf(it, st).map((_, i) => ({ uid: it.uid, ab: i })).filter((x) => abilReady(st, me, it, x.ab))) : [],
     attack: attackTargets(st, me),
     buy: buyTargets(st, me),
     end: canEnd(st, me),
