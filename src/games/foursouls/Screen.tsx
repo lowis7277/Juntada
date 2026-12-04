@@ -32,7 +32,7 @@ const send = (api: GameApi, v: View, a: Send) => api.send({ ...a, ti: v.ti });
 const VOS: Record<string, string> = {
   acomoda: 'acomodás', activa: 'activás', ataca: 'atacás', cambia: 'cambiás', compra: 'comprás', da: 'das', declara: 'declarás', descarta: 'descartás',
   elige: 'elegís', gana: 'ganás', juega: 'jugás', le: 'le', lootea: 'looteás', mira: 'mirás', muere: 'morís', paga: 'pagás', pierde: 'perdés',
-  pone: 'ponés', puede: 'podés', recarga: 'recargás', recibe: 'recibís', regala: 'regalás', revela: 'revelás', roba: 'robás', saltea: 'salteás',
+  pone: 'ponés', puede: 'podés', queda: 'quedás', recarga: 'recargás', recibe: 'recibís', regala: 'regalás', revela: 'revelás', roba: 'robás', saltea: 'salteás',
   sube: 'subís', tiene: 'tenés', tira: 'tirás', usa: 'usás', va: 'vas', vuelve: 'volvés', ataque: 'ataque',
 };
 /** Pone los nombres. Lo que hiciste vos se dice en segunda persona: "Tirás: 4", "a vos". */
@@ -401,12 +401,21 @@ function Setup({ view, api }: P) {
 // ---------- barra: tus acciones ----------
 function TurnActions({ view, api, onSheet, tip }: P & { onSheet: (s: SheetK) => void; tip: (t: string) => void }) {
   const me = view.players.find((p) => p.id === api.me);
+  const [askEnd, setAskEnd] = useState(false);
+  useEffect(() => setAskEnd(false), [view.ti]);
   if (view.phase !== 'play' || !me) return null;
   if (view.cur !== api.me) {
     const t = view.combat ? null : view.stack.length ? 'Se está resolviendo la pila' : null;
     return t ? <p className="fs-wait">{t}</p> : null;
   }
   const t = view.turn;
+  // Lo que todavía podés hacer: si queda algo, "Terminar turno" pregunta antes.
+  const left = [
+    view.can.loot.length > 0 && 'jugar loot',
+    view.can.attack.length > 0 && t.atk > 0 && 'atacar',
+    view.can.buy.length > 0 && `comprar (${view.shopCost}¢)`,
+  ].filter((x): x is string => !!x);
+  const end = () => { if (left.length && !askEnd) setAskEnd(true); else { setAskEnd(false); send(api, view, { t: 'end' }); } };
   const must = t.atk > 0 && (t.must > 0 || t.mustDeck > 0 || !!t.manual);
   // Un botón apagado igual se puede tocar: dice por qué no se puede.
   const act = (ok: boolean, why: string | null, go: () => void) => () => { if (ok) go(); else if (why) tip(why); };
@@ -415,8 +424,17 @@ function TurnActions({ view, api, onSheet, tip }: P & { onSheet: (s: SheetK) => 
       <div className="fs-acts" data-tour="acts">
         <button type="button" className={`fs-act red ${view.can.attack.length ? '' : 'off'}`} aria-disabled={!view.can.attack.length} onClick={act(!!view.can.attack.length, view.why.attack, () => onSheet({ k: 'attack' }))}>⚔ Atacar<small>{t.atk === 1 ? '1 ataque' : `${t.atk} ataques`}</small></button>
         <button type="button" className={`fs-act ${view.can.buy.length ? '' : 'off'}`} aria-disabled={!view.can.buy.length} onClick={act(!!view.can.buy.length, view.why.buy, () => onSheet({ k: 'buy' }))}>Comprar<small>{view.shopCost}¢</small></button>
-        <button type="button" className={`fs-act gold ${view.can.end ? '' : 'off'}`} aria-disabled={!view.can.end} onClick={act(view.can.end, view.why.end, () => send(api, view, { t: 'end' }))}>Terminar turno{must && <small>tenés que atacar</small>}</button>
+        <button type="button" className={`fs-act gold ${view.can.end ? '' : 'off'}`} aria-disabled={!view.can.end} onClick={act(view.can.end, view.why.end, end)}>Terminar turno{must && <small>tenés que atacar</small>}</button>
       </div>
+      {askEnd && (
+        <div className="fs-endq" role="alertdialog" aria-label="¿Terminás el turno?">
+          <p><b>¿Terminás el turno?</b> Todavía podés {andList(left)}.</p>
+          <div className="fs-endq-b">
+            <button type="button" className="btn ghost small" onClick={() => setAskEnd(false)}>Volver</button>
+            <button type="button" className="btn small" onClick={end}>Terminar igual</button>
+          </div>
+        </div>
+      )}
       <div className="fs-limits">
         <span>Loot <b>{me.plays}</b>{me.charOn ? ' +1 personaje' : ''}</span>
         <span>Ataques <b>{t.atk}</b></span>
@@ -438,11 +456,11 @@ function Players({ view, api, open, toggle, onGive }: P & { open: Set<PlayerId>;
         const on = p.id === view.cur;
         const isOpen = open.has(p.id);
         return (
-          <div key={p.id} className={`fs-pl ${on ? 'on' : ''} ${p.dead ? 'dead' : ''}`}>
+          <div key={p.id} className={`fs-pl ${on ? 'on' : ''} ${p.dead ? 'dead' : ''} ${p.soulN === 3 ? 'near' : ''}`}>
             <button type="button" className="fs-pl-row" onClick={() => toggle(p.id)} aria-expanded={isOpen}>
               <Ficha look={api.look(p.id)} s={34} />
               <Floats k={`p:${p.id}`} />
-              <span className="fs-pl-n"><b>{p.id === api.me ? `Vos (${api.name(p.id)})` : api.name(p.id)}</b><small>{charName(p)}{p.dead ? ' · muerto' : ''}{p.skip ? ' · saltea el turno' : ''}</small></span>
+              <span className="fs-pl-n"><b>{p.id === api.me ? `Vos (${api.name(p.id)})` : api.name(p.id)}</b><small>{charName(p)}{p.dead ? ' · muerto' : ''}{p.skip ? ' · saltea el turno' : ''}</small>{p.soulN === 3 && <em className="fs-near">¡A un alma de ganar!</em>}</span>
               <span className="fs-stats">
                 <span title="Vida">❤{p.hp}/{p.maxHp}</span>
                 <span title="Ataque">⚔{p.atk}</span>

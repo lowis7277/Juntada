@@ -228,6 +228,8 @@ export interface State {
   rolled: Record<string, number>;
   /** El ataque en curso. `mon` es el monstruo (o "p:<jugador>" si se ataca a un jugador); `ev` la evasión del jugador atacado;
    *  `helpers` los que hacen una tirada de ataque más después de cada una del activo (Sibling Rivalry, Gus, Ultra Greed…). */
+  /** A los que ya se avisó que están a un alma de ganar. */
+  near?: PlayerId[];
   combat: { p: PlayerId; mon: string; n: number; last?: { v: number; hit: boolean }; hist?: { v: number; hit: boolean; p: PlayerId }[]; ev?: number; helpers?: PlayerId[] } | null;
   asks: Ask[];
   seq: number;

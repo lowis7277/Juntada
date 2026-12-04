@@ -245,7 +245,11 @@ export function run(st: State) {
 function stateChecks(st: State): boolean {
   if (st.phase !== 'play') return false;
   for (const p of order(st)) {
-    if (soulsOf(st.P[p]) >= 4) {
+    // A un alma de ganar: se avisa una vez (y otra vez si baja y vuelve a llegar).
+    const n = soulsOf(st.P[p]), near = st.near ?? (st.near = []);
+    if (n === 3 && !near.includes(p)) { near.push(p); log(st, `${nm(p)} queda a un alma de ganar.`); }
+    else if (n < 3 && near.includes(p)) st.near = near.filter((q) => q !== p);
+    if (n >= 4) {
       st.phase = 'done'; st.winner = p; st.win = null; st.asks = [];
       log(st, `${nm(p)} junta 4 almas y gana la partida.`);
       bump(st, 'win', p);

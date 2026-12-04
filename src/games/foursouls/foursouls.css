@@ -370,3 +370,14 @@ button.fs-dd:active{transform:scale(.95)}
 .fs-endlog{margin:0;max-height:none}
 @media (prefers-reduced-motion:reduce){.fs-dd .fs-die,.fs-dd small{animation:none}}
 .fs-fight .fs-dice-h{display:none}
+
+/* a un alma de ganar */
+.fs-pl.near{box-shadow:0 0 0 2px var(--fs-gold),0 0 18px rgba(245,196,81,.35)}
+.fs-near{display:block;font-style:normal;font:800 12px Nunito,system-ui;color:var(--fs-gold);animation:fs-pulse 1.6s ease-in-out infinite}
+@keyframes fs-pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.fs-near{animation:none}}
+/* ¿terminás el turno? */
+.fs-endq{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--fs-panel2);border:1px solid rgba(245,196,81,.5);animation:fs-in .25s var(--ease-pop)}
+.fs-endq p{margin:0;font-size:14px;font-weight:700}
+.fs-endq-b{display:flex;gap:8px;margin-top:8px}
+.fs-endq-b .btn{flex:1;margin:0}

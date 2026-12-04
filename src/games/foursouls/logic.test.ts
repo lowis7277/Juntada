@@ -246,6 +246,13 @@ describe('Four Souls: loot y la pila', () => {
     expect(st.mons[0][0]?.id).not.toBe('m/fly');
     expect(st.P[p].cents).toBeGreaterThanOrEqual(4);
   });
+  it('avisa una vez cuando alguien queda a un alma de ganar', () => {
+    const st = game(2);
+    const p = cur(st);
+    for (const id of ['m/war', 'm/gurdy', 'm/monstro']) st.P[p].souls.push({ ...take(st, id), v: 1 });
+    go(st, p, { t: 'end' });
+    expect(st.log.filter((l) => l.t.includes('a un alma de ganar'))).toHaveLength(1);
+  });
   it('con varios dados, todos ven qué salió y quién elige', () => {
     const st = game(3);
     const p = cur(st), q = st.seats.find((x) => x !== p)!, o = st.seats.find((x) => x !== p && x !== q)!;
