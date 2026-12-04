@@ -15,6 +15,8 @@ import './exp_gb';
 import './exp_fsp';
 import './exp_promo';
 import './exp_wz';
+import './exp_rq';
+import './exp_rq2';
 
 export type { State } from './engine';
 export { __setNow, __setRng } from './engine';

@@ -95,6 +95,8 @@ function randomGames(exps: Exp[], seeds: number) {
     __setRng(seeded(seed * 7 + exps.length));
     const st = game(2 + (seed % 5), exps, [], seeded(seed * 13));
     const start = new Set(uids(st));
+    let seen = new Map<string, string[]>();
+    let logAt = 0;
     const rnd = seeded(seed * 31);
     for (let step = 0; step < Number(ENV.FS_STEPS ?? 500) && st.phase === 'play'; step++) {
       if (st.asks.length) {
@@ -131,7 +133,9 @@ function randomGames(exps: Exp[], seeds: number) {
         const set = new Set(now);
         const lost = [...start].filter((u) => !set.has(u));
         const dup = now.filter((u, i) => now.indexOf(u) !== i);
-        if (lost.length || dup.length) console.log(exps.join('+'), seed, step, { lost, dup, where: dup.map((u) => where(st, u)) }, st.log.slice(-20).map((l) => l.t).join(' | '));
+        if (lost.length || dup.length) console.log(exps.join('+'), seed, step, { lost, was: lost.map((u) => seen.get(u)), dup, where: dup.map((u) => where(st, u)) }, st.log.filter((l) => l.n > logAt).map((l) => l.t).join(' | '));
+        seen = new Map([...start].map((u) => [u, where(st, u)]));
+        logAt = st.logN;
         expect(lost, `se perdió una carta (${exps.join('+')}, seed ${seed}, paso ${step})`).toEqual([]);
         expect(dup, `carta duplicada (${exps.join('+')}, seed ${seed}, paso ${step})`).toEqual([]);
       }

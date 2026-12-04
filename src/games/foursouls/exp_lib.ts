@@ -13,7 +13,8 @@ export const CORE = new Set<string>([
   'r/battle-royale', 'r/battle-royale-2', 'r/battle-royale-3', 'r/blessing-of-the-sack', 'm/the-siren', 'm/curse-of-the-suspicious',
   'm/curse-of-blood-lust', 'm/krampus', 'm/gish', 'm/ultra-greed', 'r/gus', 't/1-up', 'l/rib-of-greed', 'l/lucky-toe', 'l/poker-chip',
   't/magnet', 't/damocles', 'l/bag-lunch', 't/backstabber', 'r/the-isaac-of-isaac-re-isaac', 'c/ball-of-tumors', 'c/soulbound',
-  'c/lollypop', 'm/deaths-head', 't/car-battery', 't/fire-mind', 't/abaddon', 't/guppys-eye', 's/strawberry', 'c/boyfriend', 'c/crewmate',
+  'c/lollypop', 'm/deaths-head', 't/car-battery', 't/fire-mind', 't/abaddon', 't/guppys-eye', 's/strawberry', 'c/boyfriend', 'c/crewmate', 'm/cursed-lil-haunt', 'r/angelic-intervention', 'r/shadow-of-famine',
+  's/soul-of-envy', 's/soul-of-lust', 's/soul-of-pride', 's/soul-of-sloth', 's/soul-of-wrath',
 ]);
 /** Suma ganchos a una carta (se pueden registrar en partes). */
 export function hook(id: string, h: HookSet) {
@@ -75,7 +76,7 @@ H.voteFor = (st, j) => {
   for (const k of top) {
     if (then === 'dmg1') out.push(job('dmg', j.p, { to: k, n: 1, src: j.d.src }));
     else if (then === 'kill') out.push(job('kill', j.p, { to: k }));
-    else out.push(job(then, j.p, { win: k }));
+    else out.push(job(then, j.p, { ...(j.d.x ?? {}), win: k, top }));
   }
   now_(st, ...out);
 };

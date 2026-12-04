@@ -851,6 +851,7 @@ export function abilReady(st: State, p: PlayerId, it: Item, i: number): boolean 
   if (!ab) return false;
   const P = st.P[p];
   if (ab.tap && !it.charged) return false;
+  if (hasRoom(st, 'r/shadow-of-famine') && (P.t.uses ?? 0) >= 1) return false;
   if (ab.cents && P.cents < ab.cents) return false;
   if (ab.counters && it.counters < ab.counters) return false;
   if (ab.destroy && it.eternal) return false;
@@ -871,6 +872,8 @@ export function shielded(st: State, p: PlayerId) {
 /** Puede jugar un loot ahora (si tiene alguno). */
 export function lootPlays(st: State, p: PlayerId) {
   const P = st.P[p];
+  // Shadow of Famine: un solo loot por turno.
+  if (hasRoom(st, 'r/shadow-of-famine') && (P.t.played ?? 0) >= 1) return false;
   return P.plays > 0 || charLoot(st, p) || (p === active(st) && st.turn.free);
 }
 /** El personaje está cargado y su ↷ es el loot adicional (los de Warp Zone tienen otro ↷). */

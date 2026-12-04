@@ -664,8 +664,12 @@ H.attack = (st, j) => {
     const m = newMon(c);
     st.mons[s].push(m);
     j.d = { mon: m.uid, helpers: j.d.helpers };
+    delete j.ans;
     layer(st, onPlace(st, m));
+    // Angelic Intervention: después de ponerlo, el activo puede cancelar el ataque.
+    if (hasRoom(st, 'r/angelic-intervention')) { j.d.angel = true; ask(st, j, { title: `Angelic Intervention: ¿cancelás el ataque a ${d.name}?`, opts: YESNO, min: 1, max: 1, pub: `${nm(p)} decide` }); return; }
   }
+  if (j.d.angel && j.ans) { delete j.d.angel; const no = j.ans[0] === 'yes'; delete j.ans; if (no) { log(st, `${nm(p)} cancela su ataque.`); return; } }
   // Atacar a un jugador (Murder!, The Siren, Battle Royale…).
   if (String(j.d.mon).startsWith('p:')) {
     const q = j.d.mon.slice(2);
