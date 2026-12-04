@@ -109,10 +109,10 @@ export function Screen({ view, api }: P) {
     <div className="hilt">
       <Top view={view} api={api} onHelp={openTuto} />
       <Status view={view} api={api} passedBy={passedBy} onSeen={seenPass} />
-      <TableView view={view} api={api} onSeat={setSeat} hit={!!passedBy} />
+      <TableView view={view} api={api} onSeat={setSeat} />
       <Log view={view} api={api} />
       <div className="h-dock-space" />
-      <Dock view={view} api={api} />
+      <Dock view={view} api={api} hit={!!passedBy} />
       <Flash view={view} api={api} />
       {seat &&<SeatSheet view={view} api={api} p={seat} onClose={() => setSeat(null)} />}
       {tuto && <Tutorial steps={TUTORIAL} onClose={closeTuto} note={myTurn ? 'Te toca jugar: cerrá el tutorial cuando quieras.' : view.can.pick.length ? 'Tenés que elegir la ficha: cerrá el tutorial cuando quieras.' : null} />}
@@ -221,7 +221,7 @@ function Status({ view, api, passedBy, onSeen }: P & { passedBy: PlayerId | null
   return <p className={`h-status ${mine ? 'mine' : ''} ${passedBy ? 'alert' : ''}`} aria-live="polite" onClick={passedBy ? onSeen : undefined}>{text}</p>;
 }
 
-function TableView({ view, api, onSeat, hit }: P & { onSeat: (p: PlayerId) => void; hit: boolean }) {
+function TableView({ view, api, onSeat }: P & { onSeat: (p: PlayerId) => void }) {
   const i = Math.max(0, view.seats.indexOf(api.me));
   // Los demás en el orden en que juegan después de vos (sentido horario), de izquierda a derecha y de arriba abajo.
   const others = [...view.seats.slice(i + 1), ...view.seats.slice(0, i)];
@@ -236,7 +236,6 @@ function TableView({ view, api, onSeat, hit }: P & { onSeat: (p: PlayerId) => vo
         {others.length % 2 === 1 && <Center view={view} api={api} />}
       </div>
       {others.length % 2 === 0 && <Center view={view} api={api} />}
-      <Me view={view} api={api} lead={L === api.me} hit={hit} won={won === api.me} />
     </section>
   );
 }
@@ -307,40 +306,7 @@ function Center({ view, api }: P) {
   );
 }
 
-function Me({ view, api, lead, hit, won }: P & { lead: boolean; hit: boolean; won: boolean }) {
-  const b = view.battle;
-  const row = b?.rows[api.me] ?? [];
-  const width = useWidth();
-  const w = 46;
-  const step = fanStep(row.length, w, Math.min(width, 520) - 100, 4);
-  const turn = b?.turn === api.me && view.phase === 'battle';
-  return (
-    <div className={`h-me ${lead ? 'lead' : ''} ${hit ? 'hit' : ''} ${turn ? 'turn' : ''}`}>
-      <div className="hs-head">
-        <span className="hs-name">Vos</span>
-        {view.favor === api.me && <FavorMark w={19} />}
-        <span className="hs-meta"><Chips view={view} api={api} p={api.me} size={18} /></span>
-        <span className="hs-hand" title="Cartas en tu mano"><Back w={18} /><b>{view.mine.length}</b></span>
-      </div>
-      {b && (
-        <div className="hm-row">
-          {row.map((id, k) => (
-            <Peek key={id + k} className={view.last?.card === id ? 'h-in' : ''} label={KIND_NAME[kindOf(id)]} style={{ marginLeft: k ? step - w : 0 }} info={<CardInfo id={id} now={nowOf(view, id, api.me)} />}>
-              <CardFace id={id} w={w} />
-            </Peek>
-          ))}
-          {row.length === 0 && <span className="sub">Tus cartas jugadas van acá</span>}
-        </div>
-      )}
-      {b && <Count n={b.totals[api.me]} />}
-      {won && <WonChip view={view} />}
-      {turn && <i className="hs-tag">Te toca</i>}
-      {b?.passed[api.me] && view.phase === 'battle' && <i className="hs-tag dim">Pasaste</i>}
-    </div>
-  );
-}
-
-function Dock({ view, api }: P) {
+function Dock({ view, api, hit }: P & { hit: boolean }) {
   const [sel, setSel] = useState<CardId | null>(null);
   const [bait, setBait] = useState(false);
   const c = view.can;
@@ -430,7 +396,7 @@ function Dock({ view, api }: P) {
   return (
     <div className="h-dock">
       <div className="hd-in">
-        <MyLine view={view} api={api} />
+        <MyLine view={view} api={api} hit={hit} />
         {info}
         <div className="hd-fan" style={{ height: Math.round(cw * RATIO) + 16 }}>
           {hand.map((id, k) => {
@@ -451,21 +417,33 @@ function Dock({ view, api }: P) {
   );
 }
 
-/** Tu fila en una línea, arriba de la mano: así siempre ves cuánto tenés sin bajar hasta tu recuadro. */
-function MyLine({ view, api }: P) {
+/** Lo tuyo en una línea arriba de la mano (la mano tapa media pantalla, así que no hay recuadro tuyo en la mesa):
+ *  tus fichas, el Favor, tus cartas jugadas (mantenelas apretadas para verlas) y tu fuerza. */
+function MyLine({ view, api, hit }: P & { hit: boolean }) {
   const b = view.battle;
-  if (!b || view.phase === 'pick') return null;
-  const row = b.rows[api.me] ?? [];
+  const row = (view.phase !== 'pick' && b?.rows[api.me]) || [];
   const t = tableOf(view);
-  const lead = (t && view.phase === 'battle' ? leader(t) : b.result?.winner) === api.me;
+  const lead = !!b && view.phase !== 'pick' && (t && view.phase === 'battle' ? leader(t) : b.result?.winner) === api.me;
+  const turn = view.phase === 'battle' && b?.turn === api.me;
+  const won = view.phase === 'after' && b?.result?.winner === api.me;
   return (
-    <div className={`hd-me ${lead ? 'lead' : ''}`}>
-      <b className="hd-me-name">Tu fila</b>
-      <span className="hd-me-row">
-        {row.length ? row.map((id, k) => <CardFace key={id + k} id={id} w={20} />) : <small>vacía</small>}
+    <div className={`hd-me ${lead ? 'lead' : ''} ${turn ? 'turn' : ''} ${hit ? 'hit' : ''}`}>
+      <span className="hd-me-who">
+        <b className="hd-me-name">Vos</b>
+        {view.favor === api.me && <FavorMark w={14} text={false} />}
+        <Chips view={view} api={api} p={api.me} size={15} />
       </span>
-      {b.passed[api.me] && view.phase === 'battle' && <i className="hs-tag dim">Pasaste</i>}
-      <b className="hd-me-str">{b.totals[api.me]}</b>
+      <span className="hd-me-row">
+        {row.map((id, k) => (
+          <Peek key={id + k} className={view.last?.card === id ? 'h-in' : ''} label={KIND_NAME[kindOf(id)]} info={<CardInfo id={id} now={nowOf(view, id, api.me)} />}>
+            <CardFace id={id} w={22} />
+          </Peek>
+        ))}
+        {b && view.phase !== 'pick' && row.length === 0 && <small>Todavía no jugaste</small>}
+      </span>
+      {b?.passed[api.me] && view.phase === 'battle' && <i className="hs-tag dim">Pasaste</i>}
+      {b && view.phase !== 'pick' && <b key={b.totals[api.me]} className="hd-me-str">{b.totals[api.me]}</b>}
+      {won && <WonChip view={view} />}
     </div>
   );
 }

@@ -40,10 +40,10 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 .h-seats>.h-center{gap:10px;padding:4px 0;min-height:72px}
 .h-seats>.h-center .hc-dir{display:none}
 
-.h-seat,.h-me{position:relative;display:flex;flex-direction:column;gap:3px;padding:7px 8px 8px;border-radius:12px;border:1.5px solid var(--h-line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;text-align:left;transition:opacity .2s,border-color .2s,box-shadow .2s}
+.h-seat{position:relative;display:flex;flex-direction:column;gap:3px;padding:7px 8px 8px;border-radius:12px;border:1.5px solid var(--h-line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;text-align:left;transition:opacity .2s,border-color .2s,box-shadow .2s}
 .h-seat{min-height:74px;cursor:pointer}
 .h-seat:active{transform:scale(.98)}
-.h-seat.turn,.h-me.turn{border-color:var(--h-orange);box-shadow:0 0 0 2px var(--h-orange),0 0 18px rgba(243,154,43,.45)}
+.h-seat.turn{border-color:var(--h-orange);box-shadow:0 0 0 2px var(--h-orange),0 0 18px rgba(243,154,43,.45)}
 .h-seat.passed{opacity:.55}
 .hs-head{display:flex;align-items:center;gap:6px;min-width:0}
 .hs-name{flex:1;min-width:0;font-weight:900;font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -70,18 +70,16 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 .hc-dir{font-size:22px;opacity:.6}
 .hc-winter{border:0;padding:0;background:none;cursor:pointer}
 
-.h-me{margin-top:2px;border:2px solid var(--h-pink);background:rgba(13,10,15,.35);padding:8px 10px 10px}
-.h-me .hs-name{flex:0 1 auto;font-size:17px}
-.h-me .hs-meta{flex:1}
-.hm-row{display:flex;align-items:flex-end;min-height:76px;margin-top:4px;padding-right:56px}
-.hm-row .peek{border:0;padding:0;background:none;cursor:pointer;flex:none}
-.hm-row .sub{font-size:13px;color:#eadff0;font-weight:700;align-self:center}
-.h-me>.hs-str{font-size:28px;right:10px;bottom:10px;min-width:44px}
 
 /* ---------- tu mano (fija abajo) ---------- */
 .h-dock-space{height:310px}
 .hd-me{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:4px 6px 4px 10px;border-radius:10px;border:1.5px solid var(--h-pink);background:rgba(239,79,166,.1)}
-.hd-me-name{font-size:13px;font-weight:900}
+.hd-me-who{display:flex;align-items:center;gap:4px;flex:none}
+.hd-me-name{font-size:14px;font-weight:900}
+.hd-me.turn{border-color:var(--h-orange);box-shadow:0 0 0 2px var(--h-orange)}
+.hd-me.hit{border-color:#ff5d8f;animation:h-shake .4s}
+.hd-me-row .peek{border:0;padding:0;background:none;cursor:pointer;flex:none}
+.hd-me-str{animation:h-bump .35s ease-out}
 .hd-me-row{flex:1;display:flex;gap:2px;align-items:center;min-height:32px;overflow:hidden}
 .hd-me-row small{color:var(--mute);font-weight:800}
 .hd-me .hs-tag{position:static}
@@ -151,7 +149,6 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 /* Te pasaron. */
 .h-status.alert{cursor:pointer;border-color:var(--h-pink);background:#2a0d1d;animation:h-shake .4s}
 .hs-alert{color:#ff9fd0!important}
-.h-me.hit{border-color:#ff5d8f;animation:h-shake .4s}
 @keyframes h-shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 /* Anuncio de carta de destino. */
 .h-flash{position:fixed;left:50%;top:18%;z-index:55;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px 12px;border-radius:20px;background:rgba(13,10,15,.94);border:2px solid var(--h-orange);box-shadow:0 12px 40px rgba(0,0,0,.5);pointer-events:none;text-align:center;max-width:280px;animation:h-flash .5s cubic-bezier(.2,1.2,.4,1) both}
@@ -161,4 +158,4 @@ body:has(.hilt){background:radial-gradient(120% 70% at 50% 30%,#8b6894 0%,#6f4f7
 .h-flash .hcard{animation:h-flash-card .6s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes h-flash{0%{opacity:0;transform:translateX(-50%) translateY(-20px) scale(.8)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
 @keyframes h-flash-card{from{transform:rotateY(90deg) scale(.6)}}
-@media (prefers-reduced-motion:reduce){.h-in,.h-deal,.hs-str,.h-won,.hc-chip,.h-flash,.h-flash .hcard,.h-status.alert,.h-me.hit{animation-duration:.01s;animation-iteration-count:1}}
+@media (prefers-reduced-motion:reduce){.h-in,.h-deal,.hs-str,.h-won,.hc-chip,.h-flash,.h-flash .hcard,.h-status.alert,.hd-me.hit{animation-duration:.01s;animation-iteration-count:1}}
