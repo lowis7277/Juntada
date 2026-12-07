@@ -76,8 +76,8 @@ describe('versiones', () => {
   });
 });
 
-describe('puntos de la noche', () => {
-  it('3, 2 y 1 a los primeros, con empates compartidos', () => {
+describe('final de un juego', () => {
+  it('guarda los resultados con los puestos, una sola vez', () => {
     const { h } = room(5);
     h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
     const st = h.H.game!.st as State;
@@ -85,16 +85,17 @@ describe('puntos de la noche', () => {
     st.scores = { p0: 9, p1: 7, p2: 7, p3: 4, p4: 1 };
     st.r.phase = 'reveal'; st.ti = st.turns - 1;
     h.receive('p0', { t: 'act', a: { t: 'next', ti: st.ti } });
-    expect(h.H.night).toEqual({ p0: 3, p1: 2, p2: 2, p3: 0, p4: 0 });
+    expect(h.H.last?.results.map((r) => [r.id, r.rank])).toEqual([['p0', 1], ['p1', 2], ['p2', 2], ['p3', 4], ['p4', 5]]);
+    expect(h.H.game!.ended).toBe(true);
     h.receive('p0', { t: 'hub', a: 'end' });
     expect(h.H.phase).toBe('room');
-    expect(h.H.night.p0).toBe(3); // no se suman dos veces
+    expect(h.view('p1').room).not.toHaveProperty('night');
   });
-  it('terminar a mitad de partida no reparte puntos', () => {
+  it('terminar a mitad de partida no deja resultados', () => {
     const { h } = room(4);
     h.receive('p0', { t: 'hub', a: 'start', game: 'pescador' });
     h.receive('p0', { t: 'hub', a: 'end' });
-    expect(Object.values(h.H.night).every((n) => n === 0)).toBe(true);
+    expect(h.H.last).toBeNull();
   });
 });
 

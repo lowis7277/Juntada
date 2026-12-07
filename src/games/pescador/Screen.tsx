@@ -210,7 +210,6 @@ function Final({ view, api }: P) {
   const res = view.final ?? []; const rk = ranks(res);
   const top = res[0]?.score ?? 0;
   const winners = res.filter((r) => r.score === top);
-  const night = api.night ?? {};
   return (
     <>
       <div className="final">
@@ -223,7 +222,6 @@ function Final({ view, api }: P) {
         {res.map((r, i) => (
           <li key={r.id} className={rk[i] === 1 ? 'first' : ''}>
             <span className="pos">{rk[i]}</span><Ficha look={api.look(r.id)} s={30} /><span className="nm">{who(api, r.id)}</span>
-            {night[r.id] ? <span className="nb">+{night[r.id]} noche</span> : null}
             <span className="sc">{r.score}</span>
           </li>
         ))}

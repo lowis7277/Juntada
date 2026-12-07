@@ -33,7 +33,7 @@ export class Host {
   constructor(o: { code: string; hostId: PlayerId; saved?: HostState | null; debug?: boolean; build?: number }) {
     this.debug = !!o.debug;
     this.build = o.build ?? BUILD.at;
-    this.H = o.saved ?? { v: 1, code: o.code, hostId: o.hostId, players: [], night: {}, phase: 'room', game: null, last: null };
+    this.H = o.saved ?? { v: 1, code: o.code, hostId: o.hostId, players: [], phase: 'room', game: null, last: null };
     setGameClock(this.H.pausedTotal ?? 0, this.H.pause?.at ?? null);
   }
 
@@ -47,7 +47,7 @@ export class Host {
     let changed = false;
     try { changed = G.tick(g.st, now - (this.H.pausedTotal ?? 0)); } catch (e) { console.error(e); }
     if (!changed) return;
-    if (G.isDone(g.st) && !g.awarded) this.award();
+    if (G.isDone(g.st) && !g.ended) this.finish();
     this.changed();
   }
 
@@ -93,7 +93,6 @@ export class Host {
       if (H.players.length >= ROOM_MAX) { this.out(pid, { t: 'bye', why: 'full' }); return; }
       p = { id: pid, name: nm };
       H.players.push(p);
-      if (!(pid in H.night)) H.night[pid] = 0;
     }
     if (p.look === undefined || (isLook(look) && look !== p.look)) {
       p.look = assignLook(look, H.players.filter((x) => x.id !== pid && x.look !== undefined).map((x) => x.look!), H.players.indexOf(p));
@@ -144,12 +143,12 @@ export class Host {
       const G = GAMES[m.game]; if (!G) return;
       const ids = H.players.filter((p) => this.online.has(p.id)).map((p) => p.id);
       if (ids.length < G.min || ids.length > G.max || (G.counts && !G.counts.includes(ids.length))) return;
-      H.game = { id: G.id, players: ids, st: G.create(ids, { debug: this.debug }), awarded: null };
+      H.game = { id: G.id, players: ids, st: G.create(ids, { debug: this.debug }), ended: false };
       H.phase = 'game';
       this.changed();
     } else if (m.a === 'end' && H.phase === 'game' && H.game) {
       const G = GAMES[H.game.id];
-      if (G.isDone(H.game.st) && !H.game.awarded) this.award();
+      if (G.isDone(H.game.st) && !H.game.ended) this.finish();
       H.phase = 'room'; H.game = null;
       if (H.pause) this.pauseAct(pid, 'resume');
       this.changed();
@@ -186,20 +185,17 @@ export class Host {
     let changed = false;
     try { changed = G.act(g.st, pid, a, { isHost }); } catch (e) { console.error(e); }
     if (!changed) return;
-    if (G.isDone(g.st) && !g.awarded) this.award();
+    if (G.isDone(g.st) && !g.ended) this.finish();
     this.changed();
   }
 
-  /** Puntos de la noche: 3 al primero, 2 al segundo, 1 al tercero (los empatados reciben lo mismo). */
-  private award() {
+  /** El juego terminó: guarda los resultados para mostrarlos en la sala. */
+  private finish() {
     const g = this.H.game; if (!g) return;
     const res = GAMES[g.id].results(g.st);
     const rk = ranks(res);
-    const pts: Record<PlayerId, number> = {};
-    res.forEach((r, i) => { pts[r.id] = rk[i] <= 3 ? 4 - rk[i] : 0; });
-    for (const id in pts) this.H.night[id] = (this.H.night[id] ?? 0) + pts[id];
-    g.awarded = pts;
-    this.H.last = { game: g.id, results: res.map((r, i) => ({ id: r.id, score: r.score, rank: rk[i], night: pts[r.id] })) };
+    g.ended = true;
+    this.H.last = { game: g.id, results: res.map((r, i) => ({ id: r.id, score: r.score, rank: rk[i] })) };
   }
 
   view(pid: PlayerId): ViewMsg {
@@ -213,10 +209,9 @@ export class Host {
       room: {
         code: H.code, hostId: H.hostId, phase: H.phase, debug: this.debug,
         players: H.players.map((p, i) => ({ id: p.id, name: p.name, look: p.look ?? assignLook(undefined, [], i), online: this.online.has(p.id), inGame: !!g?.players.includes(p.id) })),
-        night: H.night, last: H.last, gameId: g ? g.id : null, paused: H.pause ? { by: H.pause.by } : null,
+        last: H.last, gameId: g ? g.id : null, paused: H.pause ? { by: H.pause.by } : null,
       },
       game: gv,
-      awarded: g?.awarded ?? null,
     };
   }
 

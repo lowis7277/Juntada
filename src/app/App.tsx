@@ -127,7 +127,6 @@ function Home({ s }: { s: AppState }) {
           <li>Uno crea la sala y les pasa el código, el QR o el link.</li>
           <li>Los demás entran desde su celu. Conviene estar todos en el mismo WiFi.</li>
           <li>El anfitrión elige un juego. Al terminar vuelven a la sala y eligen otro.</li>
-          <li>Cada juego reparte puntos de la noche: 3 al primero, 2 al segundo y 1 al tercero.</li>
         </ol>
       </details>
       {s.canInstall
@@ -208,7 +207,7 @@ function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) 
       <span className="grow" />
       {inGame && isHost && (
         <button className="btn ghost small" style={{ width: 'auto' }}
-          onClick={() => { if (confirm('¿Terminar el juego ahora? No se reparten puntos de la noche.')) app.send({ t: 'hub', a: 'end' }); }}>Terminar</button>
+          onClick={() => { if (confirm('¿Terminar el juego ahora?')) app.send({ t: 'hub', a: 'end' }); }}>Terminar</button>
       )}
       {inGame && !v.room.paused && (
         <button className="iconbtn" onClick={() => { fx.play('tap'); app.send({ t: 'hub', a: 'pause' }); }} aria-label="Pausar el juego">
@@ -229,7 +228,7 @@ function GameMenu({ v, s, open, onClose }: { v: ViewMsg; s: AppState; open: bool
         {!v.room.paused && <button className="btn blue" onClick={() => { onClose(); app.send({ t: 'hub', a: 'pause' }); }}>Pausar el juego</button>}
         <button className="btn ghost" onClick={() => app.toggleMute()}>{s.muted ? 'Activar el sonido' : 'Silenciar'}</button>
         {isHost && (
-          <button className="btn ghost" onClick={() => { if (confirm('¿Terminar el juego ahora? No se reparten puntos de la noche.')) { onClose(); app.send({ t: 'hub', a: 'end' }); } }}>Terminar el juego</button>
+          <button className="btn ghost" onClick={() => { if (confirm('¿Terminar el juego ahora?')) { onClose(); app.send({ t: 'hub', a: 'end' }); } }}>Terminar el juego</button>
         )}
       </div>
     </Sheet>
@@ -252,7 +251,6 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
   const r = v.room; const isHost = v.me === r.hostId;
   const online = r.players.filter((p) => p.online);
   const playing = r.phase === 'game';
-  const anyNight = r.players.some((p) => r.night[p.id]);
   const [invite, setInvite] = useState(false);
   const [picker, setPicker] = useState(false);
   const myLook = r.players.find((p) => p.id === v.me)?.look ?? s.look;
@@ -290,7 +288,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
 
       <div className="sec-h">
         <h2>Están acá</h2>
-        <span className="sub">{online.length} {plural(online.length, 'conectado')}{anyNight ? ' · puntos de la noche' : ''}</span>
+        <span className="sub">{online.length} {plural(online.length, 'conectado')}</span>
       </div>
       <ul className="people">
         {r.players.map((p) => (
@@ -300,7 +298,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
               : <Ficha look={p.look} s={38} crown={p.id === r.hostId} dim={!p.online} />}
             <span className="pp">
               <b>{p.name}</b>
-              <span>{p.id === v.me ? 'vos' : !p.online ? 'desconectado' : p.id === r.hostId ? 'anfitrión' : anyNight ? '' : 'listo'}{anyNight ? `${p.id === v.me || !p.online || p.id === r.hostId ? ' · ' : ''}${r.night[p.id] ?? 0} pts` : ''}</span>
+              <span>{p.id === v.me ? 'vos' : !p.online ? 'desconectado' : p.id === r.hostId ? 'anfitrión' : 'listo'}</span>
             </span>
             {isHost && !playing && p.id !== r.hostId && !r.debug && (
               <button className="iconbtn kick" aria-label={`Sacar a ${p.name}`}
@@ -368,7 +366,6 @@ function LastResults({ v }: { v: ViewMsg }) {
             <span className="np" style={{ textAlign: 'left' }}>{x.rank}</span>
             {pl(x.id) && <Ficha look={pl(x.id)!.look} s={26} />}
             <span className="nm">{pl(x.id)?.name ?? 'Alguien que se fue'} <span className="tag">{x.score} {plural(x.score, 'punto')}</span></span>
-            <span className="tag">+{x.night} noche</span>
           </li>
         ))}
       </ul>

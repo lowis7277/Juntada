@@ -35,7 +35,7 @@ src/main.tsx                   arranca la app
 src/app/controller.ts          roles (anfitrión, jugador, prueba), red, sesión y recuperación; useApp()
 src/app/App.tsx                pantallas: inicio, conectando, sala, juego y barra del modo prueba
 src/core/types.ts              tipos compartidos: GameDef, GameApi, vistas y mensajes
-src/core/host.ts               Host: estado de la sala y del juego, vistas por jugador, puntos de la noche, pausa
+src/core/host.ts               Host: estado de la sala y del juego, vistas por jugador, resultados del último juego, pausa
 src/core/clock.ts              reloj de los juegos (gameNow), que se frena mientras la partida está en pausa
 src/net/peer.ts                PeerJS: HostNet (anfitrión) y ClientNet (jugadores), pings y reconexión
 src/lib/util.ts                almacenamiento, azar, nombres, posiciones con empate
@@ -82,7 +82,7 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
    - `index.tsx`: exporta el `GameDef` (ver `src/core/types.ts`).
    - `logic.test.ts`: tests de las reglas y de que nadie vea lo que no debe.
 2. Sumalo a `GAME_LIST` en `src/games/index.ts`.
-3. `api` trae: `me`, `isHost`, `debug`, `name(id)`, `look(id)` (la ficha, para `<Ficha>`), `send(accion)`, `backToRoom()` y `night`.
+3. `api` trae: `me`, `isHost`, `debug`, `name(id)`, `look(id)` (la ficha, para `<Ficha>`), `send(accion)` y `backToRoom()`.
 4. Si el juego tiene plazos (votos, reacciones, negociación con reloj), implementá `tick(estado, ahora)`: el anfitrión lo llama cada medio segundo. Guardá los plazos con el reloj de `src/core/clock.ts` (`gameNow()`, que se frena en las pausas) y mandá `now` en la vista para que cada celu corrija la diferencia de reloj. Heavy is the Crown es el ejemplo.
 5. Para que siempre se entienda qué está pasando: implementá `moment(vista, api)` (cada vez que cambia su `key`, la app suma a la cola de avisos una pantalla con sonido y vibración: "Cae la noche", "Tu turno") y `now(vista, api)` (la línea de arriba: "Juega Caro"). Usá `GameHeader`, `TimerRing` y `Ficha` de `src/components/ui.tsx` para que todos los juegos se vean parecidos. Noche de Lobos es el ejemplo. Ninguno de los dos puede depender de un dato secreto.
 
@@ -116,4 +116,3 @@ Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescado
 - **Botín:** cada azul pescado suma +1. Si el pescador pesca al rojo, pierde el botín. Si pesca a todos los azules, se lo lleva. Puede plantarse cuando quiera.
 - **Puntos de los peces:** cada azul que sigue en el agua al final de la ronda suma +1, y el rojo suma +1 si lo pescan.
 - **Empates:** se resuelven en voz alta, la app no desempata.
-- **Puntos de la noche:** cada juego terminado da 3, 2 y 1 a los tres primeros (los empatados reciben lo mismo).
