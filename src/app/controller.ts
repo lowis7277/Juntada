@@ -237,7 +237,6 @@ class Controller {
       look: (id) => v.room.players.find((p) => p.id === id)?.look ?? 0,
       send: (a) => this.send({ t: 'act', a }),
       backToRoom: () => this.send({ t: 'hub', a: 'end' }),
-      night: v.awarded,
     };
   }
 

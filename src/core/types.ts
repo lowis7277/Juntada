@@ -15,8 +15,6 @@ export interface GameApi {
   look: (id: PlayerId) => number;
   send: (action: object) => void;
   backToRoom: () => void;
-  /** Puntos de la noche que dejó este juego (cuando terminó). */
-  night: Record<PlayerId, number> | null;
   /** Abre el menú de la sala (terminar, pausa, sonido). Lo usan los juegos con pantalla compacta. */
   openMenu?(): void;
 }
@@ -94,7 +92,7 @@ export interface RoomPlayer { id: PlayerId; name: string; look?: number }
 
 export interface LastResults {
   game: string;
-  results: { id: PlayerId; score: number; rank: number; night: number }[];
+  results: { id: PlayerId; score: number; rank: number }[];
 }
 
 /** Estado completo de la sala (vive en el anfitrión y se guarda para recuperarlo). */
@@ -103,9 +101,9 @@ export interface HostState {
   code: string;
   hostId: PlayerId;
   players: RoomPlayer[];
-  night: Record<PlayerId, number>;
   phase: 'room' | 'game';
-  game: { id: string; players: PlayerId[]; st: unknown; awarded: Record<PlayerId, number> | null } | null;
+  /** ended: el juego ya terminó y sus resultados quedaron en `last`. */
+  game: { id: string; players: PlayerId[]; st: unknown; ended?: boolean } | null;
   last: LastResults | null;
   /** Partida en pausa: desde cuándo (hora real) y quién la pausó. */
   pause?: { at: number; by: PlayerId } | null;
@@ -119,7 +117,6 @@ export interface RoomView {
   phase: 'room' | 'game';
   debug: boolean;
   players: { id: PlayerId; name: string; look: number; online: boolean; inGame: boolean }[];
-  night: Record<PlayerId, number>;
   last: LastResults | null;
   gameId: string | null;
   /** Partida en pausa y quién la pausó. */
@@ -127,7 +124,7 @@ export interface RoomView {
 }
 
 // ---------- mensajes ----------
-export interface ViewMsg { t: 'view'; me: PlayerId; room: RoomView; game: unknown; awarded: Record<PlayerId, number> | null }
+export interface ViewMsg { t: 'view'; me: PlayerId; room: RoomView; game: unknown }
 export interface ByeMsg {
   t: 'bye';
   why: 'full' | 'kicked' | 'closed' | 'version';

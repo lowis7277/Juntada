@@ -639,7 +639,6 @@ function HostTools({ view, api }: P) {
 // ---------- final ----------
 function Final({ view, api }: P) {
   const res = view.final ?? []; const rk = ranks(res);
-  const night = api.night ?? {};
   return (
     <div className="crown">
       <div className="final">
@@ -651,7 +650,6 @@ function Final({ view, api }: P) {
         {res.map((r, i) => (
           <li key={r.id} className={r.id === view.king ? 'first' : ''}>
             <span className="pos">{rk[i]}</span><Ficha look={api.look(r.id)} s={30} crown={r.id === view.king} /><span className="nm">{who(api, r.id)}</span>
-            {night[r.id] ? <span className="nb">+{night[r.id]} noche</span> : null}
             <span className="sc">{r.score}</span>
           </li>
         ))}
