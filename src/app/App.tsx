@@ -121,6 +121,11 @@ function Home({ s }: { s: AppState }) {
           <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => app.setDebugOn(false)}>Desactivar modo prueba</button>
         </section>
       )}
+      <section className="panel paper">
+        <p className="eyebrow">Para jugar en papel</p>
+        <p className="sub" style={{ margin: '6px 0 10px' }}>Si tienen el juego impreso, cada uno abre la ayuda en su celu. No hace falta sala.</p>
+        <a className="btn ghost small" href={`${import.meta.env.BASE_URL}lairs-ayuda.html`}>LAIRS: cubos, laberinto y puntos</a>
+      </section>
       <details className="how">
         <summary>¿Cómo funciona?</summary>
         <ol>
