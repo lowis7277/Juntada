@@ -12,7 +12,7 @@
 [hidden]{display:none!important}
 html{-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#3a2a17 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(40px + env(safe-area-inset-bottom))}
-body.cubos{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.hasSel{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 main{max-width:560px;margin:0 auto;padding:0 14px}
 header{display:flex;align-items:center;gap:10px;padding:12px 0 6px}
 a.back{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--stone);color:var(--ink);text-decoration:none;font-size:28px;line-height:1}
@@ -44,7 +44,7 @@ section[hidden]{display:none}
 .slot{width:46px;height:46px;border-radius:9px;border:2px dashed var(--line)}
 .empty{color:var(--mute);font-size:15px}
 .hint{font-size:14px;color:var(--mute);margin:8px 2px}
-.tray{margin-top:16px;padding:14px;border-radius:18px;background:linear-gradient(#3a2e20,#2a2119);border:2px solid #5d4a33;box-shadow:inset 0 2px 12px rgba(0,0,0,.6)}
+.tray{margin-top:12px;padding:14px;border-radius:18px;background:linear-gradient(#3a2e20,#2a2119);border:2px solid #5d4a33;box-shadow:inset 0 2px 12px rgba(0,0,0,.6)}
 .tray h2,.card h2{margin:0 0 8px;font:700 20px Cinzel,serif;color:var(--parch)}
 .dice{display:flex;flex-wrap:wrap;gap:10px;min-height:66px;align-items:center;justify-content:center}
 .die{width:60px;height:60px;border-radius:12px;background:var(--parch);color:#2a1d10;display:grid;place-items:center;font:900 34px Cinzel,serif;box-shadow:0 5px 0 #a8946a;animation:roll .55s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i)*90ms)}
@@ -70,7 +70,7 @@ section[hidden]{display:none}
 .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .foot .ghost{flex:1}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(22,19,15,.96);border-top:2px solid var(--torch);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-body:not(.cubos) .bar{display:none}
+body:not(.cubos) .bar,body:not(.hasSel) .bar{display:none}
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
 .bar p{margin:0;font-size:15px;color:var(--mute);text-align:center}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
@@ -172,6 +172,19 @@ dialog h3:first-child{margin-top:0}
 .pick.attrs5 svg{width:30px;height:30px;border-radius:7px;padding:3px}
 .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .colors button{display:grid;justify-items:center;gap:4px;font-weight:700;font-size:14px}
+.cube,.tok,.pcube{touch-action:none;-webkit-user-select:none;user-select:none}
+.drag-ghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) scale(1.15);filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+.dragging{opacity:.3}
+[data-drop].over{outline:3px solid var(--torch2);outline-offset:2px}
+.pool{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:center;min-height:92px;margin:10px 0;padding:10px;border-radius:14px;border:2px dashed #6d5a40;background:rgba(0,0,0,.18)}
+.pool .empty{align-self:center;text-align:center}
+.pcube{display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--mute)}
+.pcube .cube{width:40px;height:40px}
+.pcube .dd{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:900 15px Cinzel,serif;background:var(--parch);color:#2a1d10;box-shadow:0 3px 0 #a8946a}
+.pcube .dd.pw{background:#a3301f;color:var(--parch);box-shadow:0 3px 0 #5e1810}
+.pcube.gift .dd{width:40px;height:40px;font-size:18px}
+.traybtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+.traybtns .ghost{min-height:40px}
 @media (prefers-reduced-motion:reduce){.die,.cube,.tok{animation:none;transition:none}}
 </style>
 </head>
@@ -192,24 +205,17 @@ dialog h3:first-child{margin-top:0}
     <div class="setup"><span id="setupTxt"></span><button class="ghost" type="button" id="setupBtn">Cambiar</button></div>
     <button class="big" id="newTurn" type="button">Nuevo turno</button>
     <div class="notes" id="notes" aria-live="polite"></div>
+    <p class="hint">Arrastrá los cubos con el dedo entre canastas o hasta la tirada. Si los tocás, elegís varios a la vez.</p>
     <div class="bins" id="bins" aria-label="Tus cubos"></div>
-    <div class="states" id="states" role="group" aria-label="Te dieron un estado"></div>
-    <p class="hint" id="actHint"></p>
-    <div class="tray" id="tray" aria-label="Tirada">
+    <div class="tray" id="tray" data-drop="tray" aria-label="Tirada">
       <h2 id="trayTitle">Pelear o desarmar</h2>
       <div class="drow"><span>Contra</span>
         <span class="step"><button type="button" id="tm" aria-label="Objetivo menos">−</button><output id="tn">6</output><button type="button" id="tp" aria-label="Objetivo más">+</button></span>
         <div class="chips" id="targets" role="group" aria-label="Objetivo"></div>
       </div>
       <div class="drow" id="weakRow"><span>Débil a</span><span></span><div class="attrs" id="weak" role="group" aria-label="Debilidades"></div></div>
-      <div class="drow"><span>Dados</span>
-        <span class="step"><button type="button" id="fm" aria-label="Un dado menos">−</button><output id="fn">2</output><button type="button" id="fp" aria-label="Un dado más">+</button></span>
-        <span class="mute" id="avail"></span>
-      </div>
-      <div class="drow" id="giftRow"><span>Gratis</span>
-        <span class="step"><button type="button" id="gm" aria-label="Un dado de Poder gratis menos">−</button><output id="gn">0</output><button type="button" id="gp" aria-label="Un dado de Poder gratis más">+</button></span>
-        <span class="mute">de Poder (Embestir, cartas)</span>
-      </div>
+      <div class="pool" id="pool" aria-label="Cubos para la tirada"></div>
+      <div class="traybtns"><button class="ghost" type="button" id="giftBtn">+ dado de Poder gratis</button><button class="ghost" type="button" id="poolClear">Devolver los cubos</button></div>
       <button class="big" type="button" id="rollBtn">Tirar</button>
       <p class="hint center" id="spendTxt"></p>
       <div class="dice" id="dice"></div>
@@ -221,6 +227,8 @@ dialog h3:first-child{margin-top:0}
         <div class="res" id="monRes" aria-live="polite"></div>
       </div>
     </div>
+    <div class="states" id="states" role="group" aria-label="Te dieron un estado"></div>
+    <p class="hint" id="actHint"></p>
     <div class="card" id="pjCard" hidden></div>
     <div class="card" id="bossCard" hidden></div>
     <div class="foot">
@@ -377,7 +385,7 @@ function newGame(setup) {
   if (setup.pj === 'ferrin') for (let i = 0; i < 3; i++) tokens.push({ id: nid++, k: 'disc', bin: 'spent' });
   if (setup.pj === 'liorra') tokens.push({ id: nid++, k: 'lantern', bin: 'spent' });
   return {
-    setup, turn: 1, nid, cubes, tokens, roll: null, mroll: null, target: 6, free: 2, weak: [], gift: 0, seal: null, notes: [], adapt: [],
+    setup, turn: 1, nid, cubes, tokens, roll: null, mroll: null, target: 6, pool: [], weak: [], gift: 0, seal: null, notes: [], adapt: [],
     pj: { shield: [1, 2, 3, 4, 5, 6], tunnels: 5, block: null },
     boss: setup.boss ? { t: BOSS[setup.boss].t, down: false, out: OUT0, inn: INN0, gears: [0, 0, 0], seals: [0, 1, 2, 3].map(() => ({ p: -1, on: true })), blobs: 3, msg: '' } : null,
   };
@@ -392,7 +400,7 @@ function load() {
   return { ...newGame({ mode: 'base' }), lab: freshLab(), pts: freshPts(), tab: 'cubos' };
 }
 let st = load();
-st.lab ||= freshLab(); st.pts = { ...freshPts(), ...st.pts }; st.tab ||= 'cubos';
+st.pool ||= []; st.lab ||= freshLab(); st.pts = { ...freshPts(), ...st.pts }; st.tab ||= 'cubos';
 let sel = new Set(), hist = [];
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 const ap = () => st.setup.mode !== 'base';
@@ -463,19 +471,13 @@ $('prepBody').addEventListener('click', (e) => {
 const BINS = [['fresh', 'Frescos', 'para usar ahora'], ['cons', 'Guardados', 'hasta 3'], ['spent', 'Gastados', 'vuelven al empezar tu turno'], ['fat', 'Cansados', 'tardan un turno más']];
 const TARGETS = [['Blob', 6], ['Foso', 5]];
 function sealAttrs() { const b = st.boss; return st.seal !== null && b ? SEALS[b.seals[st.seal].p] || [] : null; }
-function rollPlan(n) {
-  const weak = new Set(st.weak), daze = ap() && hasState('aturdido'), sa = sealAttrs();
-  const order = ['w', 'g', 'y', 'b', 'o', 'p'];
-  let pool = [...st.cubes.filter((c) => c.bin === 'fresh'), ...st.cubes.filter((c) => c.bin === 'cons')];
-  if (sa) pool = pool.filter((c) => sa.includes(c.c));
-  const isPow = (c) => (sa ? !daze : !daze && weak.has(c.c));
-  const score = (c) => (isPow(c) ? 0 : c.c === 'w' ? 1 : 2) * 10 + order.indexOf(c.c) + (c.bin === 'cons' ? 0.5 : 0);
-  pool.sort((a, b) => score(a) - score(b));
-  const use = pool.slice(0, n), cnt = {};
-  for (const c of use) cnt[c.c] = (cnt[c.c] || 0) + 1;
-  const name = (c, k) => (ap() ? (c === 'w' ? (k === 1 ? 'Básico' : 'Básicos') : CN[c]) : k === 1 ? CN_BASE[c] : CN_BASE[c] + 's');
-  const text = Object.entries(cnt).map(([c, k]) => `${k} ${name(c, k)}`).join(' y ') + (use.some((c) => c.bin === 'cons') ? ' (con Guardados)' : '');
-  return { use, power: use.filter(isPow).length, have: pool.length, short: Math.max(0, n - pool.length), text };
+const isPow = (c) => { const sa = sealAttrs(); return !(ap() && hasState('aturdido')) && (sa ? sa.includes(c.c) : st.weak.includes(c.c)); };
+const inPool = () => st.pool.map((id) => st.cubes.find((c) => c.id === id)).filter(Boolean);
+function poolHtml() {
+  const A = ap(), cs = inPool();
+  const h = cs.map((c) => `<button type="button" class="pcube" data-pool="${c.id}" aria-label="Cubo ${cname(c.c)}: dado ${isPow(c) ? 'de Poder' : 'Básico'}. Tocalo para devolverlo."><span class="cube ${c.c}">${A ? ico(c.c) : ''}</span><span class="dd ${isPow(c) ? 'pw' : ''}">${isPow(c) ? 'P' : 'B'}</span></button>`).join('')
+    + Array.from({ length: st.gift }, (_, i) => `<button type="button" class="pcube gift" data-gift="${i}" aria-label="Dado de Poder gratis. Tocalo para sacarlo."><span class="dd pw">P</span>gratis</button>`).join('');
+  return h || `<span class="empty">Arrastrá acá tus cubos Frescos o Guardados:<br>cada uno compra un dado.</span>`;
 }
 function drawCubes() {
   const A = ap(), s = st.setup;
@@ -491,7 +493,7 @@ function drawCubes() {
   // canastas
   const its = items(), adapt = new Set(st.adapt);
   $('bins').innerHTML = BINS.map(([k, t, sub]) => {
-    const list = its.filter((c) => c.bin === k);
+    const list = its.filter((c) => c.bin === k && !st.pool.includes(c.id));
     const slots = k === 'cons' ? Math.max(0, 3 - list.filter((c) => c.k === 'cube').length) : 0;
     const html = list.map((c) => {
       const on = sel.has(c.id);
@@ -500,7 +502,7 @@ function drawCubes() {
       if (c.k === 'lantern') return `<button type="button" class="tok lantern ${on ? 'sel' : ''}" data-id="${c.id}" aria-pressed="${on}" aria-label="Linterna de Liorra">L</button>`;
       return `<button type="button" class="tok st ${on ? 'sel' : ''}" style="--st:${STATES[c.s][1]}" data-id="${c.id}" aria-pressed="${on}">${STATES[c.s][0]}</button>`;
     }).join('') + '<span class="slot" aria-hidden="true"></span>'.repeat(slots);
-    return `<div class="bin ${k}"><h2>${t}<small>${sub}</small></h2><div class="cubes">${html || '<span class="empty">—</span>'}</div></div>`;
+    return `<div class="bin ${k}" data-drop="${k}"><h2>${t}<small>${sub}</small></h2><div class="cubes">${html || '<span class="empty">—</span>'}</div></div>`;
   }).join('');
   $('states').hidden = !A;
   $('states').innerHTML = A ? '<span class="hint" style="margin:0;align-self:center">Te dieron:</span>' + Object.entries(STATES).map(([k, v]) => `<button type="button" data-st="${k}" style="border-color:${v[1]}">${v[0]}</button>`).join('') : '';
@@ -509,19 +511,17 @@ function drawCubes() {
     : 'Avanzar <b>1</b> · Correr <b>2</b> o amarillo · Retroceder amarillo · Espiar <b>2</b> o verde · Guardar termina el turno';
   $('addCube').hidden = !A;
   // tirada
-  const r = st.roll, sa = sealAttrs(), av = rollPlan(st.free);
+  const r = st.roll, sa = sealAttrs(), cs = inPool();
   $('trayTitle').textContent = sa ? `Disipar un Sello (${sa.map((c) => CN[c]).join(' y ')})` : 'Pelear o desarmar';
   $('targets').innerHTML = (sa ? '<button type="button" id="sealOff">Volver a pelear</button>' : A ? '' : TARGETS.map(([t, v]) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}" aria-label="${t}, objetivo ${v}">${t}</button>`).join(''));
-  $('tn').textContent = sa ? '4+' : st.target; $('fn').textContent = st.free; $('gn').textContent = st.gift;
+  $('tn').textContent = sa ? '4+' : st.target;
   $('tm').disabled = $('tp').disabled = !!sa;
-  $('weakRow').hidden = !A || !!sa; $('giftRow').hidden = !A || !!sa; $('monbox').hidden = !A;
+  $('weakRow').hidden = !A || !!sa; $('giftBtn').hidden = !A || !!sa; $('monbox').hidden = !A; $('poolClear').hidden = !cs.length;
   $('weak').innerHTML = ATTRS.map((c) => `<button type="button" data-w="${c}" style="background:${COL[c]}" aria-pressed="${st.weak.includes(c)}" aria-label="Débil a ${CN[c]}">${ico(c)}</button>`).join('');
-  $('avail').textContent = `tenés ${plural(av.have, sa ? 'cubo de esos' : 'Fresco', sa ? 'cubos de esos' : 'Frescos')}`;
-  const nd = st.free + (sa ? 0 : st.gift);
+  $('pool').innerHTML = poolHtml();
+  const nPow = cs.filter(isPow).length + (sa ? 0 : st.gift), nd = cs.length + (sa ? 0 : st.gift);
   $('rollBtn').textContent = nd === 0 ? 'Tirar 0 dados (falla)' : nd === 1 ? 'Tirar 1 dado' : `Tirar ${nd} dados`;
-  $('rollBtn').disabled = av.short > 0;
-  let spend = st.free ? (av.short ? `Solo tenés ${plural(av.have, 'cubo', 'cubos')} para gastar: bajá los dados.` : `Gasta ${av.text}.`) : st.gift ? 'Sin gastar cubos.' : 'Sin dados es una falla.';
-  if (A && !av.short) { const pw = av.power + (sa ? 0 : st.gift); if (pw) spend += ` ${plural(pw, 'dado de Poder', 'dados de Poder')}.`; }
+  let spend = !nd ? (sa ? 'Arrastrá cubos de esos dos atributos.' : 'Sin dados es una falla.') : A && nPow ? `${plural(nPow, 'dado de Poder', 'dados de Poder')} y ${plural(nd - nPow, 'Básico', 'Básicos')}. Los cubos van a Gastados.` : 'Los cubos van a Gastados.';
   if (A && hasState('aturdido')) spend += ' Aturdido: todos cuentan como Básicos.';
   if (A && hasState('aterrado')) spend += ' Aterrado: contra Monstruos no podés comprar dados.';
   $('spendTxt').textContent = spend;
@@ -563,6 +563,7 @@ function drawSel() {
   const only = (b) => S.length && bins.size === 1 && bins.has(b);
   const stOnly = S.length && kinds.size === 1 && kinds.has('st'), anySt = kinds.has('st');
   const consFree = 3 - st.cubes.filter((c) => c.bin === 'cons').length;
+  document.body.classList.toggle('hasSel', S.length > 0);
   $('aSpend').disabled = !only('fresh') || anySt;
   $('aThaw').disabled = !only('cons');
   $('aFat').disabled = !S.length || bins.has('fat') || anySt;
@@ -574,12 +575,66 @@ function drawSel() {
   $('selTxt').textContent = S.length === 1 && S[0].k === 'st' ? `${STATES[S[0].s][0]}: ${STATES[S[0].s][2]}`
     : S.length ? `Elegiste ${S.length === 1 ? 'uno' : S.length}: ${S.map(nm).join(', ')}.` : ap() ? 'Tocá un cubo o una ficha para elegirlo.' : 'Tocá un cubo para elegirlo.';
 }
+/* arrastrar con el dedo */
+let drag = null, dragEnd = 0;
+function dropTo(id, to) {
+  const cube = st.cubes.find((c) => c.id === id), tok = st.tokens.find((t) => t.id === id), it = cube || tok;
+  const fromPool = st.pool.includes(id), bad = (msg) => { vib([40, 30, 40]); flash(msg); };
+  if (!it) return;
+  if (to === 'tray') {
+    if (fromPool) return;
+    if (!cube) return bad('Solo los cubos compran dados.');
+    if (cube.bin !== 'fresh' && cube.bin !== 'cons') return bad('Solo se tiran cubos Frescos o Guardados.');
+    const sa = sealAttrs(); if (sa && !sa.includes(cube.c)) return bad('Para este Sello solo valen sus dos atributos.');
+    push(); if (!st.pool.length && !st.gift) st.roll = null; st.pool.push(id);
+  } else {
+    if (!fromPool && it.bin === to) return;
+    if (to === 'cons' && (!cube || st.cubes.filter((c) => c.bin === 'cons' && !st.pool.includes(c.id)).length >= 3)) return bad(cube ? 'Ya tenés 3 Guardados.' : 'Solo los cubos se Guardan.');
+    push(); st.pool = st.pool.filter((i) => i !== id); it.bin = to;
+  }
+  sel.clear(); vib(12); drawCubes();
+}
+function flash(msg) { const p = $('selTxt'); document.body.classList.add('hasSel'); p.textContent = msg; clearTimeout(flash.t); flash.t = setTimeout(() => drawSel(), 1600); }
+function dropAt(x, y) { const el = document.elementFromPoint(x, y); return el && el.closest('[data-drop]'); }
+function autoScroll() {
+  if (!drag || !drag.moved) return;
+  const y = drag.y, H = innerHeight;
+  if (y > H - 90) scrollBy(0, Math.min(18, (y - (H - 90)) / 3 + 4)); else if (y < 110) scrollBy(0, -Math.min(18, (110 - y) / 3 + 4));
+  requestAnimationFrame(autoScroll);
+}
+$('cubos').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('#bins [data-id], #pool [data-pool]'); if (!el || e.button > 0) return;
+  drag = { el, id: +(el.dataset.id ?? el.dataset.pool), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, ghost: null, over: null };
+});
+addEventListener('pointermove', (e) => {
+  if (!drag) return; drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.moved) {
+    if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 8) return;
+    drag.moved = true;
+    const src = drag.el.querySelector('.cube') || drag.el, g = src.cloneNode(true);
+    g.classList.add('drag-ghost'); g.classList.remove('sel'); g.style.width = src.offsetWidth + 'px'; g.style.height = src.offsetHeight + 'px';
+    document.body.appendChild(g); drag.ghost = g; drag.el.classList.add('dragging'); vib(8); requestAnimationFrame(autoScroll);
+  }
+  e.preventDefault();
+  drag.ghost.style.left = drag.x + 'px'; drag.ghost.style.top = drag.y + 'px';
+  const t = dropAt(drag.x, drag.y);
+  if (t !== drag.over) { drag.over?.classList.remove('over'); t?.classList.add('over'); drag.over = t; }
+}, { passive: false });
+function endDrag(e, cancel) {
+  if (!drag) return; const d = drag; drag = null;
+  if (!d.moved) return;
+  dragEnd = Date.now(); d.ghost.remove(); d.el.classList.remove('dragging'); d.over?.classList.remove('over');
+  const t = !cancel && dropAt(e.clientX, e.clientY);
+  if (t) dropTo(d.id, t.dataset.drop); else drawCubes();
+}
+addEventListener('pointerup', (e) => endDrag(e, false));
+addEventListener('pointercancel', (e) => endDrag(e, true));
 function move(to) {
   push();
   for (const c of [...st.cubes, ...st.tokens]) if (sel.has(c.id)) c.bin = to;
   sel.clear(); vib(10); drawCubes();
 }
-$('bins').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const id = +b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); drawCubes(); });
+$('bins').addEventListener('click', (e) => { if (Date.now() - dragEnd < 300) return; const b = e.target.closest('[data-id]'); if (!b) return; const id = +b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); drawCubes(); });
 $('aSpend').onclick = () => move('spent');
 $('aThaw').onclick = () => move('fresh');
 $('aFat').onclick = () => move('fat');
@@ -610,10 +665,11 @@ $('colorList').addEventListener('click', (e) => {
   $('colorDlg').close(); vib(10); drawCubes();
 });
 function rollDice() {
-  const plan = rollPlan(st.free), sa = sealAttrs();
-  const nPow = plan.power + (sa ? 0 : ap() ? st.gift : 0), nBas = plan.use.length - plan.power;
+  const sa = sealAttrs(), cs = inPool();
+  const nPow = cs.filter(isPow).length + (sa ? 0 : st.gift), nBas = cs.filter((c) => !isPow(c)).length;
   const dice = [...Array.from({ length: nPow }, () => ({ v: POWER[r6()], p: true })), ...Array.from({ length: nBas }, () => ({ v: FACES[r6()], p: false }))];
-  for (const c of plan.use) c.bin = 'spent';
+  for (const c of cs) c.bin = 'spent';
+  st.pool = []; st.gift = 0;
   st.roll = { dice, sum: dice.reduce((a, d) => a + d.v, 0), target: st.target, mon: null, seal: !!sa };
   if (sa) { const b = st.boss, ok = dice.some((d) => d.v >= 4); b.seals[st.seal].on = false; if (!ok) b.t += 3; b.msg = ok ? 'Sello disipado.' : 'Sello disipado. El Señor del Vacío ganó +3.'; st.seal = null; }
   vib([20, 40, 20]);
@@ -630,10 +686,14 @@ $('res').addEventListener('click', (e) => {
 $('monBtn').onclick = () => { st.mroll = [MON[r6()], MON[r6()]]; vib([20, 40, 20]); drawCubes(); };
 $('tm').onclick = () => { st.target = Math.max(1, st.target - 1); drawCubes(); };
 $('tp').onclick = () => { st.target = Math.min(40, st.target + 1); drawCubes(); };
-$('fm').onclick = () => { st.free = Math.max(0, st.free - 1); drawCubes(); };
-$('fp').onclick = () => { st.free = Math.min(12, st.free + 1); drawCubes(); };
-$('gm').onclick = () => { st.gift = Math.max(0, st.gift - 1); drawCubes(); };
-$('gp').onclick = () => { st.gift = Math.min(4, st.gift + 1); drawCubes(); };
+$('giftBtn').onclick = () => { push(); if (!st.pool.length && !st.gift) st.roll = null; st.gift = Math.min(4, st.gift + 1); vib(10); drawCubes(); };
+$('poolClear').onclick = () => { push(); st.pool = []; st.gift = 0; drawCubes(); };
+$('pool').addEventListener('click', (e) => {
+  if (Date.now() - dragEnd < 300) return;
+  const b = e.target.closest('[data-pool],[data-gift]'); if (!b) return; push();
+  if (b.dataset.gift !== undefined) st.gift--; else st.pool = st.pool.filter((i) => i !== +b.dataset.pool);
+  vib(8); drawCubes();
+});
 $('weak').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const c = b.dataset.w, i = st.weak.indexOf(c); i >= 0 ? st.weak.splice(i, 1) : st.weak.push(c); drawCubes(); });
 $('targets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'sealOff') { st.seal = null; drawCubes(); return; } st.target = +b.dataset.t; drawCubes(); });
 $('newTurn').onclick = () => {
@@ -642,7 +702,7 @@ $('newTurn').onclick = () => {
   st.tokens = st.tokens.filter((t) => !(t.k === 'st' && t.bin === 'fresh'));
   for (const c of [...st.cubes, ...st.tokens]) if (c.bin === 'spent') c.bin = 'fresh';
   for (const c of [...st.cubes, ...st.tokens]) if (c.bin === 'fat') c.bin = 'spent';
-  st.turn++; st.roll = null; st.gift = 0; st.seal = null; sel.clear(); st.notes = []; st.adapt = [];
+  st.turn++; st.roll = null; st.gift = 0; st.pool = []; st.seal = null; sel.clear(); st.notes = []; st.adapt = [];
   if (A && wasFat.size) { st.adapt = [...wasFat]; st.notes.push({ k: 'adapt', t: `<b>Adaptarse:</b> pasaste ${plural(wasFat.size, 'cubo', 'cubos')} de Cansados a Gastados (marcados en verde). Si querés, cambiá uno por cualquier color: tocalo y usá «Cambiar color».` }); }
   if (A && hasState('envenenado')) st.notes.push({ k: 'poison', v: 0 });
   if (st.boss && st.setup.boss === 'crono') { st.boss.out = (st.boss.out + 1) % 8; st.boss.inn = (st.boss.inn + 1) % 6; st.notes.push({ k: 'dial', t: 'El dial del Cronoclasta avanzó una casilla (los dos marcadores).' }); }
@@ -753,10 +813,10 @@ $('bossCard').addEventListener('click', (e) => {
   else if (t.dataset.gear) { const i = +t.dataset.gear, g = t.dataset.g; if (g === 'take') b.gears[i] = 1; else { b.gears[i] = 2; if (g === 'out') b.out = (b.out + i + 1) % 8; else b.inn = (b.inn + i + 1) % 6; b.msg = `Engranaje ${ROMAN[i]}: avanzaste ${g === 'out' ? 'afuera' : 'adentro'} ${i + 1}.`; } }
   else if (t.dataset.blob) b.blobs = Math.max(0, Math.min(3, b.blobs + +t.dataset.blob));
   else if (t.dataset.son) { const x = b.seals[+t.dataset.son]; x.on = !x.on; }
-  else if (t.dataset.dispel) { st.seal = +t.dataset.dispel; st.roll = null; st.free = 1; drawCubes(); toTray(); return; }
+  else if (t.dataset.dispel) { st.seal = +t.dataset.dispel; st.roll = null; st.gift = 0; st.pool = st.pool.filter((id) => SEALS[b.seals[st.seal].p].includes(st.cubes.find((c) => c.id === id).c)); drawCubes(); toTray(); return; }
   else if (t.dataset.down) { b.down = !b.down; drawPts(); }
   else if (t.dataset.fight) {
-    st.seal = null; st.roll = null; st.gift = 0;
+    st.seal = null; st.roll = null;
     if (t.dataset.fight === 'bloblet') { st.target = 3; st.weak = []; }
     else if (k === 'crono') { b.t += INN[b.inn]; st.target = b.t; st.weak = [...OUT[b.out]]; b.msg = `Objetivo nuevo: ${b.t}. Anotalo.`; }
     else { st.target = b.t; st.weak = [...BOSS[k].weak]; }
