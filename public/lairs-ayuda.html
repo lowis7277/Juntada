@@ -9,6 +9,7 @@
 <style>
 :root{color-scheme:dark;--bg:#16130f;--stone:#221d17;--stone2:#2e271f;--line:#4a3f31;--parch:#eadfbf;--ink:#f1e8d2;--mute:#b5a585;--torch:#e0913f;--torch2:#ffb661;--blood:#d0533c;--ok:#7fd08a;--chest:#f2c14e;--blob:#8fd14f;--pit:#e0705a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#3a2a17 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(40px + env(safe-area-inset-bottom))}
 body.cubos{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
@@ -60,7 +61,7 @@ section[hidden]{display:none}
 .drow .mute{color:var(--mute);font-weight:500;font-size:14px}
 .center{text-align:center}
 #rollBtn{margin-top:10px}
-#rollBtn:disabled{opacity:.45}
+#rollBtn:disabled,.big:disabled{opacity:.45}
 .res small{display:block;font-size:16px;color:var(--mute);margin-top:4px}
 .res .ghost{margin-top:8px}
 .step{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--stone)}
@@ -111,7 +112,67 @@ dialog{border:2px solid var(--torch);border-radius:18px;background:var(--stone);
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog p{margin:0 0 14px}
 dialog .row button{flex:1}
-@media (prefers-reduced-motion:reduce){.die,.cube{animation:none;transition:none}}
+
+/* expansiones */
+.cube{display:grid;place-items:center}
+.cube svg{width:26px;height:26px;pointer-events:none}
+.cube.b{background:#5b8fd6}.cube.o{background:#ee7a2f}.cube.p{background:#a07ad6}
+.cube.adapt{outline:3px dashed var(--ok);outline-offset:3px}
+.cube.sel.adapt{outline:3px solid var(--torch2)}
+.tok{min-height:46px;padding:0 12px;border-radius:999px;font-weight:800;font-size:14px;box-shadow:0 3px 6px rgba(0,0,0,.5);transition:transform .15s}
+.tok.disc{width:46px;padding:0;background:radial-gradient(circle at 35% 30%,#d9b98a,#8a6436);color:#2a1d10;border:2px solid #5d4426}
+.tok.lantern{width:46px;padding:0;background:radial-gradient(circle at 50% 40%,#ffe39a,#e0913f 70%);color:#3a2207;border:2px solid #7a4210}
+.tok.st{background:#120f0c;color:var(--parch);border:2px solid var(--st,#888)}
+.tok.sel{transform:translateY(-5px);outline:3px solid var(--torch2);outline-offset:3px}
+.setup{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px;color:var(--mute);font-size:15px}
+.setup b{color:var(--ink)}
+.notes{display:grid;gap:8px;margin-top:10px}
+.note{background:#2b2414;border:2px solid var(--torch);border-radius:14px;padding:10px 12px;font-size:16px}
+.note .row{margin-top:8px;flex-wrap:wrap}
+.note .ghost{min-height:40px}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.states button{min-height:40px;padding:0 10px;border-radius:999px;border:2px solid var(--line);background:var(--stone);font-weight:700;font-size:14px}
+.attrs{display:flex;gap:6px;justify-content:flex-end}
+.attrs button{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;opacity:.35;border:2px solid transparent}
+.attrs button[aria-pressed=true]{opacity:1;border-color:var(--parch)}
+.attrs button svg{width:24px;height:24px}
+.die.pw{background:#a3301f;color:var(--parch);box-shadow:0 5px 0 #5e1810}
+.die.mon{background:#2b2a33;color:#e7e2f5;box-shadow:0 5px 0 #111;font-size:24px}
+.monbox{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.card h2 small{font:500 15px "Alegreya Sans",sans-serif;color:var(--mute)}
+.card details{margin-top:8px}
+.card summary{cursor:pointer;font-weight:800;color:var(--torch2);min-height:36px;display:flex;align-items:center}
+.card ul{padding-left:20px;margin:6px 0}
+.card li{margin:4px 0;font-size:15px}
+.planks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+.planks button{height:52px;border-radius:8px;background:linear-gradient(#8a6436,#5d4426);font:900 22px Cinzel,serif;color:var(--parch);border:2px solid #3d2c18}
+.planks button[aria-pressed=false]{opacity:.25;text-decoration:line-through}
+.blk{text-align:center;font-size:18px;margin:6px 0;min-height:26px}
+.dial{display:block;width:100%;max-width:300px;margin:4px auto}
+.gears{display:grid;gap:6px;margin-top:8px}
+.gear{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gear b{font:900 20px Cinzel,serif;width:36px;color:var(--parch)}
+.gear .ghost{min-height:40px;padding:0 10px}
+.seal{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.seal select{min-height:44px;border-radius:10px;background:var(--stone2);color:var(--ink);border:2px solid var(--line);font:inherit;padding:0 6px}
+.seal .ghost{min-height:44px;padding:0 10px}
+.seal.off select{opacity:.5}
+.wrapbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.wrapbtns .ghost,.wrapbtns .big{flex:1}
+.labnote{background:#2b2414;border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px;margin:8px 0}
+dialog.wide{max-width:440px;width:calc(100% - 24px);max-height:calc(100dvh - 40px);overflow:auto}
+dialog h3{font:700 19px Cinzel,serif;color:var(--parch);margin:14px 0 6px}
+dialog h3:first-child{margin-top:0}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pick button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--stone2);font-weight:800;padding:4px 8px;line-height:1.15}
+.pick button small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.pick button[aria-pressed=true]{border-color:var(--torch2);background:#4a3418}
+.pick.attrs5{grid-template-columns:repeat(5,1fr)}
+.pick.attrs5 button{display:grid;place-items:center;gap:2px;font-size:12px;padding:4px 2px}
+.pick.attrs5 svg{width:30px;height:30px;border-radius:7px;padding:3px}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.colors button{display:grid;justify-items:center;gap:4px;font-weight:700;font-size:14px}
+@media (prefers-reduced-motion:reduce){.die,.cube,.tok{animation:none;transition:none}}
 </style>
 </head>
 <body class="cubos">
@@ -128,33 +189,50 @@ dialog .row button{flex:1}
   </nav>
 
   <section id="cubos" role="tabpanel">
+    <div class="setup"><span id="setupTxt"></span><button class="ghost" type="button" id="setupBtn">Cambiar</button></div>
     <button class="big" id="newTurn" type="button">Nuevo turno</button>
-    <p class="hint">Gastados vuelven a Frescos y Cansados pasan a Gastados. Los Guardados se quedan.</p>
+    <div class="notes" id="notes" aria-live="polite"></div>
     <div class="bins" id="bins" aria-label="Tus cubos"></div>
-    <p class="hint">Avanzar <b>1</b> · Correr <b>2</b> o amarillo · Retroceder amarillo · Espiar <b>2</b> o verde · Guardar termina el turno</p>
+    <div class="states" id="states" role="group" aria-label="Te dieron un estado"></div>
+    <p class="hint" id="actHint"></p>
     <div class="tray" id="tray" aria-label="Tirada">
-      <h2>Pelear o desarmar</h2>
+      <h2 id="trayTitle">Pelear o desarmar</h2>
       <div class="drow"><span>Contra</span>
         <span class="step"><button type="button" id="tm" aria-label="Objetivo menos">−</button><output id="tn">6</output><button type="button" id="tp" aria-label="Objetivo más">+</button></span>
         <div class="chips" id="targets" role="group" aria-label="Objetivo"></div>
       </div>
+      <div class="drow" id="weakRow"><span>Débil a</span><span></span><div class="attrs" id="weak" role="group" aria-label="Debilidades"></div></div>
       <div class="drow"><span>Dados</span>
         <span class="step"><button type="button" id="fm" aria-label="Un dado menos">−</button><output id="fn">2</output><button type="button" id="fp" aria-label="Un dado más">+</button></span>
         <span class="mute" id="avail"></span>
+      </div>
+      <div class="drow" id="giftRow"><span>Gratis</span>
+        <span class="step"><button type="button" id="gm" aria-label="Un dado de Poder gratis menos">−</button><output id="gn">0</output><button type="button" id="gp" aria-label="Un dado de Poder gratis más">+</button></span>
+        <span class="mute">de Poder (Embestir, cartas)</span>
       </div>
       <button class="big" type="button" id="rollBtn">Tirar</button>
       <p class="hint center" id="spendTxt"></p>
       <div class="dice" id="dice"></div>
       <div class="res" id="res" aria-live="polite"></div>
+      <div class="monbox" id="monbox">
+        <p class="hint" style="margin-top:0">¿Sos el Constructor y el otro está peleando? Tirá vos los dados de Monstruo.</p>
+        <button class="ghost" type="button" id="monBtn" style="width:100%">Tirar 2 dados de Monstruo</button>
+        <div class="dice" id="monDice" style="min-height:0;margin-top:8px"></div>
+        <div class="res" id="monRes" aria-live="polite"></div>
+      </div>
     </div>
+    <div class="card" id="pjCard" hidden></div>
+    <div class="card" id="bossCard" hidden></div>
     <div class="foot">
       <button class="ghost" type="button" id="undo">Deshacer</button>
+      <button class="ghost" type="button" id="addCube">Sumar cubo</button>
       <button class="ghost" type="button" id="reset">Partida nueva</button>
     </div>
   </section>
 
   <section id="lab" role="tabpanel" hidden>
     <p class="hint">Armalo acá y pasalo a tu hoja. Queda guardado en este celu, así lo tenés a mano cuando el otro te pregunta qué hay.</p>
+    <div id="labNote"></div>
     <div class="tools" id="tools" role="group" aria-label="Qué poner"></div>
     <div class="board"><svg id="grid" viewBox="0 0 388 388" aria-label="Tu laberinto"></svg></div>
     <div class="legal" id="legal" aria-live="polite"></div>
@@ -173,7 +251,7 @@ dialog .row button{flex:1}
     </div>
     <div class="card">
       <h2>Tus tesoros</h2>
-      <p class="hint" style="margin-top:0">Tocá los que tenés. La cuenta elige sola los 4 que te conviene dejar boca arriba.</p>
+      <p class="hint" style="margin-top:0" id="tHint">Tocá los que tenés. La cuenta elige sola los 4 que te conviene dejar boca arriba.</p>
       <div class="tgrid" id="tlist"></div>
     </div>
     <div class="card">
@@ -191,20 +269,20 @@ dialog .row button{flex:1}
     <h3>Acciones</h3>
     <ul>
       <li><b>Avanzar · 1 cubo:</b> a una vecina sin pared en medio. Si era Desconocida, el rival te dice sus paredes y qué hay.</li>
-      <li><b>Correr · 2 o amarillo:</b> hasta 3 Avances, de a uno. Se corta si entrás a una casilla no vacía.</li>
-      <li><b>Retroceder · amarillo:</b> por casillas Conocidas y Vacías hasta una Conocida. Lo no vacío te frena.</li>
-      <li><b>Espiar · 2 o verde:</b> conocés una vecina Desconocida y después podés entrar gratis.</li>
+      <li><b>Correr · 2 o Rapidez:</b> hasta 3 Avances, de a uno. Se corta si entrás a una casilla no vacía.</li>
+      <li><b>Retroceder · Rapidez:</b> por casillas Conocidas y Vacías hasta una Conocida. Lo no vacío te frena.</li>
+      <li><b>Espiar · 2 o Percepción:</b> conocés una vecina Desconocida y después podés entrar gratis.</li>
       <li><b>Guardar:</b> termina el turno. Hasta 3 Frescos a Guardados.</li>
       <li><b>Salir · gratis:</b> en la Salida, con 3 Cofres, 3 Monstruos, o 2 y 2. Termina tu turno.</li>
     </ul>
+    <div id="rulesAP"></div>
     <h3>Peligros</h3>
     <ul>
       <li><b>Desconocido:</b> te golpea al entrar y quedás ahí.</li>
       <li><b>Conocido:</b> no golpea, pero peleás o desarmás ya (sin cubos, 0 dados = falla).</li>
       <li>Parado en un peligro: pelear, salir con una acción o terminar el turno. Si salís espiando, tenés que entrar.</li>
       <li><b>Tirada:</b> 1 cubo por dado; si la suma llega al objetivo, sale bien.</li>
-      <li><b>Blob · 6:</b> golpe, cansá 2 cubos cualesquiera. Fallás: golpea y su objetivo baja lo que sacaste. Ganás: lo derrotás.</li>
-      <li><b>Foso · 5:</b> golpe, cansá 2 Frescos. Fallás: golpea y se va. Ganás: lo desarmás. Queda Vacía.</li>
+      <li id="baseHaz"><b>Blob · 6:</b> golpe, cansá 2 cubos cualesquiera. Fallás: golpea y su objetivo baja lo que sacaste. Ganás: lo derrotás.<br><b>Foso · 5:</b> golpe, cansá 2 Frescos. Fallás: golpea y se va. Ganás: lo desarmás. Queda Vacía.</li>
     </ul>
     <h3>Cofres</h3>
     <p>Al entrar podés abrirlo: robá uno del mazo en secreto y elegí uno de los 3 a la vista (se repone).</p>
@@ -217,6 +295,7 @@ dialog .row button{flex:1}
     </ul>
     <h3>Armar el laberinto</h3>
     <ul><li>17 a 20 paredes, 3 Cofres, 3 Monstruos, 3 Trampas, Inicio y Salida. Una pieza por casilla.</li><li>A toda casilla se llega desde el Inicio.</li><li>A la Salida y a cada Cofre se llega sin pasar por 2 Trampas ni 2 Monstruos.</li></ul>
+    <div id="rulesDD"></div>
   </section>
 </main>
 
@@ -228,37 +307,102 @@ dialog .row button{flex:1}
     <button type="button" id="aFat">Cansar</button>
     <button type="button" id="aCons">Guardar</button>
     <button type="button" id="aBack">Volver a Frescos</button>
+    <button type="button" id="aColor">Cambiar color</button>
+    <button type="button" id="aDrop">Sacar estado</button>
   </div>
 </div></div>
 
 <dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="ghost" type="button" id="dlgNo">Cancelar</button><button class="big" type="button" id="dlgYes">Sí</button></div></dialog>
+<dialog id="colorDlg"><p id="colorT">Elegí el color.</p><div class="colors" id="colorList"></div><button class="ghost" type="button" id="colorNo" style="width:100%">Cancelar</button></dialog>
+<dialog id="prep" class="wide" aria-labelledby="prepT"><div id="prepBody"></div></dialog>
 
 <script>
 {
 const $ = (i) => document.getElementById(i);
 const vib = (p) => { try { navigator.vibrate?.(p); } catch (e) {} };
-const KEY = 'lairs-ayuda-v2';
+const KEY = 'lairs-ayuda-v3';
+const r6 = () => Math.floor(Math.random() * 6);
+
+/* ---------- datos del juego ---------- */
+const COL = { w: '#f3eee2', y: '#f2c433', g: '#4dbb65', b: '#5b8fd6', o: '#ee7a2f', p: '#a07ad6' };
+const CN = { w: 'Básico', y: 'Rapidez', g: 'Percepción', b: 'Saber', o: 'Fuerza', p: 'Astucia' };
+const CN_BASE = { w: 'blanco', y: 'amarillo', g: 'verde' };
+const ATTRS = ['y', 'g', 'b', 'o', 'p'];
+const ICON = {
+  y: '<path d="M13.5 2 4 14h6.5L9 22l10-13h-6.5z" fill="rgba(0,0,0,.5)"/>',
+  g: '<path d="M12 5C6.5 5 2.5 12 2.5 12s4 7 9.5 7 9.5-7 9.5-7-4-7-9.5-7z" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="2.6"/><circle cx="12" cy="12" r="3.4" fill="rgba(0,0,0,.5)"/>',
+  b: '<path d="M2.5 5.5c3.5-1.3 6.5-1 8.5 1v13c-2-1.8-5-2-8.5-.8zM21.5 5.5c-3.5-1.3-6.5-1-8.5 1v13c2-1.8 5-2 8.5-.8z" fill="rgba(0,0,0,.5)"/>',
+  o: '<path d="M12 3 22 20.5H2z" fill="rgba(0,0,0,.5)"/>',
+  p: '<path d="M4.5 3.5 9 8h6l4.5-4.5V13a7.5 7.5 0 0 1-15 0z" fill="rgba(0,0,0,.5)"/>',
+  w: '',
+};
+const ico = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c]}</svg>`;
+const FACES = [1, 2, 2, 3, 3, 4], POWER = [3, 4, 4, 5, 5, 6], MON = [0, 1, 1, 2, 2, 'x'];
+const STATES = {
+  aturdido: ['Aturdido', '#96cdf0', 'Todos tus cubos cuentan como Básicos al gastarlos. Para las penalidades siguen siendo lo que son.'],
+  envenenado: ['Envenenado', '#96dc78', 'Al empezar tu turno, después del refresco, tirá un dado Básico y cansá esa cantidad de cubos. El turno en que te envenenan no te afecta.'],
+  somnoliento: ['Somnoliento', '#c8b4f0', 'Cada acción que cuesta cubos te pide gastar antes 1 cubo más, también las de Chatarra y tesoros. Guardar y comprar dados no.'],
+  aterrado: ['Aterrado', '#f096a0', 'En peleas contra Monstruos no podés gastar cubos para comprar dados. Los dados que ganás de otra forma sí valen.'],
+  encandilado: ['Encandilado', '#fad76e', 'No podés Espiar ni Rebuscar. Al entrar a una Desconocida te dicen qué hay pero no las paredes, y sigue Desconocida. Si chocás una pared, te quedás.'],
+  provocador: ['Provocador', '#f5a05a', 'Entrar a la casilla de un Monstruo, de cualquier forma, le suma 3 a su objetivo. Anotá el número nuevo.'],
+};
+const PJ = {
+  ferrin: { name: 'Ferrin y Beek', cubes: ['p', 'p', 'y'], gear: 'Hoja del Guardabosque y Talismán de Garra' },
+  liorra: { name: 'Liorra', cubes: ['g', 'g', 'p'], gear: 'Amuleto del Encantador y Poción de Potencial' },
+  ruddiger: { name: 'Ruddiger', cubes: ['b', 'b', 'g'], gear: 'Mochila del Juntacosas y Atado Explosivo' },
+  thyra: { name: 'Thyra', cubes: ['o', 'o', 'b'], gear: 'Herramientas del Desarmador y Bota de Vino Maravillosa' },
+};
+const BOSS = {
+  blob: { name: 'Rey Blob', t: 22, weak: ['o', 'y'], kind: 'Natural' },
+  crono: { name: 'Cronoclasta', t: 24, weak: null, kind: 'Mecánico' },
+  skele: { name: 'Escarpiés', t: 23, weak: ['o', 'g'], kind: 'Encantado' },
+  void: { name: 'Señor del Vacío', t: 19, weak: ['o', 'p'], kind: 'Encantado' },
+};
+// dial del Cronoclasta, en sentido horario: afuera desde arriba, adentro desde arriba a la derecha
+const OUT = [['o', 'b'], ['b', 'p'], ['p', 'y'], ['y', 'g'], ['o', 'g'], ['o'], [], ['o']], OUT0 = 5;
+const INN = [-1, -3, 1, 2, 5, 2], INN0 = 2;
+const SEALS = [['b', 'o'], ['b', 'p'], ['y', 'o'], ['o', 'p'], ['y', 'b'], ['g', 'y'], ['g', 'p'], ['g', 'b']];
+const ROMAN = ['I', 'II', 'III'];
 
 /* ---------- estado ---------- */
 const N = 6, CELLS = 36, EDGES = 60;
 const FEAT_COUNT = { start: 1, exit: 1, chest: 3, blob: 3, pit: 3 };
-const freshCubes = () => ({ turn: 1, cubes: ['w', 'w', 'w', 'w', 'y', 'g'].map((c, i) => ({ id: i, c, bin: 'spent' })), roll: null, target: 6, free: 2 });
 const freshLab = () => ({ walls: [], feat: Array(CELLS).fill(null), hide: false });
-const freshPts = () => ({ own: [], chests: 0, monsters: 0, traps: 0, exit: 0, allKnown: false });
+const freshPts = () => ({ own: [], chests: 0, monsters: 0, traps: 0, exit: 0, allKnown: false, extra: 0 });
+function newGame(setup) {
+  let nid = 0;
+  const cols = setup.mode === 'base' ? ['w', 'w', 'w', 'w', 'y', 'g'] : ['w', 'w', 'w', ...(setup.pj ? PJ[setup.pj].cubes : setup.attrs)];
+  const cubes = cols.map((c) => ({ id: nid++, c, bin: 'spent' }));
+  const tokens = [];
+  if (setup.pj === 'ferrin') for (let i = 0; i < 3; i++) tokens.push({ id: nid++, k: 'disc', bin: 'spent' });
+  if (setup.pj === 'liorra') tokens.push({ id: nid++, k: 'lantern', bin: 'spent' });
+  return {
+    setup, turn: 1, nid, cubes, tokens, roll: null, mroll: null, target: 6, free: 2, weak: [], gift: 0, seal: null, notes: [], adapt: [],
+    pj: { shield: [1, 2, 3, 4, 5, 6], tunnels: 5, block: null },
+    boss: setup.boss ? { t: BOSS[setup.boss].t, down: false, out: OUT0, inn: INN0, gears: [0, 0, 0], seals: [0, 1, 2, 3].map(() => ({ p: -1, on: true })), blobs: 3, msg: '' } : null,
+  };
+}
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.cubes) return s;
-    const old = JSON.parse(localStorage.getItem('lairs-cubos-v1'));
-    if (old && old.cubes) return { ...old, lab: freshLab(), pts: freshPts(), tab: 'cubos' };
+    if (s && s.cubes && s.setup) return s;
+    const old = JSON.parse(localStorage.getItem('lairs-ayuda-v2'));
+    if (old && old.cubes) return { ...newGame({ mode: 'base' }), lab: old.lab || freshLab(), pts: { ...freshPts(), ...(old.pts || {}) }, tab: old.tab || 'cubos' };
   } catch (e) {}
-  return { ...freshCubes(), lab: freshLab(), pts: freshPts(), tab: 'cubos' };
+  return { ...newGame({ mode: 'base' }), lab: freshLab(), pts: freshPts(), tab: 'cubos' };
 }
 let st = load();
-if (!st.target) st.target = 6; if (st.roll && !st.roll.target) st.roll = null;
-st.lab ||= freshLab(); st.pts ||= freshPts(); st.tab ||= 'cubos';
+st.lab ||= freshLab(); st.pts = { ...freshPts(), ...st.pts }; st.tab ||= 'cubos';
 let sel = new Set(), hist = [];
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+const ap = () => st.setup.mode !== 'base';
+const big = () => !!st.setup.big;
+const cname = (c) => (ap() ? CN[c] : CN_BASE[c] || CN[c]);
+const items = () => [...st.cubes.map((c) => ({ ...c, k: 'cube' })), ...st.tokens];
+const hasState = (s) => st.tokens.some((t) => t.k === 'st' && t.s === s);
+function push() { const { lab, pts, tab, ...g } = st; hist.push(JSON.stringify(g)); if (hist.length > 40) hist.shift(); }
+function ask(text, yes) { const d = $('dlg'); $('dlgT').textContent = text; $('dlgYes').onclick = () => { d.close(); yes(); }; $('dlgNo').onclick = () => d.close(); d.showModal(); }
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
 /* ---------- pestañas ---------- */
 function showTab(t) {
@@ -271,79 +415,356 @@ function showTab(t) {
 }
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { showTab(b.dataset.tab); window.scrollTo(0, 0); } });
 
+/* ---------- preparar la partida ---------- */
+let prep = null;
+function openPrep(first) {
+  prep = { mode: st.setup.mode, attrs: [...(st.setup.attrs || [])], pj: st.setup.pj || null, boss: st.setup.boss || null, big: !!st.setup.big, first };
+  drawPrep(); $('prep').showModal();
+}
+function drawPrep() {
+  const p = prep, btn = (k, v, on, t, s = '') => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}${s ? `<small>${s}</small>` : ''}</button>`;
+  let h = `<h3 id="prepT">¿Con qué juegan?</h3><div class="pick">`
+    + btn('mode', 'base', p.mode === 'base', 'Juego base', '6 cubos de siempre')
+    + btn('mode', 'ap', p.mode === 'ap', "Adventurer's Pack", 'atributos, estados')
+    + btn('mode', 'dd', p.mode === 'dd', 'Deeper Dungeons', 'personajes y jefes') + '</div>';
+  if (p.mode === 'dd') {
+    h += '<h3>Tu personaje</h3><div class="pick">' + btn('pj', '', !p.pj, 'Ninguno', 'elegís 3 atributos')
+      + Object.entries(PJ).map(([k, v]) => btn('pj', k, p.pj === k, v.name, v.cubes.map((c) => CN[c]).join(', '))).join('') + '</div>';
+    h += '<h3>Jefe</h3><div class="pick">' + btn('boss', '', !p.boss, 'Sin jefe') + Object.entries(BOSS).map(([k, v]) => btn('boss', k, p.boss === k, v.name, `objetivo ${v.t}`)).join('') + '</div>';
+    h += '<h3>Mazmorra</h3><div class="pick">' + btn('big', '0', !p.big, 'Normal', '3 de cada pieza') + btn('big', '1', p.big, 'Grande', '4 de cada pieza') + '</div>';
+  }
+  const needAttrs = p.mode === 'ap' || (p.mode === 'dd' && !p.pj);
+  if (needAttrs) {
+    h += `<h3>Tus 3 atributos</h3><p class="hint" style="margin-top:0">Arrancás con 3 Básicos y 3 de atributos distintos. Elegidos: ${p.attrs.length} de 3.</p><div class="pick attrs5">`
+      + ATTRS.map((c) => `<button type="button" data-k="attr" data-v="${c}" aria-pressed="${p.attrs.includes(c)}">${ico(c).replace('<svg', `<svg style="background:${COL[c]}"`)}${CN[c]}</button>`).join('') + '</div>';
+  }
+  const ok = !needAttrs || p.attrs.length === 3;
+  h += `<p class="hint">${p.first ? '' : 'Tus cubos vuelven a Gastados y el turno a 1. El laberinto y los puntos no se tocan.'}</p>`
+    + `<div class="row"><button class="ghost" type="button" data-k="cancel">Cancelar</button><button class="big" type="button" data-k="go" ${ok ? '' : 'disabled'}>${ok ? 'Empezar' : 'Elegí 3 atributos'}</button></div>`;
+  $('prepBody').innerHTML = h;
+}
+$('prepBody').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const p = prep, k = b.dataset.k, v = b.dataset.v;
+  if (k === 'mode') { p.mode = v; if (v !== 'dd') { p.pj = null; p.boss = null; p.big = false; } }
+  else if (k === 'pj') p.pj = v || null;
+  else if (k === 'boss') p.boss = v || null;
+  else if (k === 'big') p.big = v === '1';
+  else if (k === 'attr') { const i = p.attrs.indexOf(v); if (i >= 0) p.attrs.splice(i, 1); else if (p.attrs.length < 3) p.attrs.push(v); else { vib([40, 30, 40]); return; } }
+  else if (k === 'cancel') { $('prep').close(); return; }
+  else if (k === 'go') {
+    push();
+    const setup = { mode: p.mode, attrs: p.mode !== 'base' && !p.pj ? p.attrs : [], pj: p.mode === 'dd' ? p.pj : null, boss: p.mode === 'dd' ? p.boss : null, big: p.mode === 'dd' && p.big };
+    Object.assign(st, newGame(setup)); sel.clear(); $('prep').close(); drawAll(); window.scrollTo(0, 0); return;
+  }
+  vib(8); drawPrep();
+});
+
 /* ---------- cubos y dados ---------- */
-const FACES = [1, 2, 2, 3, 3, 4];
 const BINS = [['fresh', 'Frescos', 'para usar ahora'], ['cons', 'Guardados', 'hasta 3'], ['spent', 'Gastados', 'vuelven al empezar tu turno'], ['fat', 'Cansados', 'tardan un turno más']];
-const NAME = { w: 'blanco', y: 'amarillo', g: 'verde' };
 const TARGETS = [['Blob', 6], ['Foso', 5]];
-function push() { hist.push(JSON.stringify(st)); if (hist.length > 40) hist.shift(); }
+function sealAttrs() { const b = st.boss; return st.seal !== null && b ? SEALS[b.seals[st.seal].p] || [] : null; }
 function rollPlan(n) {
-  const order = ['w', 'g', 'y'];
-  const pool = [...st.cubes.filter((c) => c.bin === 'fresh').sort((a, b) => order.indexOf(a.c) - order.indexOf(b.c)), ...st.cubes.filter((c) => c.bin === 'cons')];
+  const weak = new Set(st.weak), daze = ap() && hasState('aturdido'), sa = sealAttrs();
+  const order = ['w', 'g', 'y', 'b', 'o', 'p'];
+  let pool = [...st.cubes.filter((c) => c.bin === 'fresh'), ...st.cubes.filter((c) => c.bin === 'cons')];
+  if (sa) pool = pool.filter((c) => sa.includes(c.c));
+  const isPow = (c) => (sa ? !daze : !daze && weak.has(c.c));
+  const score = (c) => (isPow(c) ? 0 : c.c === 'w' ? 1 : 2) * 10 + order.indexOf(c.c) + (c.bin === 'cons' ? 0.5 : 0);
+  pool.sort((a, b) => score(a) - score(b));
   const use = pool.slice(0, n), cnt = {};
   for (const c of use) cnt[c.c] = (cnt[c.c] || 0) + 1;
-  const text = Object.entries(cnt).map(([c, k]) => `${k} ${c === 'w' ? (k === 1 ? 'blanco' : 'blancos') : c === 'y' ? 'amarillo' : 'verde'}`).join(' y ') + (use.some((c) => c.bin === 'cons') ? ' (con Guardados)' : '');
-  return { use, have: pool.length, short: Math.max(0, n - pool.length), text };
-}
-function rollDice(n) {
-  const dice = Array.from({ length: n }, () => FACES[Math.floor(Math.random() * 6)]);
-  st.roll = { dice, sum: dice.reduce((a, b) => a + b, 0), target: st.target, n: (st.roll?.n || 0) + 1 };
-  vib([20, 40, 20]);
+  const name = (c, k) => (ap() ? (c === 'w' ? (k === 1 ? 'Básico' : 'Básicos') : CN[c]) : k === 1 ? CN_BASE[c] : CN_BASE[c] + 's');
+  const text = Object.entries(cnt).map(([c, k]) => `${k} ${name(c, k)}`).join(' y ') + (use.some((c) => c.bin === 'cons') ? ' (con Guardados)' : '');
+  return { use, power: use.filter(isPow).length, have: pool.length, short: Math.max(0, n - pool.length), text };
 }
 function drawCubes() {
+  const A = ap(), s = st.setup;
   $('turnN').textContent = st.turn;
-  $('bins').innerHTML = BINS.map(([k, t, s]) => {
-    const list = st.cubes.filter((c) => c.bin === k);
-    const slots = k === 'cons' ? Math.max(0, 3 - list.length) : 0;
-    const cubes = list.map((c) => `<button type="button" class="cube ${c.c} ${sel.has(c.id) ? 'sel' : ''}" data-id="${c.id}" aria-pressed="${sel.has(c.id)}" aria-label="Cubo ${NAME[c.c]}"></button>`).join('') + '<span class="slot" aria-hidden="true"></span>'.repeat(slots);
-    return `<div class="bin ${k}"><h2>${t}<small>${s}</small></h2><div class="cubes">${cubes || '<span class="empty">—</span>'}</div></div>`;
+  $('setupTxt').innerHTML = s.mode === 'base' ? '<b>Juego base</b>' : `<b>${s.mode === 'ap' ? "Adventurer's Pack" : 'Deeper Dungeons'}</b>${s.pj ? ' · ' + PJ[s.pj].name : ''}${s.boss ? ' · ' + BOSS[s.boss].name : ''}${s.big ? ' · grande' : ''}`;
+  // avisos del turno
+  $('notes').innerHTML = st.notes.map((n, i) => {
+    let body = n.t;
+    if (n.k === 'poison') body = n.v ? `Envenenado: salió <b>${n.v}</b>. Cansá ${plural(n.v, 'cubo', 'cubos')}.` : 'Estás Envenenado: tirá un dado Básico y cansá esa cantidad de cubos.';
+    const btns = (n.k === 'poison' && !n.v ? `<button class="big" type="button" data-poison="${i}">Tirar el dado</button>` : '') + `<button class="ghost" type="button" data-close="${i}">Listo</button>`;
+    return `<div class="note">${body}<div class="row">${btns}</div></div>`;
   }).join('');
-  const r = st.roll, av = rollPlan(st.free);
-  $('targets').innerHTML = TARGETS.map(([t, v]) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}" aria-label="${t}, objetivo ${v}">${t}</button>`).join('');
-  $('tn').textContent = st.target; $('fn').textContent = st.free;
-  $('avail').textContent = `tenés ${av.have} Fresco${av.have === 1 ? '' : 's'}`;
-  $('rollBtn').textContent = st.free === 0 ? 'Tirar 0 dados (falla)' : st.free === 1 ? 'Tirar 1 dado' : `Tirar ${st.free} dados`;
+  // canastas
+  const its = items(), adapt = new Set(st.adapt);
+  $('bins').innerHTML = BINS.map(([k, t, sub]) => {
+    const list = its.filter((c) => c.bin === k);
+    const slots = k === 'cons' ? Math.max(0, 3 - list.filter((c) => c.k === 'cube').length) : 0;
+    const html = list.map((c) => {
+      const on = sel.has(c.id);
+      if (c.k === 'cube') return `<button type="button" class="cube ${c.c} ${on ? 'sel' : ''} ${adapt.has(c.id) ? 'adapt' : ''}" data-id="${c.id}" aria-pressed="${on}" aria-label="Cubo ${cname(c.c)}">${A ? ico(c.c) : ''}</button>`;
+      if (c.k === 'disc') return `<button type="button" class="tok disc ${on ? 'sel' : ''}" data-id="${c.id}" aria-pressed="${on}" aria-label="Disco de Beek">B</button>`;
+      if (c.k === 'lantern') return `<button type="button" class="tok lantern ${on ? 'sel' : ''}" data-id="${c.id}" aria-pressed="${on}" aria-label="Linterna de Liorra">L</button>`;
+      return `<button type="button" class="tok st ${on ? 'sel' : ''}" style="--st:${STATES[c.s][1]}" data-id="${c.id}" aria-pressed="${on}">${STATES[c.s][0]}</button>`;
+    }).join('') + '<span class="slot" aria-hidden="true"></span>'.repeat(slots);
+    return `<div class="bin ${k}"><h2>${t}<small>${sub}</small></h2><div class="cubes">${html || '<span class="empty">—</span>'}</div></div>`;
+  }).join('');
+  $('states').hidden = !A;
+  $('states').innerHTML = A ? '<span class="hint" style="margin:0;align-self:center">Te dieron:</span>' + Object.entries(STATES).map(([k, v]) => `<button type="button" data-st="${k}" style="border-color:${v[1]}">${v[0]}</button>`).join('') : '';
+  $('actHint').innerHTML = A
+    ? 'Avanzar <b>1</b> · Correr y Retroceder: Rapidez · Espiar y Tasar: Percepción · Rebuscar y Saquear: Saber · Embestir y Recuperarse: Fuerza · Escabullirse e Improvisar: Astucia · Guardar termina el turno'
+    : 'Avanzar <b>1</b> · Correr <b>2</b> o amarillo · Retroceder amarillo · Espiar <b>2</b> o verde · Guardar termina el turno';
+  $('addCube').hidden = !A;
+  // tirada
+  const r = st.roll, sa = sealAttrs(), av = rollPlan(st.free);
+  $('trayTitle').textContent = sa ? `Disipar un Sello (${sa.map((c) => CN[c]).join(' y ')})` : 'Pelear o desarmar';
+  $('targets').innerHTML = (sa ? '<button type="button" id="sealOff">Volver a pelear</button>' : A ? '' : TARGETS.map(([t, v]) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}" aria-label="${t}, objetivo ${v}">${t}</button>`).join(''));
+  $('tn').textContent = sa ? '4+' : st.target; $('fn').textContent = st.free; $('gn').textContent = st.gift;
+  $('tm').disabled = $('tp').disabled = !!sa;
+  $('weakRow').hidden = !A || !!sa; $('giftRow').hidden = !A || !!sa; $('monbox').hidden = !A;
+  $('weak').innerHTML = ATTRS.map((c) => `<button type="button" data-w="${c}" style="background:${COL[c]}" aria-pressed="${st.weak.includes(c)}" aria-label="Débil a ${CN[c]}">${ico(c)}</button>`).join('');
+  $('avail').textContent = `tenés ${plural(av.have, sa ? 'cubo de esos' : 'Fresco', sa ? 'cubos de esos' : 'Frescos')}`;
+  const nd = st.free + (sa ? 0 : st.gift);
+  $('rollBtn').textContent = nd === 0 ? 'Tirar 0 dados (falla)' : nd === 1 ? 'Tirar 1 dado' : `Tirar ${nd} dados`;
   $('rollBtn').disabled = av.short > 0;
-  $('spendTxt').textContent = st.free ? (av.short ? `Solo tenés ${av.have} cubo${av.have === 1 ? '' : 's'} para gastar: bajá los dados.` : `Gasta ${av.text}.`) : 'Sin dados es una falla.';
-  $('dice').innerHTML = r ? r.dice.map((d, i) => `<span class="die" style="--i:${i}">${d}</span>`).join('') : '';
-  if (!r) $('res').innerHTML = '';
-  else if (!r.dice.length) $('res').innerHTML = '<span class="no">0 dados: fallaste.</span>';
-  else {
-    const win = r.sum >= r.target, left = r.target - r.sum;
-    $('res').innerHTML = `Sacaste <b>${r.sum}</b> contra ${r.target}: ${win ? '<span class="ok">¡ganaste!</span>' : '<span class="no">fallaste</span>'}`
-      + (win ? '' : `<small>Si es un Blob, ahora le falta${left === 1 ? '' : 'n'} ${left}. Anotalo en el mapa.</small><button class="ghost" type="button" id="setLeft">La próxima tiro contra ${left}</button>`);
-  }
-  const S = st.cubes.filter((c) => sel.has(c.id));
-  const bins = new Set(S.map((c) => c.bin));
-  const only = (b) => S.length && bins.size === 1 && bins.has(b);
-  const consFree = 3 - st.cubes.filter((c) => c.bin === 'cons').length;
-    $('aSpend').disabled = !only('fresh');
-  $('aThaw').disabled = !only('cons');
-  $('aFat').disabled = !S.length || bins.has('fat');
-  $('aCons').disabled = !only('fresh') || S.length > consFree;
-  $('aBack').disabled = !S.length || bins.has('fresh') || bins.has('cons');
-  $('selTxt').textContent = S.length ? `Elegiste ${S.length === 1 ? 'un cubo' : S.length + ' cubos'}: ${S.map((c) => NAME[c.c]).join(', ')}.` : 'Tocá un cubo para elegirlo.';
+  let spend = st.free ? (av.short ? `Solo tenés ${plural(av.have, 'cubo', 'cubos')} para gastar: bajá los dados.` : `Gasta ${av.text}.`) : st.gift ? 'Sin gastar cubos.' : 'Sin dados es una falla.';
+  if (A && !av.short) { const pw = av.power + (sa ? 0 : st.gift); if (pw) spend += ` ${plural(pw, 'dado de Poder', 'dados de Poder')}.`; }
+  if (A && hasState('aturdido')) spend += ' Aturdido: todos cuentan como Básicos.';
+  if (A && hasState('aterrado')) spend += ' Aterrado: contra Monstruos no podés comprar dados.';
+  $('spendTxt').textContent = spend;
+  $('dice').innerHTML = r ? r.dice.map((d, i) => `<span class="die ${d.p ? 'pw' : ''}" style="--i:${i}" title="${d.p ? 'Poder' : 'Básico'}${d.imp ? ', Improvisar' : ''}">${d.v}</span>`).join('') : '';
+  $('res').innerHTML = r ? resultHtml(r) : '';
+  // dados de Monstruo del Constructor
+  const m = st.mroll;
+  $('monDice').innerHTML = m ? m.map((f, i) => `<span class="die mon" style="--i:${i}">${f === 'x' ? '☠' : f ? '−' + f : '—'}</span>`).join('') : '';
+  if (m) { const sub = m.reduce((a, f) => a + (f === 'x' ? 0 : f), 0), sk = m.includes('x'); $('monRes').innerHTML = `${sub ? `Restale <b>${sub}</b> a su tirada.` : 'No le resta nada.'}${sk ? '<small>Salió calavera: se aplica la habilidad de calavera del Monstruo (una sola vez).</small>' : ''}`; }
+  else $('monRes').innerHTML = '';
+  drawSel();
+  drawPj(); drawBoss();
   $('undo').disabled = !hist.length;
   save();
 }
-function move(to) { push(); for (const c of st.cubes) if (sel.has(c.id)) c.bin = to; sel.clear(); vib(10); drawCubes(); }
-$('bins').addEventListener('click', (e) => { const b = e.target.closest('.cube'); if (!b) return; const id = +b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); drawCubes(); });
+function resultHtml(r) {
+  if (!r.dice.length) return '<span class="no">0 dados: fallaste.</span>';
+  const A = ap();
+  if (r.seal) {
+    const best = Math.max(...r.dice.map((d) => d.v)), ok = best >= 4;
+    return ok ? `Sacaste un <b>${best}</b>: <span class="ok">el Sello se disipa sin castigo</span>.` : `Ningún dado llegó a 4: <span class="no">el Señor del Vacío gana +3</span>.<small>El Sello se disipa igual.</small>`;
+  }
+  const fin = r.sum - (r.mon || 0), win = fin >= r.target;
+  let h = r.mon === null && A ? `Sacaste <b>${r.sum}</b> contra ${r.target}.` : `${r.mon ? `${r.sum} − ${r.mon} = ` : 'Sacaste '}<b>${fin}</b> contra ${r.target}: ${win ? '<span class="ok">¡ganaste!</span>' : '<span class="no">fallaste</span>'}`;
+  if (A && r.mon === null) {
+    const ast = st.cubes.some((c) => c.c === 'p' && (c.bin === 'fresh' || c.bin === 'cons'));
+    if (ast) h += `<div class="chips"><button type="button" id="impro">Improvisar: gastá 1 Astucia, +1 dado Básico</button></div>`;
+    h += `<small>Si es una pelea, el otro tira los dados de Monstruo. ¿Cuánto restaron?</small><div class="chips">${[0, 1, 2, 3, 4].map((v) => `<button type="button" data-mon="${v}">${v ? '−' + v : 'Nada'}</button>`).join('')}</div>`;
+    h += `<small>Si es una Trampa, no hay dados de Monstruo: ${r.sum >= r.target ? '<span class="ok">¡la desarmaste!</span>' : '<span class="no">fallaste</span>'}</small>`;
+  } else if (!A && !win) {
+    const left = r.target - r.sum;
+    h += `<small>Si es un Blob, ahora le falta${left === 1 ? '' : 'n'} ${left}. Anotalo en el mapa.</small><button class="ghost" type="button" id="setLeft">La próxima tiro contra ${left}</button>`;
+  }
+  return h;
+}
+function drawSel() {
+  const its = items(), S = its.filter((c) => sel.has(c.id));
+  const bins = new Set(S.map((c) => c.bin)), kinds = new Set(S.map((c) => c.k));
+  const only = (b) => S.length && bins.size === 1 && bins.has(b);
+  const stOnly = S.length && kinds.size === 1 && kinds.has('st'), anySt = kinds.has('st');
+  const consFree = 3 - st.cubes.filter((c) => c.bin === 'cons').length;
+  $('aSpend').disabled = !only('fresh') || anySt;
+  $('aThaw').disabled = !only('cons');
+  $('aFat').disabled = !S.length || bins.has('fat') || anySt;
+  $('aCons').disabled = !only('fresh') || S.some((c) => c.k !== 'cube') || S.length > consFree;
+  $('aBack').disabled = !S.length || bins.has('fresh') || bins.has('cons') || anySt;
+  $('aColor').disabled = !ap() || S.length !== 1 || S[0].k !== 'cube';
+  $('aDrop').disabled = !stOnly;
+  const nm = (c) => (c.k === 'cube' ? cname(c.c) : c.k === 'disc' ? 'disco de Beek' : c.k === 'lantern' ? 'Linterna' : STATES[c.s][0]);
+  $('selTxt').textContent = S.length === 1 && S[0].k === 'st' ? `${STATES[S[0].s][0]}: ${STATES[S[0].s][2]}`
+    : S.length ? `Elegiste ${S.length === 1 ? 'uno' : S.length}: ${S.map(nm).join(', ')}.` : ap() ? 'Tocá un cubo o una ficha para elegirlo.' : 'Tocá un cubo para elegirlo.';
+}
+function move(to) {
+  push();
+  for (const c of [...st.cubes, ...st.tokens]) if (sel.has(c.id)) c.bin = to;
+  sel.clear(); vib(10); drawCubes();
+}
+$('bins').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const id = +b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); drawCubes(); });
 $('aSpend').onclick = () => move('spent');
 $('aThaw').onclick = () => move('fresh');
 $('aFat').onclick = () => move('fat');
 $('aBack').onclick = () => move('fresh');
 $('aCons').onclick = () => move('cons');
-$('rollBtn').onclick = () => { push(); for (const c of rollPlan(st.free).use) c.bin = 'spent'; sel.clear(); rollDice(st.free); drawCubes(); $('tray').scrollIntoView({ behavior: 'smooth', block: 'end' }); };
-$('res').addEventListener('click', (e) => { if (e.target.id === 'setLeft') { st.target = st.roll.target - st.roll.sum; st.roll = null; drawCubes(); } });
+$('aDrop').onclick = () => { push(); st.tokens = st.tokens.filter((t) => !sel.has(t.id)); sel.clear(); drawCubes(); };
+$('states').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-st]'); if (!b) return; push();
+  const s = b.dataset.st, have = st.tokens.find((t) => t.k === 'st' && t.s === s);
+  if (have) have.bin = 'fat'; else st.tokens.push({ id: st.nid++, k: 'st', s, bin: 'fat' });
+  vib(20); drawCubes();
+});
+// colores: cambiar un cubo o sumar uno nuevo
+let colorMode = null;
+function openColors(mode) {
+  colorMode = mode;
+  $('colorT').textContent = mode === 'add' ? 'Sumar un cubo a tus Gastados. ¿De qué color?' : 'Cambiar el cubo por uno de la reserva. ¿De qué color?';
+  $('colorList').innerHTML = ['w', ...ATTRS].map((c) => `<button type="button" data-c="${c}"><span class="cube ${c}">${ico(c)}</span>${CN[c]}</button>`).join('');
+  $('colorDlg').showModal();
+}
+$('aColor').onclick = () => openColors('change');
+$('addCube').onclick = () => openColors('add');
+$('colorNo').onclick = () => $('colorDlg').close();
+$('colorList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-c]'); if (!b) return; push(); const c = b.dataset.c;
+  if (colorMode === 'add') st.cubes.push({ id: st.nid++, c, bin: 'spent' });
+  else { for (const x of st.cubes) if (sel.has(x.id)) { x.c = c; st.adapt = st.adapt.filter((i) => i !== x.id); } sel.clear(); }
+  $('colorDlg').close(); vib(10); drawCubes();
+});
+function rollDice() {
+  const plan = rollPlan(st.free), sa = sealAttrs();
+  const nPow = plan.power + (sa ? 0 : ap() ? st.gift : 0), nBas = plan.use.length - plan.power;
+  const dice = [...Array.from({ length: nPow }, () => ({ v: POWER[r6()], p: true })), ...Array.from({ length: nBas }, () => ({ v: FACES[r6()], p: false }))];
+  for (const c of plan.use) c.bin = 'spent';
+  st.roll = { dice, sum: dice.reduce((a, d) => a + d.v, 0), target: st.target, mon: null, seal: !!sa };
+  if (sa) { const b = st.boss, ok = dice.some((d) => d.v >= 4); b.seals[st.seal].on = false; if (!ok) b.t += 3; b.msg = ok ? 'Sello disipado.' : 'Sello disipado. El Señor del Vacío ganó +3.'; st.seal = null; }
+  vib([20, 40, 20]);
+}
+$('rollBtn').onclick = () => { push(); sel.clear(); rollDice(); drawCubes(); $('tray').scrollIntoView({ behavior: 'smooth', block: 'end' }); };
+$('res').addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.id === 'setLeft') { st.target = st.roll.target - st.roll.sum; st.roll = null; drawCubes(); }
+  else if (t.id === 'impro') {
+    const c = st.cubes.find((x) => x.c === 'p' && x.bin === 'fresh') || st.cubes.find((x) => x.c === 'p' && x.bin === 'cons'); if (!c) return;
+    push(); c.bin = 'spent'; const v = FACES[r6()]; st.roll.dice.push({ v, p: false, imp: true }); st.roll.sum += v; vib(20); drawCubes();
+  } else if (t.dataset.mon !== undefined) { push(); st.roll.mon = +t.dataset.mon; vib(10); drawCubes(); }
+});
+$('monBtn').onclick = () => { st.mroll = [MON[r6()], MON[r6()]]; vib([20, 40, 20]); drawCubes(); };
 $('tm').onclick = () => { st.target = Math.max(1, st.target - 1); drawCubes(); };
-$('tp').onclick = () => { st.target = Math.min(12, st.target + 1); drawCubes(); };
+$('tp').onclick = () => { st.target = Math.min(40, st.target + 1); drawCubes(); };
 $('fm').onclick = () => { st.free = Math.max(0, st.free - 1); drawCubes(); };
-$('fp').onclick = () => { st.free = Math.min(9, st.free + 1); drawCubes(); };
-$('targets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.target = +b.dataset.t; drawCubes(); });
-$('newTurn').onclick = () => { push(); for (const c of st.cubes) if (c.bin === 'spent') c.bin = 'fresh'; for (const c of st.cubes) if (c.bin === 'fat') c.bin = 'spent'; st.turn++; st.roll = null; sel.clear(); vib(30); drawCubes(); };
-$('undo').onclick = () => { if (!hist.length) return; const keep = { lab: st.lab, pts: st.pts, tab: st.tab }; st = { ...JSON.parse(hist.pop()), ...keep }; sel.clear(); drawCubes(); };
-function ask(text, yes) { const d = $('dlg'); $('dlgT').textContent = text; $('dlgYes').onclick = () => { d.close(); yes(); }; $('dlgNo').onclick = () => d.close(); d.showModal(); }
-$('reset').onclick = () => ask('¿Empezar una partida nueva? Tus 6 cubos vuelven a Gastados y el turno a 1. El laberinto y los puntos no se tocan.', () => { push(); Object.assign(st, freshCubes()); sel.clear(); drawCubes(); });
+$('fp').onclick = () => { st.free = Math.min(12, st.free + 1); drawCubes(); };
+$('gm').onclick = () => { st.gift = Math.max(0, st.gift - 1); drawCubes(); };
+$('gp').onclick = () => { st.gift = Math.min(4, st.gift + 1); drawCubes(); };
+$('weak').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const c = b.dataset.w, i = st.weak.indexOf(c); i >= 0 ? st.weak.splice(i, 1) : st.weak.push(c); drawCubes(); });
+$('targets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'sealOff') { st.seal = null; drawCubes(); return; } st.target = +b.dataset.t; drawCubes(); });
+$('newTurn').onclick = () => {
+  push();
+  const A = ap(), wasFat = new Set(st.cubes.filter((c) => c.bin === 'fat').map((c) => c.id));
+  st.tokens = st.tokens.filter((t) => !(t.k === 'st' && t.bin === 'fresh'));
+  for (const c of [...st.cubes, ...st.tokens]) if (c.bin === 'spent') c.bin = 'fresh';
+  for (const c of [...st.cubes, ...st.tokens]) if (c.bin === 'fat') c.bin = 'spent';
+  st.turn++; st.roll = null; st.gift = 0; st.seal = null; sel.clear(); st.notes = []; st.adapt = [];
+  if (A && wasFat.size) { st.adapt = [...wasFat]; st.notes.push({ k: 'adapt', t: `<b>Adaptarse:</b> pasaste ${plural(wasFat.size, 'cubo', 'cubos')} de Cansados a Gastados (marcados en verde). Si querés, cambiá uno por cualquier color: tocalo y usá «Cambiar color».` }); }
+  if (A && hasState('envenenado')) st.notes.push({ k: 'poison', v: 0 });
+  if (st.boss && st.setup.boss === 'crono') { st.boss.out = (st.boss.out + 1) % 8; st.boss.inn = (st.boss.inn + 1) % 6; st.notes.push({ k: 'dial', t: 'El dial del Cronoclasta avanzó una casilla (los dos marcadores).' }); }
+  vib(30); drawCubes();
+};
+$('notes').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.close !== undefined) { const n = st.notes[+b.dataset.close]; if (n.k === 'adapt') st.adapt = []; st.notes.splice(+b.dataset.close, 1); }
+  else if (b.dataset.poison !== undefined) { st.notes[+b.dataset.poison].v = FACES[r6()]; vib([20, 40, 20]); }
+  drawCubes();
+});
+$('undo').onclick = () => { if (!hist.length) return; st = { ...JSON.parse(hist.pop()), lab: st.lab, pts: st.pts, tab: st.tab }; sel.clear(); drawAll(); };
+$('reset').onclick = () => openPrep(false);
+$('setupBtn').onclick = () => openPrep(false);
+
+/* ---------- personajes ---------- */
+const PJ_RULES = {
+  ferrin: ['Beek tiene su ficha en tu mapa. Sus 3 discos están en tus canastas: se gastan, se cansan y se refrescan como cubos, pero no son cubos y no se Guardan.',
+    '<b>Explorar</b> (gastar; posada o sola): Beek Corre 2 casillas sola. Si encuentra un peligro Desconocido, se frena y cansa 2 discos. Mapea perfecto.',
+    '<b>Cargar</b> (cansar; posada): lleva a Ferrin a un peligro Conocido vecino y de ahí a una Conocida y Vacía. Ignora el peligro.',
+    '<b>Garra</b> (cansar; posada): en una pelea, después de tirar, sumá 2 si es Natural o 1 si no.',
+    '<b>Ulular</b> (gastar; sola): el Constructor dice cuántas de las 8 casillas alrededor de Beek tienen piezas.',
+    '<b>Planear</b> (gastar; sola): por Conocidas hasta una Conocida y Vacía, o hasta Ferrin.',
+    '<b>Traer</b> (cansar; sola): en una Vacía sin R, marcala, Beek vuelve con Ferrin y robás 1 Chatarra.'],
+  liorra: ['La Linterna está en tus canastas y se refresca como un cubo.',
+    'Como lo último de tu turno, gastala para pedir una pista. El Constructor siempre dice la verdad.',
+    '<b>Una casilla:</b> te dice todo para mapearla perfecto.',
+    '<b>Una fila o columna:</b> te dice las piezas que hay en esa línea, sin decir dónde. Anotalo al costado con una tilde.',
+    'Deducir no es conocer: la casilla sigue Desconocida.'],
+  ruddiger: ['Cada túnel: el Constructor lo dibuja en su laberinto y vos una pala en tu mapa.',
+    '<b>Cavar a una Conocida</b> (cansar 1 Saber): túnel acá y otro en una Conocida y Vacía; andá ahí.',
+    '<b>Cavar a una Desconocida</b> (cansar 1 Saber): túnel acá y nombrá una Desconocida. Si está Vacía, vas; si no, te dicen la Vacía más cercana y vas ahí.',
+    '<b>Cavar a un túnel</b> (cansar 1 Saber): túnel acá y andá a otro túnel.',
+    '<b>Viajar</b> (gastar 1 cubo cualquiera): de un túnel a otro.'],
+  thyra: ['Cuando un golpe de Monstruo o Trampa te haría <b>cansar</b> cubos, podés tirar un dado (Básico o de Poder). Si sale el número de una tabla que te queda, bloqueás todo el cansar de ese golpe y esa tabla se va.',
+    'No frena gastar, bajar de categoría ni otros efectos.'],
+};
+function drawPj() {
+  const k = st.setup.pj, card = $('pjCard'); card.hidden = !k; if (!k) return;
+  const P = st.pj; let h = `<h2>${PJ[k].name}</h2>`;
+  if (k === 'ruddiger') h += `<div class="deed"><span>Túneles que te quedan</span><span class="step"><button type="button" data-tun="-1" aria-label="Un túnel menos">−</button><output>${P.tunnels}</output><button type="button" data-tun="1" aria-label="Un túnel más">+</button></span></div>`;
+  if (k === 'thyra') {
+    h += `<p class="hint" style="margin:0">Tablas del escudo (tocá una para sacarla o devolverla):</p><div class="planks">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" data-plank="${n}" aria-pressed="${P.shield.includes(n)}">${n}</button>`).join('')}</div>`;
+    const b = P.block;
+    h += `<div class="blk" aria-live="polite">${!P.shield.length ? 'Sin tablas: el escudo ya no bloquea.' : b ? (b.ok ? `Salió <b>${b.v}</b>: <span class="ok">¡bloqueado!</span> La tabla ${b.v} se va.` : `Salió <b>${b.v}</b>: <span class="no">no bloquea</span>, el golpe pasa entero.`) : ''}</div>`;
+    if (P.shield.length) h += `<div class="wrapbtns"><button class="ghost" type="button" data-block="b">Bloquear con dado Básico</button><button class="ghost" type="button" data-block="p">Con dado de Poder</button></div>`;
+  }
+  h += `<details><summary>Cómo funciona</summary><ul>${PJ_RULES[k].map((t) => `<li>${t}</li>`).join('')}</ul><p class="hint">Equipo: ${PJ[k].gear}.</p></details>`;
+  card.innerHTML = h;
+}
+$('pjCard').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const P = st.pj;
+  if (b.dataset.tun) { push(); P.tunnels = Math.max(0, Math.min(5, P.tunnels + +b.dataset.tun)); }
+  else if (b.dataset.plank) { push(); const n = +b.dataset.plank, i = P.shield.indexOf(n); i >= 0 ? P.shield.splice(i, 1) : P.shield.push(n); P.shield.sort(); P.block = null; }
+  else if (b.dataset.block) { push(); const v = (b.dataset.block === 'p' ? POWER : FACES)[r6()], ok = P.shield.includes(v); if (ok) P.shield = P.shield.filter((x) => x !== v); P.block = { v, ok }; vib(ok ? [30, 30, 60] : 20); }
+  else return;
+  drawCubes();
+});
+
+/* ---------- jefes ---------- */
+function dialSvg(b) {
+  const cx = 120, cy = 120, pt = (r, a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const arc = (r1, r2, a0, a1) => { const [x1, y1] = pt(r2, a0), [x2, y2] = pt(r2, a1), [x3, y3] = pt(r1, a1), [x4, y4] = pt(r1, a0); return `M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`; };
+  let s = `<svg class="dial" viewBox="0 0 240 240" role="img" aria-label="Dial del Cronoclasta">`;
+  OUT.forEach((w, i) => {
+    const c = -90 + i * 45, on = i === b.out;
+    s += `<path d="${arc(80, 117, c - 22.5, c + 22.5)}" fill="${on ? '#6b4a1e' : '#3a3128'}" stroke="${on ? 'var(--torch2)' : '#1c1712'}" stroke-width="${on ? 3 : 1.5}"/>`;
+    w.forEach((a, j) => { const [x, y] = pt(98, c + (w.length === 2 ? (j ? 9.5 : -9.5) : 0)); s += `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="4" fill="${COL[a]}"/><svg x="${x - 7}" y="${y - 7}" width="14" height="14" viewBox="0 0 24 24">${ICON[a]}</svg>`; });
+    if (!w.length) { const [x, y] = pt(98, c); s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" fill="var(--mute)">nada</text>`; }
+  });
+  INN.forEach((v, i) => {
+    const c = -60 + i * 60, on = i === b.inn, [x, y] = pt(59, c);
+    s += `<path d="${arc(40, 77, c - 30, c + 30)}" fill="${on ? '#6b4a1e' : '#263038'}" stroke="${on ? 'var(--torch2)' : '#111'}" stroke-width="${on ? 3 : 1.5}"/><circle cx="${x}" cy="${y}" r="13" fill="#7c1f17"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${v > 0 ? '+' + v : '−' + -v}</text>`;
+  });
+  return s + `<circle cx="120" cy="120" r="37" fill="#2b241c" stroke="#5d4a33" stroke-width="2"/><text x="120" y="125" text-anchor="middle" font-size="22" fill="var(--torch2)">↻</text></svg>`;
+}
+const weakTxt = (w) => (w && w.length ? w.map((c) => CN[c]).join(' y ') : 'nada');
+function drawBoss() {
+  const k = st.setup.boss, card = $('bossCard'); card.hidden = !k; if (!k) return;
+  const b = st.boss, B = BOSS[k];
+  let h = `<h2>${B.name} <small>${B.kind} · vale 3 puntos</small></h2>`;
+  h += `<div class="deed"><span>Objetivo ahora</span><span class="step"><button type="button" data-bt="-1" aria-label="Objetivo menos">−</button><output>${b.t}</output><button type="button" data-bt="1" aria-label="Objetivo más">+</button></span></div>`;
+  if (k === 'crono') {
+    h += dialSvg(b) + `<p class="center" style="margin:4px 0">Si peleás ahora: débil a <b>${weakTxt(OUT[b.out])}</b> y el objetivo pasa a <b>${b.t + INN[b.inn]}</b>.</p>`;
+    h += `<div class="wrapbtns"><button class="ghost" type="button" data-dial="out">Avanzar afuera</button><button class="ghost" type="button" data-dial="inn">Avanzar adentro</button><button class="ghost" type="button" data-dial="reset">Volver a las X</button></div>`;
+    h += `<div class="gears">${b.gears.map((g, i) => `<div class="gear"><b>${ROMAN[i]}</b>${g === 0 ? `<span class="mute">en el laberinto</span><button class="ghost" type="button" data-gear="${i}" data-g="take">Lo tomé</button>` : g === 1 ? `<button class="ghost" type="button" data-gear="${i}" data-g="out">Usar afuera</button><button class="ghost" type="button" data-gear="${i}" data-g="inn">Usar adentro</button>` : '<span class="mute">usado</span>'}</div>`).join('')}</div>`;
+  } else h += `<p style="margin:6px 0">Débil a <b>${weakTxt(B.weak)}</b>.</p>`;
+  if (k === 'blob') h += `<div class="deed"><span>Bloblets en tu reserva<br><small class="mute">los ponés vos en el laberinto del otro</small></span><span class="step"><button type="button" data-blob="-1" aria-label="Un Bloblet menos">−</button><output>${b.blobs}</output><button type="button" data-blob="1" aria-label="Un Bloblet más">+</button></span></div>`;
+  if (k === 'void') {
+    const act = b.seals.filter((x) => x.on).length;
+    h += `<p style="margin:8px 0 2px">Sellos activos: <b>${act}</b>. ${act >= 3 ? '<span class="no">Los Velos no se cruzan.</span>' : '<span class="ok">Los Velos se cruzan.</span>'}</p>`;
+    h += b.seals.map((x, i) => `<div class="seal ${x.on ? '' : 'off'}"><select data-seal="${i}" aria-label="Atributos del Sello ${i + 1}"><option value="-1">Sello ${i + 1}: ¿cuál es?</option>${SEALS.map((p, j) => `<option value="${j}" ${x.p === j ? 'selected' : ''}>${CN[p[0]]} y ${CN[p[1]]}</option>`).join('')}</select>`
+      + `<button class="ghost" type="button" data-son="${i}">${x.on ? 'Activo' : 'Disipado'}</button>${x.on && x.p >= 0 ? `<button class="ghost" type="button" data-dispel="${i}">Disipar</button>` : '<span></span>'}</div>`).join('');
+  }
+  if (b.msg) h += `<p class="center" style="margin:8px 0"><b>${b.msg}</b></p>`;
+  h += `<div class="wrapbtns"><button class="big" type="button" data-fight="boss">Pelear con ${B.name === 'Rey Blob' ? 'el Rey' : B.name === 'Escarpiés' ? 'el Escarpiés' : B.name === 'Cronoclasta' ? 'el Cronoclasta' : 'el Señor'}</button>${k === 'blob' ? '<button class="ghost" type="button" data-fight="bloblet">Pelear con un Bloblet (3)</button>' : ''}</div>`;
+  h += `<div class="chips" style="justify-content:flex-start"><button type="button" data-down="1" aria-pressed="${b.down}">${b.down ? 'Lo derrotaste: +3 puntos y la Salida se abre' : 'Lo derroté'}</button></div>`;
+  card.innerHTML = h;
+}
+function toTray() { $('tray').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+$('bossCard').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return; const b = st.boss, k = st.setup.boss;
+  push(); b.msg = '';
+  if (t.dataset.bt) b.t = Math.max(1, b.t + +t.dataset.bt);
+  else if (t.dataset.dial === 'out') b.out = (b.out + 1) % 8;
+  else if (t.dataset.dial === 'inn') b.inn = (b.inn + 1) % 6;
+  else if (t.dataset.dial === 'reset') { b.out = OUT0; b.inn = INN0; }
+  else if (t.dataset.gear) { const i = +t.dataset.gear, g = t.dataset.g; if (g === 'take') b.gears[i] = 1; else { b.gears[i] = 2; if (g === 'out') b.out = (b.out + i + 1) % 8; else b.inn = (b.inn + i + 1) % 6; b.msg = `Engranaje ${ROMAN[i]}: avanzaste ${g === 'out' ? 'afuera' : 'adentro'} ${i + 1}.`; } }
+  else if (t.dataset.blob) b.blobs = Math.max(0, Math.min(3, b.blobs + +t.dataset.blob));
+  else if (t.dataset.son) { const x = b.seals[+t.dataset.son]; x.on = !x.on; }
+  else if (t.dataset.dispel) { st.seal = +t.dataset.dispel; st.roll = null; st.free = 1; drawCubes(); toTray(); return; }
+  else if (t.dataset.down) { b.down = !b.down; drawPts(); }
+  else if (t.dataset.fight) {
+    st.seal = null; st.roll = null; st.gift = 0;
+    if (t.dataset.fight === 'bloblet') { st.target = 3; st.weak = []; }
+    else if (k === 'crono') { b.t += INN[b.inn]; st.target = b.t; st.weak = [...OUT[b.out]]; b.msg = `Objetivo nuevo: ${b.t}. Anotalo.`; }
+    else { st.target = b.t; st.weak = [...BOSS[k].weak]; }
+    drawCubes(); toTray(); return;
+  } else { hist.pop(); return; }
+  vib(8); drawCubes();
+});
+$('bossCard').addEventListener('change', (e) => { const s = e.target.closest('select'); if (!s) return; push(); st.boss.seals[+s.dataset.seal].p = +s.value; drawCubes(); });
 
 /* ---------- laberinto ---------- */
 const rc = (i) => [Math.floor(i / N), i % N];
@@ -393,6 +814,10 @@ function featSvg(f, i) {
 }
 function drawLab() {
   const l = st.lab, c = checkLair(l), W = new Set(l.walls);
+  const notes = [];
+  if (big()) notes.push('Mazmorra grande: este armador es de 6 × 6 con 3 de cada pieza. Armá la grande directo en el papel (4 de cada pieza y de 20 a 25 paredes).');
+  if (st.setup.mode === 'dd') notes.push('Terrenos, paredes raras, desafíos y jefes se dibujan en la hoja: acá no se revisan.');
+  $('labNote').innerHTML = notes.map((t) => `<div class="labnote">${t}</div>`).join('');
   $('tools').innerHTML = TOOLS.map(([k, t]) => {
     const left = FEAT_COUNT[k] !== undefined ? FEAT_COUNT[k] - l.feat.filter((x) => x === k).length : k === 'wall' ? 20 - l.walls.length : null;
     return `<button type="button" data-k="${k}" aria-pressed="${tool === k}">${t}${left !== null ? `<small>${k === 'wall' ? `${l.walls.length} de 17–20` : `faltan ${left}`}</small>` : ''}</button>`;
@@ -401,7 +826,6 @@ function drawLab() {
   if (l.hide) {
     svg = `<rect x="${P}" y="${P}" width="${S * N}" height="${S * N}" rx="6" fill="#100d0a"/><text x="194" y="200" text-anchor="middle" fill="var(--mute)" font-size="20">Oculto. Tocá "Mostrar".</text>`;
   } else {
-    const bad = new Set([...c.unreachable, ...c.peril]);
     for (let i = 0; i < CELLS; i++) svg += `<rect x="${cx(i) + 1}" y="${cy(i) + 1}" width="${S - 2}" height="${S - 2}" fill="${c.unreachable.includes(i) ? '#4a1f18' : '#2b241c'}" ${c.peril.includes(i) ? 'stroke="var(--blood)" stroke-width="4"' : ''}/>`;
     for (let k = 0; k < N; k++) {
       svg += `<text x="${P + k * S + S / 2}" y="${P - 9}" text-anchor="middle" fill="var(--mute)" font-size="15" font-weight="700">${k + 1}</text>`;
@@ -410,7 +834,6 @@ function drawLab() {
     for (let e = 0; e < EDGES; e++) { const [x1, y1, x2, y2] = edgeLine(e); svg += W.has(e) ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--torch2)" stroke-width="7" stroke-linecap="round"/>` : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4a3f31" stroke-width="1.5" stroke-dasharray="4 5"/>`; }
     svg += `<rect x="${P}" y="${P}" width="${S * N}" height="${S * N}" fill="none" stroke="var(--parch)" stroke-width="5"/>`;
     l.feat.forEach((f, i) => { if (f) svg += featSvg(f, i); });
-    // zonas para tocar
     if (tool === 'wall') {
       for (let e = 0; e < EDGES; e++) {
         const [a, b] = edgeCells(e); const [x1, y1, x2, y2] = edgeLine(e);
@@ -488,35 +911,40 @@ function tScore(t, up, d) {
   }
   return t.base + b;
 }
-function best(ids, d) {
-  const all = ids.map((id) => BY[id]); const k = Math.min(4, all.length); let bst = { up: [], total: -1 };
+function best(ids, d, upMax) {
+  const all = ids.map((id) => BY[id]); const k = Math.min(upMax, all.length); let bst = { up: [], total: -1 };
   const rec = (s, ch) => { if (ch.length === k) { const up = ch.map((i) => all[i]); const tot = up.reduce((a, t) => a + tScore(t, up, d), 0) + (all.length - k); if (tot > bst.total) bst = { up: ch.slice(), total: tot }; return; } for (let i = s; i < all.length; i++) { ch.push(i); rec(i + 1, ch); ch.pop(); } };
   rec(0, []);
   const up = bst.up.map((i) => all[i]);
   return { up: up.map((t) => [t, tScore(t, up, d)]), down: all.length - k, total: Math.max(0, bst.total) };
 }
 const EXIT = ['No salí', 'Salí primero', 'Salí segundo'];
-function stepper(k, label, max) { return `<div class="deed"><span>${label}</span><span class="step"><button type="button" data-d="${k}" data-v="-1" aria-label="Menos">−</button><output>${st.pts[k]}</output><button type="button" data-d="${k}" data-v="1" aria-label="Más">+</button></span></div>`; }
+function stepper(k, label) { return `<div class="deed"><span>${label}</span><span class="step"><button type="button" data-d="${k}" data-v="-1" aria-label="Menos">−</button><output>${st.pts[k]}</output><button type="button" data-d="${k}" data-v="1" aria-label="Más">+</button></span></div>`; }
 function drawPts() {
-  const p = st.pts;
-  $('deeds').innerHTML = stepper('chests', 'Cofres abiertos', 3) + stepper('monsters', 'Monstruos derrotados', 3) + stepper('traps', 'Trampas desarmadas', 3)
+  const p = st.pts, G = big(), mx = G ? 4 : 3, upMax = G ? 6 : 4;
+  for (const k of ['chests', 'monsters', 'traps']) p[k] = Math.min(mx, p[k]);
+  $('deeds').innerHTML = stepper('chests', 'Cofres abiertos') + stepper('monsters', 'Monstruos derrotados') + stepper('traps', 'Trampas desarmadas')
+    + (ap() ? stepper('extra', 'Puntos de laureles<br><small class="mute">de Monstruos, Trampas y desafíos</small>') : '')
     + `<div class="deed"><span>Salida</span></div><div class="chips" style="justify-content:flex-start;margin-top:0">${EXIT.map((t, i) => `<button type="button" data-exit="${i}" aria-pressed="${p.exit === i}">${t}</button>`).join('')}</div>`
     + `<div class="chips" style="justify-content:flex-start"><button type="button" id="allKnown" aria-pressed="${p.allKnown}">En mi mapa no queda ninguna casilla Desconocida</button></div>`;
+  $('tHint').textContent = `Tocá los que tenés. La cuenta elige sola los ${upMax} que te conviene dejar boca arriba.`;
   let h = '', last = '';
   for (const t of TR) { if (t.type !== last) { h += `<h3>${TYPE[t.type]}</h3>`; last = t.type; } h += `<button type="button" data-t="${t.id}" aria-pressed="${p.own.includes(t.id)}">${t.name}<small>vale ${t.base}${t.key ? ' · ' + (t.key === 'harmony' ? 'Armonía' : 'Discordia') : ''}</small></button>`; }
   $('tlist').innerHTML = h;
   const d = { chests: p.chests, monsters: p.monsters, traps: p.traps, exitedFirst: p.exit === 1, allKnown: p.allKnown };
-  const b = best(p.own, d), mon = [0, 0, 2, 6][p.monsters], ex = [0, 4, 2][p.exit];
-  $('total').textContent = b.total + mon + ex;
+  const b = best(p.own, d, upMax), mon = [0, 0, 2, 6, 12][p.monsters], ex = [0, 4, 2][p.exit];
+  const boss = st.boss && st.boss.down ? 3 : 0, extra = ap() ? p.extra : 0;
+  $('total').textContent = b.total + mon + ex + boss + extra;
   $('lines').innerHTML = `<div><span>Tesoros</span><b>${b.total}</b></div>`
     + b.up.map(([t, s]) => `<div class="sub"><span>Boca arriba: ${t.name}</span><span>${s}</span></div>`).join('')
     + (b.down ? `<div class="sub"><span>Boca abajo: ${b.down}</span><span>${b.down}</span></div>` : '')
-    + `<div><span>Monstruos</span><b>${mon}</b></div><div><span>Salir</span><b>${ex}</b></div>`;
+    + `<div><span>Monstruos</span><b>${mon}</b></div><div><span>Salir</span><b>${ex}</b></div>`
+    + (extra ? `<div><span>Laureles</span><b>${extra}</b></div>` : '') + (st.setup.boss ? `<div><span>Jefe</span><b>${boss}</b></div>` : '');
   save();
 }
 $('pts').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const p = st.pts;
-  if (b.dataset.d) p[b.dataset.d] = Math.max(0, Math.min(3, p[b.dataset.d] + +b.dataset.v));
+  if (b.dataset.d) p[b.dataset.d] = Math.max(0, Math.min(b.dataset.d === 'extra' ? 60 : big() ? 4 : 3, p[b.dataset.d] + +b.dataset.v));
   else if (b.dataset.exit) p.exit = +b.dataset.exit;
   else if (b.id === 'allKnown') p.allKnown = !p.allKnown;
   else if (b.dataset.t) { const k = p.own.indexOf(b.dataset.t); k >= 0 ? p.own.splice(k, 1) : p.own.push(b.dataset.t); }
@@ -525,7 +953,37 @@ $('pts').addEventListener('click', (e) => {
   vib(8); drawPts();
 });
 
-drawCubes(); drawLab(); drawPts(); showTab(st.tab);
+/* ---------- reglas de las expansiones ---------- */
+function drawRules() {
+  const A = ap(), s = st.setup;
+  $('baseHaz').hidden = A;
+  $('rulesAP').innerHTML = !A ? '' : `<h3>Adventurer's Pack</h3><ul>
+    <li><b>Arranque:</b> 3 Básicos y 3 de atributos distintos, todos en Gastados.</li>
+    <li><b>Adaptarse:</b> en el refresco, si pasás al menos un cubo de Cansados a Gastados, podés cambiar uno de esos por cualquier color.</li>
+    <li><b>Débil a:</b> cada cubo que gastás y coincide con una debilidad compra un dado de Poder (3 a 6) en vez de uno Básico.</li>
+    <li><b>Dados de Monstruo:</b> en una pelea, después de tu tirada, el Constructor tira 2 (nada, −1, −2 o calavera) y se restan. Calavera: se aplica su habilidad una vez.</li>
+    <li><b>Chatarra:</b> hasta 3. Se usa en tu turno si no dice cuándo.</li>
+    <li><b>Estados:</b> la ficha entra en Cansados y se mueve con el refresco. Al salir de Frescos se va: dura el resto de ese turno y tus dos turnos siguientes.</li>
+    <li><b>Rebuscar</b> (2 o Saber): en una Vacía sin R, robá 1 Chatarra por pared que toca tu casilla, quedate una. Después podés Avanzar gratis.</li>
+    <li><b>Tasar</b> (Percepción): al abrir un Cofre, robá otro tesoro y quedate con uno. Se repite.</li>
+    <li><b>Saquear</b> (Saber): justo después de abrir, desarmar o derrotar, robá 2 Chatarras.</li>
+    <li><b>Embestir</b> (2 o Fuerza): entrás; contra un Monstruo Conocido peleás con un dado de Poder gratis. Si es Desconocido, ignorás su golpe.</li>
+    <li><b>Escabullirse</b> (2 o Astucia): igual, con Trampas.</li>
+    <li><b>Recuperarse</b> (Fuerza): un cubo de Cansados a Gastados, en una Vacía.</li>
+    <li><b>Improvisar</b> (Astucia): apenas tirás, sumá un dado Básico. Se repite.</li></ul>`;
+  let dd = '';
+  if (s.big) dd += `<h3>Mazmorra grande</h3><ul><li>4 Monstruos, 4 Trampas, 4 Cofres y de 20 a 25 paredes.</li><li>Para salir: los 4 Cofres, los 4 Monstruos, o 3 de cada uno.</li><li>Monstruos: 4 → 12. Hasta 6 tesoros boca arriba.</li></ul>`;
+  if (s.boss) dd += `<h3>Jefes</h3><ul><li>Va además de los otros Monstruos. Es Monstruo y Objetivo. La Salida está sellada hasta que lo derrotás; no cuenta como Monstruo para salir.</li><li>Nada que mueva Monstruos lo mueve, salvo su propia regla. En el mapa: un cuadrado con una J.</li>${{
+    blob: '<li><b>Rey Blob:</b> 2 Babas a 2 pasos o menos. Aparecer un Bloblet: el Constructor pone uno de su reserva en una Desconocida y Vacía a 2 pasos o menos del Explorador. Bloblet: objetivo 3, sin debilidades ni dados de Monstruo; golpe, cansá 1 cubo. La Salida sigue sellada mientras quede algún Bloblet.</li>',
+    crono: '<li><b>Cronoclasta:</b> al empezar cada pelea, el marcador de afuera dice sus debilidades y el de adentro cambia su objetivo (anotalo). Al final de cada turno tuyo avanzan los dos. Engranajes: al entrar a su casilla lo tomás; al lado del Cronoclasta, descartalo para avanzar un marcador esa cantidad. Calavera: quedás Aturdido.</li>',
+    skele: '<li><b>Escarpiés:</b> solo se revela cuando entrás a su casilla, y siempre como Desconocido. Al huir se mueve en secreto a otra Madriguera. Destruir una Madriguera vacía: cansá 4 cubos o usá una Bomba. Calavera: restá 1 a cada dado Básico.</li>',
+    void: '<li><b>Señor del Vacío:</b> con 3 o más Sellos activos no se cruza ningún Velo. Disipar un Sello: solo con cubos de sus dos atributos, cada uno compra un dado de Poder; necesitás al menos un 4. Si no sale, el Señor gana +3. Salga o no, el Sello se disipa.</li>',
+  }[s.boss]}</ul>`;
+  $('rulesDD').innerHTML = dd;
+}
+
+function drawAll() { drawCubes(); drawLab(); drawPts(); drawRules(); }
+drawAll(); showTab(st.tab);
 }
 </script>
 </body>
