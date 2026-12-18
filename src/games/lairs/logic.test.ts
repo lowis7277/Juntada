@@ -197,7 +197,9 @@ describe('tesoros', () => {
 describe('secretos', () => {
   it('nadie ve el laberinto ni los tesoros del otro', () => {
     const st = ready(fullLair(), fullLair());
-    st.X[B].hand = ['tiara', 'stygian'];
+    // Dos tesoros que no estén en la muestra (la muestra es pública y sale al azar).
+    const secret = st.deck.filter((id) => !st.display.includes(id) && id !== 'moon2' && id !== 'sun2').slice(0, 2);
+    st.X[B].hand = secret;
     const v = view(st, A);
     expect(v.hand).toEqual([]);
     expect(v.mine!.feat).toEqual(st.L[A].feat);
@@ -205,7 +207,7 @@ describe('secretos', () => {
     const map = v.maps[A];
     map.forEach((c, i) => { if (!st.X[A].known[i]) expect(c.f).toBeNull(); });
     const json = JSON.stringify(v);
-    expect(json).not.toContain('tiara');
+    for (const id of secret) expect(json).not.toContain(`"${id}"`);
     // Alguien de afuera no ve ningún laberinto.
     const out = view(st, 'z');
     expect(out.mine).toBeNull();
