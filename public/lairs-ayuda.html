@@ -54,7 +54,15 @@ section[hidden]{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
 .chips button{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--stone);font-weight:700}
 .chips button[aria-pressed=true]{border-color:var(--torch2);background:#4a3418}
-.free{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+  .drow{display:grid;grid-template-columns:58px auto 1fr;align-items:center;gap:8px;margin:8px 0;font-weight:700}
+.drow .chips{justify-content:flex-end;margin:0;flex-wrap:nowrap}
+.drow .chips button{padding:0 10px;white-space:nowrap}
+.drow .mute{color:var(--mute);font-weight:500;font-size:14px}
+.center{text-align:center}
+#rollBtn{margin-top:10px}
+#rollBtn:disabled{opacity:.45}
+.res small{display:block;font-size:16px;color:var(--mute);margin-top:4px}
+.res .ghost{margin-top:8px}
 .step{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--stone)}
 .step button{width:44px;height:44px;font-size:22px;font-weight:800}
 .step output{min-width:30px;text-align:center;font-weight:800;color:var(--ink)}
@@ -124,15 +132,20 @@ dialog .row button{flex:1}
     <p class="hint">Gastados vuelven a Frescos y Cansados pasan a Gastados. Los Guardados se quedan.</p>
     <div class="bins" id="bins" aria-label="Tus cubos"></div>
     <p class="hint">Avanzar <b>1</b> · Correr <b>2</b> o amarillo · Retroceder amarillo · Espiar <b>2</b> o verde · Guardar termina el turno</p>
-    <div class="tray" aria-label="Dados">
-      <h2>Dados</h2>
+    <div class="tray" id="tray" aria-label="Tirada">
+      <h2>Pelear o desarmar</h2>
+      <div class="drow"><span>Contra</span>
+        <span class="step"><button type="button" id="tm" aria-label="Objetivo menos">−</button><output id="tn">6</output><button type="button" id="tp" aria-label="Objetivo más">+</button></span>
+        <div class="chips" id="targets" role="group" aria-label="Objetivo"></div>
+      </div>
+      <div class="drow"><span>Dados</span>
+        <span class="step"><button type="button" id="fm" aria-label="Un dado menos">−</button><output id="fn">2</output><button type="button" id="fp" aria-label="Un dado más">+</button></span>
+        <span class="mute" id="avail"></span>
+      </div>
+      <button class="big" type="button" id="rollBtn">Tirar</button>
+      <p class="hint center" id="spendTxt"></p>
       <div class="dice" id="dice"></div>
       <div class="res" id="res" aria-live="polite"></div>
-      <div class="chips" id="targets" role="group" aria-label="Objetivo"></div>
-      <div class="free">Tirar sin gastar cubos:
-        <span class="step"><button type="button" id="fm" aria-label="Un dado menos">−</button><output id="fn">2</output><button type="button" id="fp" aria-label="Un dado más">+</button></span>
-        <button class="ghost" type="button" id="freeRoll">Tirar</button>
-      </div>
     </div>
     <div class="foot">
       <button class="ghost" type="button" id="undo">Deshacer</button>
@@ -210,7 +223,6 @@ dialog .row button{flex:1}
 <div class="bar"><div class="in">
   <p id="selTxt">Tocá un cubo para elegirlo.</p>
   <div class="acts">
-    <button type="button" class="main" id="aRoll">Tirar</button>
     <button type="button" id="aSpend">Gastar</button>
     <button type="button" id="aThaw">Pasar a Frescos</button>
     <button type="button" id="aFat">Cansar</button>
@@ -243,6 +255,7 @@ function load() {
   return { ...freshCubes(), lab: freshLab(), pts: freshPts(), tab: 'cubos' };
 }
 let st = load();
+if (!st.target) st.target = 6; if (st.roll && !st.roll.target) st.roll = null;
 st.lab ||= freshLab(); st.pts ||= freshPts(); st.tab ||= 'cubos';
 let sel = new Set(), hist = [];
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -262,11 +275,19 @@ document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.t
 const FACES = [1, 2, 2, 3, 3, 4];
 const BINS = [['fresh', 'Frescos', 'para usar ahora'], ['cons', 'Guardados', 'hasta 3'], ['spent', 'Gastados', 'vuelven al empezar tu turno'], ['fat', 'Cansados', 'tardan un turno más']];
 const NAME = { w: 'blanco', y: 'amarillo', g: 'verde' };
-const TARGETS = [['Blob', 6], ['Foso', 5], ['Sin objetivo', 0]];
+const TARGETS = [['Blob', 6], ['Foso', 5]];
 function push() { hist.push(JSON.stringify(st)); if (hist.length > 40) hist.shift(); }
+function rollPlan(n) {
+  const order = ['w', 'g', 'y'];
+  const pool = [...st.cubes.filter((c) => c.bin === 'fresh').sort((a, b) => order.indexOf(a.c) - order.indexOf(b.c)), ...st.cubes.filter((c) => c.bin === 'cons')];
+  const use = pool.slice(0, n), cnt = {};
+  for (const c of use) cnt[c.c] = (cnt[c.c] || 0) + 1;
+  const text = Object.entries(cnt).map(([c, k]) => `${k} ${c === 'w' ? (k === 1 ? 'blanco' : 'blancos') : c === 'y' ? 'amarillo' : 'verde'}`).join(' y ') + (use.some((c) => c.bin === 'cons') ? ' (con Guardados)' : '');
+  return { use, have: pool.length, short: Math.max(0, n - pool.length), text };
+}
 function rollDice(n) {
   const dice = Array.from({ length: n }, () => FACES[Math.floor(Math.random() * 6)]);
-  st.roll = { dice, sum: dice.reduce((a, b) => a + b, 0), n: (st.roll?.n || 0) + 1 };
+  st.roll = { dice, sum: dice.reduce((a, b) => a + b, 0), target: st.target, n: (st.roll?.n || 0) + 1 };
   vib([20, 40, 20]);
 }
 function drawCubes() {
@@ -277,18 +298,26 @@ function drawCubes() {
     const cubes = list.map((c) => `<button type="button" class="cube ${c.c} ${sel.has(c.id) ? 'sel' : ''}" data-id="${c.id}" aria-pressed="${sel.has(c.id)}" aria-label="Cubo ${NAME[c.c]}"></button>`).join('') + '<span class="slot" aria-hidden="true"></span>'.repeat(slots);
     return `<div class="bin ${k}"><h2>${t}<small>${s}</small></h2><div class="cubes">${cubes || '<span class="empty">—</span>'}</div></div>`;
   }).join('');
-  const r = st.roll;
-  $('dice').innerHTML = r ? (r.dice.length ? r.dice.map((d, i) => `<span class="die" style="--i:${i}">${d}</span>`).join('') : '<span class="empty">0 dados: es una falla.</span>') : '<span class="empty">Elegí cubos frescos y tocá "Tirar".</span>';
-  $('res').innerHTML = r ? `Suma <b>${r.sum}</b>${st.target ? ` contra ${st.target}: ${r.sum >= st.target && r.dice.length ? '<span class="ok">¡alcanza!</span>' : `<span class="no">no alcanza</span><br><small>si es un Blob, ahora le faltan ${Math.max(1, st.target - r.sum)}</small>`}` : ''}` : '';
-  $('targets').innerHTML = TARGETS.map(([t, v]) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}">${t}${v ? ' ' + v : ''}</button>`).join('') + [1, 2, 3, 4, 5].map((v) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}" aria-label="Objetivo ${v}">${v}</button>`).join('');
-  $('fn').textContent = st.free;
+  const r = st.roll, av = rollPlan(st.free);
+  $('targets').innerHTML = TARGETS.map(([t, v]) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}" aria-label="${t}, objetivo ${v}">${t}</button>`).join('');
+  $('tn').textContent = st.target; $('fn').textContent = st.free;
+  $('avail').textContent = `tenés ${av.have} Fresco${av.have === 1 ? '' : 's'}`;
+  $('rollBtn').textContent = st.free === 0 ? 'Tirar 0 dados (falla)' : st.free === 1 ? 'Tirar 1 dado' : `Tirar ${st.free} dados`;
+  $('rollBtn').disabled = av.short > 0;
+  $('spendTxt').textContent = st.free ? (av.short ? `Solo tenés ${av.have} cubo${av.have === 1 ? '' : 's'} para gastar: bajá los dados.` : `Gasta ${av.text}.`) : 'Sin dados es una falla.';
+  $('dice').innerHTML = r ? r.dice.map((d, i) => `<span class="die" style="--i:${i}">${d}</span>`).join('') : '';
+  if (!r) $('res').innerHTML = '';
+  else if (!r.dice.length) $('res').innerHTML = '<span class="no">0 dados: fallaste.</span>';
+  else {
+    const win = r.sum >= r.target, left = r.target - r.sum;
+    $('res').innerHTML = `Sacaste <b>${r.sum}</b> contra ${r.target}: ${win ? '<span class="ok">¡ganaste!</span>' : '<span class="no">fallaste</span>'}`
+      + (win ? '' : `<small>Si es un Blob, ahora le falta${left === 1 ? '' : 'n'} ${left}. Anotalo en el mapa.</small><button class="ghost" type="button" id="setLeft">La próxima tiro contra ${left}</button>`);
+  }
   const S = st.cubes.filter((c) => sel.has(c.id));
   const bins = new Set(S.map((c) => c.bin));
   const only = (b) => S.length && bins.size === 1 && bins.has(b);
   const consFree = 3 - st.cubes.filter((c) => c.bin === 'cons').length;
-  $('aRoll').disabled = !only('fresh');
-  $('aRoll').textContent = S.length === 1 ? 'Tirar 1 dado' : `Tirar ${S.length} dados`;
-  $('aSpend').disabled = !only('fresh');
+    $('aSpend').disabled = !only('fresh');
   $('aThaw').disabled = !only('cons');
   $('aFat').disabled = !S.length || bins.has('fat');
   $('aCons').disabled = !only('fresh') || S.length > consFree;
@@ -304,10 +333,12 @@ $('aThaw').onclick = () => move('fresh');
 $('aFat').onclick = () => move('fat');
 $('aBack').onclick = () => move('fresh');
 $('aCons').onclick = () => move('cons');
-$('aRoll').onclick = () => { push(); const n = sel.size; for (const c of st.cubes) if (sel.has(c.id)) c.bin = 'spent'; sel.clear(); rollDice(n); drawCubes(); };
-$('freeRoll').onclick = () => { push(); rollDice(st.free); drawCubes(); };
+$('rollBtn').onclick = () => { push(); for (const c of rollPlan(st.free).use) c.bin = 'spent'; sel.clear(); rollDice(st.free); drawCubes(); $('tray').scrollIntoView({ behavior: 'smooth', block: 'end' }); };
+$('res').addEventListener('click', (e) => { if (e.target.id === 'setLeft') { st.target = st.roll.target - st.roll.sum; st.roll = null; drawCubes(); } });
+$('tm').onclick = () => { st.target = Math.max(1, st.target - 1); drawCubes(); };
+$('tp').onclick = () => { st.target = Math.min(12, st.target + 1); drawCubes(); };
 $('fm').onclick = () => { st.free = Math.max(0, st.free - 1); drawCubes(); };
-$('fp').onclick = () => { st.free = Math.min(8, st.free + 1); drawCubes(); };
+$('fp').onclick = () => { st.free = Math.min(9, st.free + 1); drawCubes(); };
 $('targets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.target = +b.dataset.t; drawCubes(); });
 $('newTurn').onclick = () => { push(); for (const c of st.cubes) if (c.bin === 'spent') c.bin = 'fresh'; for (const c of st.cubes) if (c.bin === 'fat') c.bin = 'spent'; st.turn++; st.roll = null; sel.clear(); vib(30); drawCubes(); };
 $('undo').onclick = () => { if (!hist.length) return; const keep = { lab: st.lab, pts: st.pts, tab: st.tab }; st = { ...JSON.parse(hist.pop()), ...keep }; sel.clear(); drawCubes(); };
