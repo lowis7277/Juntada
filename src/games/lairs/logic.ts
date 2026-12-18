@@ -98,7 +98,7 @@ export function create(ids: PlayerId[], opts: { debug: boolean }): State {
 export const lairFor = (st: State, p: PlayerId) => st.L[other(st, p)];
 /** La pieza que sigue en una casilla (las que se sacaron ya no están). */
 const featAt = (L: Built, i: number) => (L.gone[i] ? null : L.feat[i]);
-const hazardHere = (st: State, p: PlayerId) => { const X = st.X[p]; const L = lairFor(st, p); return X.pos !== null && isHazard(featAt(L, X.pos)) ? featAt(L, X.pos) : null; };
+const hazardHere = (st: State, p: PlayerId): 'blob' | 'pit' | null => { const X = st.X[p]; const L = lairFor(st, p); return X.pos !== null && isHazard(featAt(L, X.pos)) ? (featAt(L, X.pos) as 'blob' | 'pit') : null; };
 
 function learn(st: State, p: PlayerId, i: number) { const X = st.X[p]; X.known[i] = true; X.located[i] = null; }
 
@@ -174,8 +174,8 @@ function enter(st: State, p: PlayerId, i: number): boolean {
   const f = featAt(L, i);
   bump(st, 'move', p, i);
   if (isHazard(f)) {
-    if (!was) { log(st, `${nm(p)} cae en ${f === 'blob' ? 'un Blob hambriento' : 'un Foso engrasado'} en ${cellName(i)}: lo golpea.`); bump(st, 'strike', p, i); strike(st, p, f as 'blob' | 'pit'); }
-    else { log(st, `${nm(p)} entra al ${f === 'blob' ? 'Blob' : 'Foso'} de ${cellName(i)}: tiene que ${f === 'blob' ? 'pelear' : 'desarmarlo'}.`); st.mode = { k: 'fight' }; }
+    if (!was) { log(st, `${nm(p)} cae en ${f === 'blob' ? 'un Blob hambriento' : 'un Foso engrasado'} en ${cellName(i)} y recibe el golpe.`); bump(st, 'strike', p, i); strike(st, p, f as 'blob' | 'pit'); }
+    else { log(st, `${nm(p)} entra al ${f === 'blob' ? 'Blob' : 'Foso'} conocido de ${cellName(i)}: hay que ${f === 'blob' ? 'pelear' : 'desarmarlo'} ya.`); st.mode = { k: 'fight' }; }
   } else if (f === 'chest') log(st, `${nm(p)} encuentra un Cofre en ${cellName(i)}.`);
   else if (f === 'exit') log(st, `${nm(p)} encuentra la Salida en ${cellName(i)}.`);
   return f !== null;
@@ -192,7 +192,7 @@ function startTurn(st: State, p: PlayerId) {
     learn(st, p, s); X.pos = s;
     log(st, `${nm(p)} arranca en ${cellName(s)}.`);
   }
-  log(st, `Turno de ${nm(p)}.`);
+  log(st, `Le toca a ${nm(p)}.`);
   bump(st, 'turn', p);
 }
 function endTurn(st: State) {
@@ -206,7 +206,7 @@ function endTurn(st: State) {
 function autoEnd(st: State) {
   if (st.phase !== 'explore' || st.ask || st.mode) return;
   const C = st.X[st.cur!].cubes;
-  if (!total(C.fresh) && !total(C.cons)) { log(st, `A ${nm(st.cur!)} no le quedan cubos.`); endTurn(st); }
+  if (!total(C.fresh) && !total(C.cons)) { log(st, `${nm(st.cur!)} se queda sin cubos.`); endTurn(st); }
 }
 
 function deeds(st: State, p: PlayerId): Deeds {
@@ -454,11 +454,11 @@ function explore(st: State, p: PlayerId, a: Action): boolean {
       bump(st, 'roll', p, i);
       if (haz === 'blob') {
         if (ok) { X.monsters++; L.gone[i] = true; log(st, `${nm(p)} derrota al Blob (${sum} contra ${target}).`); }
-        else { L.dmg[i] = target - sum; log(st, `${nm(p)} pelea con el Blob y no alcanza (${sum} contra ${target}): ahora el Blob tiene ${target - sum}.`); strike(st, p, 'blob'); }
+        else { L.dmg[i] = target - sum; log(st, `${nm(p)} pelea con el Blob y no alcanza (${sum} contra ${target}): ahora al Blob le faltan ${target - sum}.`); strike(st, p, 'blob'); }
       } else {
         L.gone[i] = true;
         if (ok) { X.traps++; log(st, `${nm(p)} desarma el Foso (${sum} contra ${target}).`); }
-        else { log(st, `${nm(p)} no desarma el Foso (${sum} contra ${target}): se cae, y el Foso se va del juego.`); strike(st, p, 'pit'); }
+        else { log(st, `${nm(p)} falla al desarmar el Foso (${sum} contra ${target}): se cae, y el Foso se va del juego.`); strike(st, p, 'pit'); }
       }
       return true;
     }
@@ -604,6 +604,8 @@ export interface View {
   final: FinalLine[] | null;
   /** Mis puntos si terminara ahora. */
   score: FinalLine | null;
+  /** Al terminar se muestra todo: los laberintos y los tesoros de cada uno. */
+  reveal: Record<PlayerId, { lair: Lair & { gone: boolean[] }; hand: string[] }> | null;
 }
 
 export function mapOf(st: State, p: PlayerId): MapCell[] {
@@ -642,6 +644,7 @@ export function view(st: State, me: PlayerId): View {
     ev: st.ev,
     final: st.final,
     score: seated && st.phase === 'explore' ? scoreOf(st, me) : null,
+    reveal: st.phase === 'done' ? Object.fromEntries(st.seats.map((p) => [p, { lair: { walls: st.L[p].walls, feat: st.L[p].feat, gone: st.L[p].gone }, hand: st.X[p].hand }])) : null,
   };
 }
 
