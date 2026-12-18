@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LAIRS: ayuda para jugar en papel · Juntada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16130f;--stone:#221d17;--stone2:#2e271f;--line:#4a3f31;--parch:#eadfbf;--ink:#f1e8d2;--mute:#b5a585;--torch:#e0913f;--torch2:#ffb661;--blood:#d0533c;--ok:#7fd08a;--chest:#f2c14e;--blob:#8fd14f;--pit:#e0705a}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#3a2a17 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(40px + env(safe-area-inset-bottom))}
+body.cubos{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto;padding:0 14px}
+header{display:flex;align-items:center;gap:10px;padding:12px 0 6px}
+a.back{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--stone);color:var(--ink);text-decoration:none;font-size:28px;line-height:1}
+h1{font:900 28px/1.05 Cinzel,serif;margin:0;color:var(--torch2);letter-spacing:.02em;flex:1}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--torch2);outline-offset:2px}
+.tabs{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 0 8px;background:linear-gradient(var(--bg) 80%,transparent)}
+.tabs button{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--stone);font-weight:800;font-size:16px}
+.tabs button[aria-selected=true]{background:linear-gradient(#f0a04c,#c97425);color:#2a1607;border-color:#7a4210}
+section[hidden]{display:none}
+.turn{display:grid;justify-items:center;background:var(--stone);border:2px solid var(--line);border-radius:14px;padding:4px 12px;min-width:64px}
+.turn b{font:900 26px/1 Cinzel,serif;color:var(--parch)}
+.turn span{font-size:13px;color:var(--mute)}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:14px;font-weight:800;font-size:18px;background:linear-gradient(#f0a04c,#c97425);color:#2a1607;box-shadow:0 4px 0 #7a4210}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #7a4210}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--stone);font-weight:700}
+.ghost:disabled{opacity:.35}
+.row{display:flex;gap:8px;align-items:center}
+.bins{display:grid;gap:8px;margin-top:10px}
+.bin{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;padding:10px;border-radius:16px;background:var(--stone);border:2px solid var(--line);min-height:70px}
+.bin h2{margin:0;font-size:16px;line-height:1.1}
+.bin h2 small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.bin.fresh{background:#1f2d1d;border-color:#3d5a36}
+.bin.fat{background:#2e1a16;border-color:#5a2f27}
+.cubes{display:flex;flex-wrap:wrap;gap:8px}
+.cube{width:46px;height:46px;border-radius:9px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),inset 0 3px 0 rgba(255,255,255,.35),0 3px 6px rgba(0,0,0,.5);transition:transform .15s}
+.cube.w{background:#f3eee2}.cube.y{background:#f2c433}.cube.g{background:#4dbb65}
+.cube.sel{transform:translateY(-5px);outline:3px solid var(--torch2);outline-offset:3px}
+.slot{width:46px;height:46px;border-radius:9px;border:2px dashed var(--line)}
+.empty{color:var(--mute);font-size:15px}
+.hint{font-size:14px;color:var(--mute);margin:8px 2px}
+.tray{margin-top:16px;padding:14px;border-radius:18px;background:linear-gradient(#3a2e20,#2a2119);border:2px solid #5d4a33;box-shadow:inset 0 2px 12px rgba(0,0,0,.6)}
+.tray h2,.card h2{margin:0 0 8px;font:700 20px Cinzel,serif;color:var(--parch)}
+.dice{display:flex;flex-wrap:wrap;gap:10px;min-height:66px;align-items:center;justify-content:center}
+.die{width:60px;height:60px;border-radius:12px;background:var(--parch);color:#2a1d10;display:grid;place-items:center;font:900 34px Cinzel,serif;box-shadow:0 5px 0 #a8946a;animation:roll .55s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes roll{0%{transform:translateY(-50px) rotate(-220deg);opacity:0}100%{transform:none;opacity:1}}
+.res{text-align:center;margin:10px 0 4px;font-size:20px}
+.res b{font:900 30px Cinzel,serif;color:var(--torch2)}
+.ok{color:var(--ok);font-weight:800}.no{color:var(--blood);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.chips button{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--stone);font-weight:700}
+.chips button[aria-pressed=true]{border-color:var(--torch2);background:#4a3418}
+.free{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.step{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--stone)}
+.step button{width:44px;height:44px;font-size:22px;font-weight:800}
+.step output{min-width:30px;text-align:center;font-weight:800;color:var(--ink)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.foot .ghost{flex:1}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(22,19,15,.96);border-top:2px solid var(--torch);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+body:not(.cubos) .bar{display:none}
+.bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
+.bar p{margin:0;font-size:15px;color:var(--mute);text-align:center}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.acts button{min-height:48px;border-radius:12px;font-weight:800;border:2px solid var(--line);background:var(--stone2)}
+.acts button.main{background:linear-gradient(#f0a04c,#c97425);color:#2a1607;border-color:#7a4210}
+.acts button:disabled{display:none}
+/* laberinto */
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.tools button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--stone);font-weight:800;font-size:15px;line-height:1.1;display:grid;place-items:center;padding:2px}
+.tools button small{font-weight:500;color:var(--mute);font-size:12px}
+.tools button[aria-pressed=true]{border-color:var(--torch2);background:#4a3418}
+.board{background:var(--stone);border:2px solid var(--line);border-radius:16px;padding:6px}
+.board svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none}
+.hit{fill:transparent;cursor:pointer}
+.checks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.checks li{display:flex;gap:8px;align-items:flex-start;background:var(--stone);border-radius:12px;padding:8px 10px;font-size:16px}
+.checks li::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--blood)}
+.checks li.good::before{background:var(--ok)}
+.legal{margin-top:10px;text-align:center;font-weight:800;font-size:19px}
+/* puntos */
+.card{background:var(--stone);border:2px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tgrid button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--stone2);text-align:left;padding:6px 10px;font-size:15px;line-height:1.15}
+.tgrid button small{display:block;color:var(--mute);font-size:12px}
+.tgrid button[aria-pressed=true]{border-color:var(--torch2);background:#4a3418}
+.tgrid h3{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--mute);font-weight:700}
+.deed{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.deed:first-of-type{border-top:0}
+.total{font:900 44px/1 Cinzel,serif;color:var(--torch2);text-align:center;margin:6px 0}
+.lines{display:grid;gap:4px;font-size:16px}
+.lines div{display:flex;justify-content:space-between;gap:8px}
+.lines .sub{color:var(--mute);font-size:14px;padding-left:12px}
+/* reglas */
+.rules h3{font:700 19px Cinzel,serif;color:var(--parch);margin:16px 0 6px}
+.rules p,.rules li{margin:4px 0;font-size:16px}
+.rules ul{padding-left:20px;margin:4px 0}
+.rules b{color:var(--torch2)}
+dialog{border:2px solid var(--torch);border-radius:18px;background:var(--stone);color:var(--ink);max-width:340px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog p{margin:0 0 14px}
+dialog .row button{flex:1}
+@media (prefers-reduced-motion:reduce){.die,.cube{animation:none;transition:none}}
+</style>
+</head>
+<body class="cubos">
+<main>
+  <header>
+    <a class="back" href="./" aria-label="Volver a Juntada">‹</a><h1>LAIRS</h1>
+    <div class="turn" id="turnBox" aria-live="polite"><b id="turnN">1</b><span>turno</span></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" data-tab="cubos" aria-selected="true">Cubos</button>
+    <button role="tab" data-tab="lab" aria-selected="false">Laberinto</button>
+    <button role="tab" data-tab="pts" aria-selected="false">Puntos</button>
+    <button role="tab" data-tab="reglas" aria-selected="false">Reglas</button>
+  </nav>
+
+  <section id="cubos" role="tabpanel">
+    <button class="big" id="newTurn" type="button">Nuevo turno</button>
+    <p class="hint">Gastados vuelven a Frescos y Cansados pasan a Gastados. Los Guardados se quedan.</p>
+    <div class="bins" id="bins" aria-label="Tus cubos"></div>
+    <p class="hint">Avanzar <b>1</b> · Correr <b>2</b> o amarillo · Retroceder amarillo · Espiar <b>2</b> o verde · Guardar termina el turno</p>
+    <div class="tray" aria-label="Dados">
+      <h2>Dados</h2>
+      <div class="dice" id="dice"></div>
+      <div class="res" id="res" aria-live="polite"></div>
+      <div class="chips" id="targets" role="group" aria-label="Objetivo"></div>
+      <div class="free">Tirar sin gastar cubos:
+        <span class="step"><button type="button" id="fm" aria-label="Un dado menos">−</button><output id="fn">2</output><button type="button" id="fp" aria-label="Un dado más">+</button></span>
+        <button class="ghost" type="button" id="freeRoll">Tirar</button>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="ghost" type="button" id="undo">Deshacer</button>
+      <button class="ghost" type="button" id="reset">Partida nueva</button>
+    </div>
+  </section>
+
+  <section id="lab" role="tabpanel" hidden>
+    <p class="hint">Armalo acá y pasalo a tu hoja. Queda guardado en este celu, así lo tenés a mano cuando el otro te pregunta qué hay.</p>
+    <div class="tools" id="tools" role="group" aria-label="Qué poner"></div>
+    <div class="board"><svg id="grid" viewBox="0 0 388 388" aria-label="Tu laberinto"></svg></div>
+    <div class="legal" id="legal" aria-live="polite"></div>
+    <ul class="checks" id="checks"></ul>
+    <div class="foot">
+      <button class="ghost" type="button" id="labRandom">Al azar</button>
+      <button class="ghost" type="button" id="labClear">Vaciar</button>
+      <button class="ghost" type="button" id="labHide">Ocultar</button>
+    </div>
+  </section>
+
+  <section id="pts" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Lo que lograste</h2>
+      <div id="deeds"></div>
+    </div>
+    <div class="card">
+      <h2>Tus tesoros</h2>
+      <p class="hint" style="margin-top:0">Tocá los que tenés. La cuenta elige sola los 4 que te conviene dejar boca arriba.</p>
+      <div class="tgrid" id="tlist"></div>
+    </div>
+    <div class="card">
+      <h2>Total</h2>
+      <div class="total" id="total">0</div>
+      <div class="lines" id="lines"></div>
+    </div>
+    <div class="foot"><button class="ghost" type="button" id="ptsClear">Borrar todo</button></div>
+  </section>
+
+  <section id="reglas" role="tabpanel" class="rules" hidden>
+    <h3>Tu turno</h3>
+    <ul><li><b>Confirmá dónde estás</b> ("Estoy en B5, ¿no?").</li><li><b>Refresco:</b> Gastados a Frescos; después Cansados a Gastados.</li><li><b>Hacé acciones</b> pagando con Frescos. Primero se paga, después se hace.</li><li>Termina cuando no te quedan Frescos o cuando querés.</li></ul>
+    <p>Un Guardado se pasa a Frescos cuando quieras y se usa de nuevo. Penalidad que no se puede cumplir: cansá un cubo cualquiera por cada parte que falte. Los Guardados cuentan como Frescos.</p>
+    <h3>Acciones</h3>
+    <ul>
+      <li><b>Avanzar · 1 cubo:</b> a una vecina sin pared en medio. Si era Desconocida, el rival te dice sus paredes y qué hay.</li>
+      <li><b>Correr · 2 o amarillo:</b> hasta 3 Avances, de a uno. Se corta si entrás a una casilla no vacía.</li>
+      <li><b>Retroceder · amarillo:</b> por casillas Conocidas y Vacías hasta una Conocida. Lo no vacío te frena.</li>
+      <li><b>Espiar · 2 o verde:</b> conocés una vecina Desconocida y después podés entrar gratis.</li>
+      <li><b>Guardar:</b> termina el turno. Hasta 3 Frescos a Guardados.</li>
+      <li><b>Salir · gratis:</b> en la Salida, con 3 Cofres, 3 Monstruos, o 2 y 2. Termina tu turno.</li>
+    </ul>
+    <h3>Peligros</h3>
+    <ul>
+      <li><b>Desconocido:</b> te golpea al entrar y quedás ahí.</li>
+      <li><b>Conocido:</b> no golpea, pero peleás o desarmás ya (sin cubos, 0 dados = falla).</li>
+      <li>Parado en un peligro: pelear, salir con una acción o terminar el turno. Si salís espiando, tenés que entrar.</li>
+      <li><b>Tirada:</b> 1 cubo por dado; si la suma llega al objetivo, sale bien.</li>
+      <li><b>Blob · 6:</b> golpe, cansá 2 cubos cualesquiera. Fallás: golpea y su objetivo baja lo que sacaste. Ganás: lo derrotás.</li>
+      <li><b>Foso · 5:</b> golpe, cansá 2 Frescos. Fallás: golpea y se va. Ganás: lo desarmás. Queda Vacía.</li>
+    </ul>
+    <h3>Cofres</h3>
+    <p>Al entrar podés abrirlo: robá uno del mazo en secreto y elegí uno de los 3 a la vista (se repone).</p>
+    <h3>Final y puntos</h3>
+    <ul>
+      <li>Cuando uno sale, el otro juega un último turno completo.</li>
+      <li><b>Tesoros:</b> hasta 4 boca arriba con su bonus; los demás, 1 cada uno.</li>
+      <li><b>Monstruos:</b> 1 → 0, 2 → 2, 3 → 6.</li>
+      <li><b>Salir:</b> primero 4, segundo 2. Empate: gana el que salió primero.</li>
+    </ul>
+    <h3>Armar el laberinto</h3>
+    <ul><li>17 a 20 paredes, 3 Cofres, 3 Monstruos, 3 Trampas, Inicio y Salida. Una pieza por casilla.</li><li>A toda casilla se llega desde el Inicio.</li><li>A la Salida y a cada Cofre se llega sin pasar por 2 Trampas ni 2 Monstruos.</li></ul>
+  </section>
+</main>
+
+<div class="bar"><div class="in">
+  <p id="selTxt">Tocá un cubo para elegirlo.</p>
+  <div class="acts">
+    <button type="button" class="main" id="aRoll">Tirar</button>
+    <button type="button" id="aSpend">Gastar</button>
+    <button type="button" id="aThaw">Pasar a Frescos</button>
+    <button type="button" id="aFat">Cansar</button>
+    <button type="button" id="aCons">Guardar</button>
+    <button type="button" id="aBack">Volver a Frescos</button>
+  </div>
+</div></div>
+
+<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="ghost" type="button" id="dlgNo">Cancelar</button><button class="big" type="button" id="dlgYes">Sí</button></div></dialog>
+
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const vib = (p) => { try { navigator.vibrate?.(p); } catch (e) {} };
+const KEY = 'lairs-ayuda-v2';
+
+/* ---------- estado ---------- */
+const N = 6, CELLS = 36, EDGES = 60;
+const FEAT_COUNT = { start: 1, exit: 1, chest: 3, blob: 3, pit: 3 };
+const freshCubes = () => ({ turn: 1, cubes: ['w', 'w', 'w', 'w', 'y', 'g'].map((c, i) => ({ id: i, c, bin: 'spent' })), roll: null, target: 6, free: 2 });
+const freshLab = () => ({ walls: [], feat: Array(CELLS).fill(null), hide: false });
+const freshPts = () => ({ own: [], chests: 0, monsters: 0, traps: 0, exit: 0, allKnown: false });
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.cubes) return s;
+    const old = JSON.parse(localStorage.getItem('lairs-cubos-v1'));
+    if (old && old.cubes) return { ...old, lab: freshLab(), pts: freshPts(), tab: 'cubos' };
+  } catch (e) {}
+  return { ...freshCubes(), lab: freshLab(), pts: freshPts(), tab: 'cubos' };
+}
+let st = load();
+st.lab ||= freshLab(); st.pts ||= freshPts(); st.tab ||= 'cubos';
+let sel = new Set(), hist = [];
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+/* ---------- pestañas ---------- */
+function showTab(t) {
+  st.tab = t;
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
+  for (const id of ['cubos', 'lab', 'pts', 'reglas']) $(id).hidden = id !== t;
+  document.body.classList.toggle('cubos', t === 'cubos');
+  $('turnBox').style.visibility = t === 'cubos' ? 'visible' : 'hidden';
+  save();
+}
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { showTab(b.dataset.tab); window.scrollTo(0, 0); } });
+
+/* ---------- cubos y dados ---------- */
+const FACES = [1, 2, 2, 3, 3, 4];
+const BINS = [['fresh', 'Frescos', 'para usar ahora'], ['cons', 'Guardados', 'hasta 3'], ['spent', 'Gastados', 'vuelven al empezar tu turno'], ['fat', 'Cansados', 'tardan un turno más']];
+const NAME = { w: 'blanco', y: 'amarillo', g: 'verde' };
+const TARGETS = [['Blob', 6], ['Foso', 5], ['Sin objetivo', 0]];
+function push() { hist.push(JSON.stringify(st)); if (hist.length > 40) hist.shift(); }
+function rollDice(n) {
+  const dice = Array.from({ length: n }, () => FACES[Math.floor(Math.random() * 6)]);
+  st.roll = { dice, sum: dice.reduce((a, b) => a + b, 0), n: (st.roll?.n || 0) + 1 };
+  vib([20, 40, 20]);
+}
+function drawCubes() {
+  $('turnN').textContent = st.turn;
+  $('bins').innerHTML = BINS.map(([k, t, s]) => {
+    const list = st.cubes.filter((c) => c.bin === k);
+    const slots = k === 'cons' ? Math.max(0, 3 - list.length) : 0;
+    const cubes = list.map((c) => `<button type="button" class="cube ${c.c} ${sel.has(c.id) ? 'sel' : ''}" data-id="${c.id}" aria-pressed="${sel.has(c.id)}" aria-label="Cubo ${NAME[c.c]}"></button>`).join('') + '<span class="slot" aria-hidden="true"></span>'.repeat(slots);
+    return `<div class="bin ${k}"><h2>${t}<small>${s}</small></h2><div class="cubes">${cubes || '<span class="empty">—</span>'}</div></div>`;
+  }).join('');
+  const r = st.roll;
+  $('dice').innerHTML = r ? (r.dice.length ? r.dice.map((d, i) => `<span class="die" style="--i:${i}">${d}</span>`).join('') : '<span class="empty">0 dados: es una falla.</span>') : '<span class="empty">Elegí cubos frescos y tocá "Tirar".</span>';
+  $('res').innerHTML = r ? `Suma <b>${r.sum}</b>${st.target ? ` contra ${st.target}: ${r.sum >= st.target && r.dice.length ? '<span class="ok">¡alcanza!</span>' : `<span class="no">no alcanza</span><br><small>si es un Blob, ahora le faltan ${Math.max(1, st.target - r.sum)}</small>`}` : ''}` : '';
+  $('targets').innerHTML = TARGETS.map(([t, v]) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}">${t}${v ? ' ' + v : ''}</button>`).join('') + [1, 2, 3, 4, 5].map((v) => `<button type="button" data-t="${v}" aria-pressed="${st.target === v}" aria-label="Objetivo ${v}">${v}</button>`).join('');
+  $('fn').textContent = st.free;
+  const S = st.cubes.filter((c) => sel.has(c.id));
+  const bins = new Set(S.map((c) => c.bin));
+  const only = (b) => S.length && bins.size === 1 && bins.has(b);
+  const consFree = 3 - st.cubes.filter((c) => c.bin === 'cons').length;
+  $('aRoll').disabled = !only('fresh');
+  $('aRoll').textContent = S.length === 1 ? 'Tirar 1 dado' : `Tirar ${S.length} dados`;
+  $('aSpend').disabled = !only('fresh');
+  $('aThaw').disabled = !only('cons');
+  $('aFat').disabled = !S.length || bins.has('fat');
+  $('aCons').disabled = !only('fresh') || S.length > consFree;
+  $('aBack').disabled = !S.length || bins.has('fresh') || bins.has('cons');
+  $('selTxt').textContent = S.length ? `Elegiste ${S.length === 1 ? 'un cubo' : S.length + ' cubos'}: ${S.map((c) => NAME[c.c]).join(', ')}.` : 'Tocá un cubo para elegirlo.';
+  $('undo').disabled = !hist.length;
+  save();
+}
+function move(to) { push(); for (const c of st.cubes) if (sel.has(c.id)) c.bin = to; sel.clear(); vib(10); drawCubes(); }
+$('bins').addEventListener('click', (e) => { const b = e.target.closest('.cube'); if (!b) return; const id = +b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); drawCubes(); });
+$('aSpend').onclick = () => move('spent');
+$('aThaw').onclick = () => move('fresh');
+$('aFat').onclick = () => move('fat');
+$('aBack').onclick = () => move('fresh');
+$('aCons').onclick = () => move('cons');
+$('aRoll').onclick = () => { push(); const n = sel.size; for (const c of st.cubes) if (sel.has(c.id)) c.bin = 'spent'; sel.clear(); rollDice(n); drawCubes(); };
+$('freeRoll').onclick = () => { push(); rollDice(st.free); drawCubes(); };
+$('fm').onclick = () => { st.free = Math.max(0, st.free - 1); drawCubes(); };
+$('fp').onclick = () => { st.free = Math.min(8, st.free + 1); drawCubes(); };
+$('targets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.target = +b.dataset.t; drawCubes(); });
+$('newTurn').onclick = () => { push(); for (const c of st.cubes) if (c.bin === 'spent') c.bin = 'fresh'; for (const c of st.cubes) if (c.bin === 'fat') c.bin = 'spent'; st.turn++; st.roll = null; sel.clear(); vib(30); drawCubes(); };
+$('undo').onclick = () => { if (!hist.length) return; const keep = { lab: st.lab, pts: st.pts, tab: st.tab }; st = { ...JSON.parse(hist.pop()), ...keep }; sel.clear(); drawCubes(); };
+function ask(text, yes) { const d = $('dlg'); $('dlgT').textContent = text; $('dlgYes').onclick = () => { d.close(); yes(); }; $('dlgNo').onclick = () => d.close(); d.showModal(); }
+$('reset').onclick = () => ask('¿Empezar una partida nueva? Tus 6 cubos vuelven a Gastados y el turno a 1. El laberinto y los puntos no se tocan.', () => { push(); Object.assign(st, freshCubes()); sel.clear(); drawCubes(); });
+
+/* ---------- laberinto ---------- */
+const rc = (i) => [Math.floor(i / N), i % N];
+const cellName = (i) => 'ABCDEF'[Math.floor(i / N)] + ((i % N) + 1);
+function edgeOf(i, d) { const [r, c] = rc(i); if (d === 'n') return r > 0 ? (r - 1) * N + c : null; if (d === 's') return r < N - 1 ? r * N + c : null; if (d === 'w') return c > 0 ? 30 + r * 5 + (c - 1) : null; return c < N - 1 ? 30 + r * 5 + c : null; }
+function stepTo(i, d) { const [r, c] = rc(i); if (d === 'n') return r > 0 ? i - N : null; if (d === 's') return r < N - 1 ? i + N : null; if (d === 'w') return c > 0 ? i - 1 : null; return c < N - 1 ? i + 1 : null; }
+function edgeCells(e) { if (e < 30) { const r = Math.floor(e / N), c = e % N; return [r * N + c, (r + 1) * N + c]; } const k = e - 30, r = Math.floor(k / 5), c = k % 5; return [r * N + c, r * N + c + 1]; }
+function openN(l, i) { const w = new Set(l.walls); const out = []; for (const d of 'nesw') { const j = stepTo(i, d), e = edgeOf(i, d); if (j !== null && e !== null && !w.has(e)) out.push(j); } return out; }
+function checkLair(l) {
+  const missing = {};
+  for (const f in FEAT_COUNT) { const n = FEAT_COUNT[f] - l.feat.filter((x) => x === f).length; if (n > 0) missing[f] = n; }
+  const start = l.feat.indexOf('start'); let unreachable = [], peril = [];
+  if (start >= 0) {
+    const seen = new Set([start]), q = [start];
+    while (q.length) { const i = q.shift(); for (const j of openN(l, i)) if (!seen.has(j)) { seen.add(j); q.push(j); } }
+    unreachable = [...Array(CELLS).keys()].filter((i) => !seen.has(i));
+    const ok = new Set(), vis = new Set([start * 4]), q2 = [[start, 0, 0]];
+    while (q2.length) { const [i, t, m] = q2.shift(); ok.add(i); for (const j of openN(l, i)) { const f = l.feat[j]; const nt = t + (f === 'pit'), nm = m + (f === 'blob'); if (nt > 1 || nm > 1) continue; const k = j * 4 + nt * 2 + nm; if (!vis.has(k)) { vis.add(k); q2.push([j, nt, nm]); } } }
+    peril = l.feat.map((f, i) => ((f === 'chest' || f === 'exit') && !ok.has(i) && !unreachable.includes(i) ? i : -1)).filter((i) => i >= 0);
+  }
+  const walls = l.walls.length;
+  return { ok: !Object.keys(missing).length && walls >= 17 && walls <= 20 && start >= 0 && !unreachable.length && !peril.length, walls, missing, unreachable, peril, start };
+}
+function randomLair() {
+  const sh = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  for (let t = 0; t < 300; t++) {
+    const l = { walls: [], feat: Array(CELLS).fill(null) }; const cells = sh([...Array(CELLS).keys()]); let k = 0;
+    for (const f in FEAT_COUNT) for (let n = 0; n < FEAT_COUNT[f]; n++) l.feat[cells[k++]] = f;
+    if (checkLair(l).peril.length) continue;
+    for (const e of sh([...Array(EDGES).keys()])) { if (l.walls.length >= 20) break; l.walls.push(e); const c = checkLair(l); if (c.unreachable.length || c.peril.length) l.walls.pop(); }
+    if (checkLair(l).ok) return l;
+  }
+  return null;
+}
+const TOOLS = [['wall', 'Paredes'], ['chest', 'Cofre'], ['blob', 'Monstruo'], ['pit', 'Trampa'], ['start', 'Inicio'], ['exit', 'Salida'], ['erase', 'Borrar']];
+const FNAME = { chest: 'Cofres', blob: 'Monstruos', pit: 'Trampas', start: 'Inicio', exit: 'Salida' };
+let tool = 'wall';
+const P = 28, S = 60;
+const cx = (i) => P + (i % N) * S, cy = (i) => P + Math.floor(i / N) * S;
+function edgeLine(e) { if (e < 30) { const r = Math.floor(e / N), c = e % N; return [P + c * S, P + (r + 1) * S, P + (c + 1) * S, P + (r + 1) * S]; } const k = e - 30, r = Math.floor(k / 5), c = k % 5; return [P + (c + 1) * S, P + r * S, P + (c + 1) * S, P + (r + 1) * S]; }
+function featSvg(f, i) {
+  const x = cx(i) + S / 2, y = cy(i) + S / 2;
+  if (f === 'chest') return `<rect x="${x - 17}" y="${y - 11}" width="34" height="24" rx="3" fill="none" stroke="var(--chest)" stroke-width="4"/><line x1="${x - 17}" y1="${y - 3}" x2="${x + 17}" y2="${y - 3}" stroke="var(--chest)" stroke-width="4"/>`;
+  if (f === 'blob') return `<rect x="${x - 15}" y="${y - 15}" width="30" height="30" fill="none" stroke="var(--blob)" stroke-width="4"/>`;
+  if (f === 'pit') return `<polygon points="${x},${y - 17} ${x + 17},${y + 13} ${x - 17},${y + 13}" fill="none" stroke="var(--pit)" stroke-width="4" stroke-linejoin="round"/>`;
+  return `<text x="${x}" y="${y + 11}" text-anchor="middle" font-size="32" font-weight="900" font-family="Cinzel,serif" fill="var(--parch)">${f === 'start' ? 'S' : 'E'}</text>`;
+}
+function drawLab() {
+  const l = st.lab, c = checkLair(l), W = new Set(l.walls);
+  $('tools').innerHTML = TOOLS.map(([k, t]) => {
+    const left = FEAT_COUNT[k] !== undefined ? FEAT_COUNT[k] - l.feat.filter((x) => x === k).length : k === 'wall' ? 20 - l.walls.length : null;
+    return `<button type="button" data-k="${k}" aria-pressed="${tool === k}">${t}${left !== null ? `<small>${k === 'wall' ? `${l.walls.length} de 17–20` : `faltan ${left}`}</small>` : ''}</button>`;
+  }).join('');
+  let svg = '';
+  if (l.hide) {
+    svg = `<rect x="${P}" y="${P}" width="${S * N}" height="${S * N}" rx="6" fill="#100d0a"/><text x="194" y="200" text-anchor="middle" fill="var(--mute)" font-size="20">Oculto. Tocá "Mostrar".</text>`;
+  } else {
+    const bad = new Set([...c.unreachable, ...c.peril]);
+    for (let i = 0; i < CELLS; i++) svg += `<rect x="${cx(i) + 1}" y="${cy(i) + 1}" width="${S - 2}" height="${S - 2}" fill="${c.unreachable.includes(i) ? '#4a1f18' : '#2b241c'}" ${c.peril.includes(i) ? 'stroke="var(--blood)" stroke-width="4"' : ''}/>`;
+    for (let k = 0; k < N; k++) {
+      svg += `<text x="${P + k * S + S / 2}" y="${P - 9}" text-anchor="middle" fill="var(--mute)" font-size="15" font-weight="700">${k + 1}</text>`;
+      svg += `<text x="${P - 13}" y="${P + k * S + S / 2 + 5}" text-anchor="middle" fill="var(--mute)" font-size="15" font-weight="700">${'ABCDEF'[k]}</text>`;
+    }
+    for (let e = 0; e < EDGES; e++) { const [x1, y1, x2, y2] = edgeLine(e); svg += W.has(e) ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--torch2)" stroke-width="7" stroke-linecap="round"/>` : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4a3f31" stroke-width="1.5" stroke-dasharray="4 5"/>`; }
+    svg += `<rect x="${P}" y="${P}" width="${S * N}" height="${S * N}" fill="none" stroke="var(--parch)" stroke-width="5"/>`;
+    l.feat.forEach((f, i) => { if (f) svg += featSvg(f, i); });
+    // zonas para tocar
+    if (tool === 'wall') {
+      for (let e = 0; e < EDGES; e++) {
+        const [a, b] = edgeCells(e); const [x1, y1, x2, y2] = edgeLine(e);
+        const ca = [cx(a) + S / 2, cy(a) + S / 2], cb = [cx(b) + S / 2, cy(b) + S / 2];
+        svg += `<polygon class="hit" data-e="${e}" points="${x1},${y1} ${ca} ${x2},${y2} ${cb}"><title>Pared entre ${cellName(a)} y ${cellName(b)}</title></polygon>`;
+      }
+    } else {
+      for (let i = 0; i < CELLS; i++) svg += `<rect class="hit" data-c="${i}" x="${cx(i)}" y="${cy(i)}" width="${S}" height="${S}"><title>${cellName(i)}</title></rect>`;
+    }
+  }
+  $('grid').innerHTML = svg;
+  const li = (good, t) => `<li class="${good ? 'good' : ''}">${t}</li>`;
+  const miss = Object.entries(c.missing).map(([f, n]) => `${n} ${f === 'start' || f === 'exit' ? FNAME[f] : FNAME[f].toLowerCase()}`);
+  let h = li(c.walls >= 17 && c.walls <= 20, `Paredes: ${c.walls} (van de 17 a 20)`);
+  h += li(!miss.length, miss.length ? `Faltan: ${miss.join(', ')}` : 'Están todas las piezas');
+  if (c.start >= 0) {
+    h += li(!c.unreachable.length, c.unreachable.length ? `No se llega desde el Inicio a: ${c.unreachable.map(cellName).join(', ')}` : 'Se llega a todas las casillas');
+    h += li(!c.peril.length, c.peril.length ? `Regla del peligro: a ${c.peril.map(cellName).join(', ')} solo se llega pasando por 2 Trampas o 2 Monstruos` : 'Regla del peligro: bien');
+  }
+  $('checks').innerHTML = h;
+  $('legal').innerHTML = c.ok ? '<span class="ok">¡Laberinto legal! Pasalo a tu hoja.</span>' : '';
+  $('labHide').textContent = l.hide ? 'Mostrar' : 'Ocultar';
+  save();
+}
+$('tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tool = b.dataset.k; drawLab(); });
+$('grid').addEventListener('click', (e) => {
+  const t = e.target.closest('.hit'); if (!t) return; const l = st.lab;
+  if (t.dataset.e !== undefined) { const ed = +t.dataset.e; const k = l.walls.indexOf(ed); if (k >= 0) l.walls.splice(k, 1); else if (l.walls.length < 20) l.walls.push(ed); else { vib([40, 30, 40]); return; } vib(8); }
+  else {
+    const i = +t.dataset.c;
+    if (tool === 'erase' || l.feat[i] === tool) l.feat[i] = null;
+    else {
+      if (l.feat.filter((x) => x === tool).length >= FEAT_COUNT[tool]) { if (FEAT_COUNT[tool] === 1) l.feat[l.feat.indexOf(tool)] = null; else { vib([40, 30, 40]); return; } }
+      l.feat[i] = tool;
+    }
+    vib(8);
+  }
+  drawLab();
+});
+$('labRandom').onclick = () => ask('¿Armar un laberinto al azar? Se borra el que tenés.', () => { const l = randomLair(); if (l) { st.lab = { ...l, hide: false }; drawLab(); } });
+$('labClear').onclick = () => ask('¿Vaciar el laberinto?', () => { st.lab = freshLab(); drawLab(); });
+$('labHide').onclick = () => { st.lab.hide = !st.lab.hide; drawLab(); };
+
+/* ---------- puntos ---------- */
+const TR = [
+  ['darksecrets', 'Volumen de secretos oscuros', 'Volume of Dark Secrets', 1, 'book', 'discord'], ['tome', 'Tomo de la divinidad', 'Tome of Divinity', 1, 'book', 'harmony'],
+  ['guardian', 'Estatua del guardián', 'Guardian Statue', 1, 'statue', null], ['priest', 'Estatua del sacerdote', 'Priest Statue', 1, 'statue', null],
+  ['demon', 'Estatua del demonio', 'Demon Statue', 2, 'statue', 'discord'], ['goddess', 'Estatua de la diosa', 'Goddess Statue', 2, 'statue', 'harmony'],
+  ['pilferer', 'Colgante del ratero', "Pilferer's Pendant", 1, 'amulet', null], ['warrior', 'Amuleto del guerrero', "Warrior's Amulet", 1, 'amulet', null], ['trapster', 'Medallón del trampero', "Trapster's Medallion", 1, 'amulet', null],
+  ['moon1', 'Fragmento de luna', 'Moon Shard', 1, 'shard', null], ['moon2', 'Fragmento de luna', 'Moon Shard', 1, 'shard', null], ['sun1', 'Fragmento de sol', 'Sun Shard', 1, 'shard', null], ['sun2', 'Fragmento de sol', 'Sun Shard', 1, 'shard', null],
+  ['harmonyscroll', 'Pergamino de la armonía', 'Scroll of Harmony', 3, 'scroll', null], ['discordscroll', 'Pergamino de la discordia', 'Scroll of Discord', 3, 'scroll', null],
+  ['shatteredgrail', 'Grial roto', 'Shattered Grail', 1, 'cup', 'discord'], ['grimchalice', 'Cáliz siniestro', 'Grim Chalice', 1, 'cup', 'discord'], ['goblet', 'Copa serena', 'Tranquil Goblet', 1, 'cup', 'harmony'],
+  ['stygian', 'Corona estigia', 'Stygian Crown', 2, 'crown', null], ['tiara', 'Tiara del caminante', "Gladewalker's Tiara", 2, 'crown', null],
+  ['obsidian', 'Orbe de obsidiana', 'Obsidian Orb', 2, 'orb', null], ['ethereal', 'Orbe etéreo', 'Ethereal Orb', 2, 'orb', null],
+].map(([id, name, orig, base, type, key]) => ({ id, name, orig, base, type, key }));
+const BY = Object.fromEntries(TR.map((t) => [t.id, t]));
+const TYPE = { book: 'Libros', statue: 'Estatuas', amulet: 'Amuletos', shard: 'Fragmentos', scroll: 'Pergaminos', cup: 'Copas', crown: 'Coronas', orb: 'Orbes' };
+function tScore(t, up, d) {
+  const o = up.filter((x) => x !== t), has = (ty) => o.some((x) => x.type === ty), cnt = (ty) => o.filter((x) => x.type === ty).length; let b = 0;
+  switch (t.id) {
+    case 'darksecrets': case 'tome': b = has('book') ? 3 : 0; break;
+    case 'guardian': b = cnt('statue') + (has('amulet') ? 2 : 0); break;
+    case 'priest': b = cnt('statue') + (has('cup') ? 2 : 0); break;
+    case 'demon': case 'goddess': b = cnt('statue'); break;
+    case 'pilferer': b = d.chests; break;
+    case 'warrior': b = d.monsters; break;
+    case 'trapster': b = 2 * d.traps; break;
+    case 'moon1': case 'moon2': case 'sun1': case 'sun2': b = 2 * o.filter((x) => x.type === 'shard' && x.orig !== t.orig).length; break;
+    case 'harmonyscroll': b = 2 * o.filter((x) => x.key === 'harmony').length; break;
+    case 'discordscroll': b = 2 * o.filter((x) => x.key === 'discord').length; break;
+    case 'shatteredgrail': b = (has('cup') ? 4 : 0) + (has('shard') ? 2 : 0); break;
+    case 'grimchalice': case 'goblet': b = has('cup') ? 4 : 0; break;
+    case 'stygian': b = (has('crown') ? 1 : 0) + (d.exitedFirst ? 3 : 0); break;
+    case 'tiara': b = (has('crown') ? 1 : 0) + (d.allKnown ? 3 : 0); break;
+  }
+  return t.base + b;
+}
+function best(ids, d) {
+  const all = ids.map((id) => BY[id]); const k = Math.min(4, all.length); let bst = { up: [], total: -1 };
+  const rec = (s, ch) => { if (ch.length === k) { const up = ch.map((i) => all[i]); const tot = up.reduce((a, t) => a + tScore(t, up, d), 0) + (all.length - k); if (tot > bst.total) bst = { up: ch.slice(), total: tot }; return; } for (let i = s; i < all.length; i++) { ch.push(i); rec(i + 1, ch); ch.pop(); } };
+  rec(0, []);
+  const up = bst.up.map((i) => all[i]);
+  return { up: up.map((t) => [t, tScore(t, up, d)]), down: all.length - k, total: Math.max(0, bst.total) };
+}
+const EXIT = ['No salí', 'Salí primero', 'Salí segundo'];
+function stepper(k, label, max) { return `<div class="deed"><span>${label}</span><span class="step"><button type="button" data-d="${k}" data-v="-1" aria-label="Menos">−</button><output>${st.pts[k]}</output><button type="button" data-d="${k}" data-v="1" aria-label="Más">+</button></span></div>`; }
+function drawPts() {
+  const p = st.pts;
+  $('deeds').innerHTML = stepper('chests', 'Cofres abiertos', 3) + stepper('monsters', 'Monstruos derrotados', 3) + stepper('traps', 'Trampas desarmadas', 3)
+    + `<div class="deed"><span>Salida</span></div><div class="chips" style="justify-content:flex-start;margin-top:0">${EXIT.map((t, i) => `<button type="button" data-exit="${i}" aria-pressed="${p.exit === i}">${t}</button>`).join('')}</div>`
+    + `<div class="chips" style="justify-content:flex-start"><button type="button" id="allKnown" aria-pressed="${p.allKnown}">En mi mapa no queda ninguna casilla Desconocida</button></div>`;
+  let h = '', last = '';
+  for (const t of TR) { if (t.type !== last) { h += `<h3>${TYPE[t.type]}</h3>`; last = t.type; } h += `<button type="button" data-t="${t.id}" aria-pressed="${p.own.includes(t.id)}">${t.name}<small>vale ${t.base}${t.key ? ' · ' + (t.key === 'harmony' ? 'Armonía' : 'Discordia') : ''}</small></button>`; }
+  $('tlist').innerHTML = h;
+  const d = { chests: p.chests, monsters: p.monsters, traps: p.traps, exitedFirst: p.exit === 1, allKnown: p.allKnown };
+  const b = best(p.own, d), mon = [0, 0, 2, 6][p.monsters], ex = [0, 4, 2][p.exit];
+  $('total').textContent = b.total + mon + ex;
+  $('lines').innerHTML = `<div><span>Tesoros</span><b>${b.total}</b></div>`
+    + b.up.map(([t, s]) => `<div class="sub"><span>Boca arriba: ${t.name}</span><span>${s}</span></div>`).join('')
+    + (b.down ? `<div class="sub"><span>Boca abajo: ${b.down}</span><span>${b.down}</span></div>` : '')
+    + `<div><span>Monstruos</span><b>${mon}</b></div><div><span>Salir</span><b>${ex}</b></div>`;
+  save();
+}
+$('pts').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const p = st.pts;
+  if (b.dataset.d) p[b.dataset.d] = Math.max(0, Math.min(3, p[b.dataset.d] + +b.dataset.v));
+  else if (b.dataset.exit) p.exit = +b.dataset.exit;
+  else if (b.id === 'allKnown') p.allKnown = !p.allKnown;
+  else if (b.dataset.t) { const k = p.own.indexOf(b.dataset.t); k >= 0 ? p.own.splice(k, 1) : p.own.push(b.dataset.t); }
+  else if (b.id === 'ptsClear') return ask('¿Borrar los tesoros y logros anotados?', () => { st.pts = freshPts(); drawPts(); });
+  else return;
+  vib(8); drawPts();
+});
+
+drawCubes(); drawLab(); drawPts(); showTab(st.tab);
+}
+</script>
+</body>
+</html>
