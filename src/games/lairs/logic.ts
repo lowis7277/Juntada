@@ -174,7 +174,7 @@ function enter(st: State, p: PlayerId, i: number): boolean {
   const f = featAt(L, i);
   bump(st, 'move', p, i);
   if (isHazard(f)) {
-    if (!was) { log(st, `${nm(p)} cae en ${f === 'blob' ? 'un Blob hambriento' : 'un Foso engrasado'} en ${cellName(i)} y recibe el golpe.`); bump(st, 'strike', p, i); strike(st, p, f as 'blob' | 'pit'); }
+    if (!was) { log(st, `${nm(p)} cae en ${f === 'blob' ? 'un Blob hambriento' : 'un Foso engrasado'} en ${cellName(i)}. ¡Golpe!`); bump(st, 'strike', p, i); strike(st, p, f as 'blob' | 'pit'); }
     else { log(st, `${nm(p)} entra al ${f === 'blob' ? 'Blob' : 'Foso'} conocido de ${cellName(i)}: hay que ${f === 'blob' ? 'pelear' : 'desarmarlo'} ya.`); st.mode = { k: 'fight' }; }
   } else if (f === 'chest') log(st, `${nm(p)} encuentra un Cofre en ${cellName(i)}.`);
   else if (f === 'exit') log(st, `${nm(p)} encuentra la Salida en ${cellName(i)}.`);

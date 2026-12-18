@@ -114,11 +114,11 @@ function Grid({ cells, walls, hot, onCell, onEdge, pawns = [], edit, label }: {
 }) {
   const ws = new Set(walls);
   return (
-    <svg className={`lr-grid ${edit ? 'edit' : ''}`} viewBox={`-16 -16 ${N * S + 22} ${N * S + 22}`} role="img" aria-label={label}>
+    <svg className={`lr-grid ${edit ? 'edit' : ''}`} viewBox={`-22 -18 ${N * S + 28} ${N * S + 24}`} role="img" aria-label={label}>
       {[...Array(N).keys()].map((k) => (
         <g key={k} className="lr-coord">
-          <text x={k * S + S / 2} y={-5} textAnchor="middle">{k + 1}</text>
-          <text x={-9} y={k * S + S / 2 + 4} textAnchor="middle">{'ABCDEF'[k]}</text>
+          <text x={k * S + S / 2} y={-8} textAnchor="middle">{k + 1}</text>
+          <text x={-14} y={k * S + S / 2 + 4} textAnchor="middle">{'ABCDEF'[k]}</text>
         </g>
       ))}
       <rect x={-4} y={-4} width={N * S + 8} height={N * S + 8} rx={8} className="lr-frame" />
@@ -139,8 +139,11 @@ function Grid({ cells, walls, hot, onCell, onEdge, pawns = [], edit, label }: {
       {walls.map((e) => { const [x1, y1, x2, y2] = edgeLine(e); return <line key={`w${e}`} x1={x1} y1={y1} x2={x2} y2={y2} className="lr-wall" />; })}
       {pawns.map((p, k) => {
         const x = (p.cell % N) * S, y = Math.floor(p.cell / N) * S;
+        const busy = !!cells[p.cell]?.f;
         const off = pawns.filter((q) => q.cell === p.cell).length > 1 ? (k ? 8 : -8) : 0;
-        return <image key={p.key} href={img.tok(p.tok)} x={x + S * 0.22 + off} y={y + S * 0.12} width={S * 0.56} height={S * 0.56} className="lr-pawn" style={{ transform: `translate(0,0)` }} />;
+        return busy
+          ? <image key={p.key} href={img.tok(p.tok)} x={x + S * 0.46 + off} y={y + S * 0.36} width={S * 0.6} height={S * 0.6} className="lr-pawn" />
+          : <image key={p.key} href={img.tok(p.tok)} x={x + S * 0.18 + off} y={y + S * 0.12} width={S * 0.64} height={S * 0.64} className="lr-pawn" />;
       })}
       {onEdge && [...Array(60).keys()].map((e) => {
         const [x1, y1, , y2] = edgeLine(e);
@@ -471,15 +474,18 @@ function ScoreNow({ view }: { view: View }) {
 /** Las formas de pagar, como botones con los cubos. Si hay una sola, un botón. */
 function PayButtons({ view, api, costs, act, label, onDone }: P & { costs: Cost[]; act: (p: Pool) => Send; label: string; onDone?: () => void }) {
   const me = view.players.find((p) => p.id === api.me)!;
-  const opts = payOptions(me.cubes.fresh, costs).sort((a, b) => b.w - a.w || a.y - b.y);
+  const opts = payOptions(me.cubes.fresh, costs).sort((a, b) => total(a) - total(b) || b.w - a.w || a.y - b.y);
   if (!opts.length) return <button type="button" className="btn ghost" disabled>{label}: no te alcanzan los cubos</button>;
+  const go = (o: Pool) => { send(api, view, act(o)); fx.vib(10); onDone?.(); };
+  const [first, ...rest] = opts;
   return (
     <div className="lr-pays">
-      {opts.map((o, k) => (
-        <button key={k} type="button" className={`btn ${k ? 'ghost' : ''}`} onClick={() => { send(api, view, act(o)); fx.vib(10); onDone?.(); }}>
-          {label}{opts.length > 1 || total(o) ? <span className="lr-paywith"> con <Cubes p={o} s={15} /></span> : null}
-        </button>
-      ))}
+      <button type="button" className="btn" onClick={() => go(first)}>{label}<span className="lr-paywith"> con <Cubes p={first} s={15} /></span></button>
+      {rest.length > 0 && (
+        <div className="lr-alts"><span>o pagá con</span>
+          {rest.map((o, k) => <button key={k} type="button" className="lr-alt" onClick={() => go(o)} aria-label={`${label} con ${poolText(o)}`}><Cubes p={o} s={15} /></button>)}
+        </div>
+      )}
     </div>
   );
 }
@@ -529,7 +535,7 @@ function FightPanel({ view, api, must, onDone }: P & { must?: boolean; onDone?: 
   const k = here.f as 'blob' | 'pit';
   const target = k === 'blob' ? here.dmg ?? HAZ.blob.target : HAZ.pit.target;
   const avail = COLS.flatMap((c) => Array.from({ length: me.cubes.fresh[c] }, () => c));
-  const [sel, setSel] = useState<number[]>(avail.map((_, i) => i));
+  const [sel, setSel] = useState<number[]>(() => avail.map((_, i) => i).slice(0, 3));
   const pool = poolFrom(sel.map((i) => avail[i]));
   const n = total(pool);
   return (

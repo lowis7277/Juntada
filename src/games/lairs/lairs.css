@@ -160,3 +160,7 @@
 .tt-lr-map rect.k{fill:#eadfbf;animation:tt-lr-k 4s infinite;animation-delay:calc(var(--i) * .5s)}
 .tt-lr-map .w{stroke:#3b2a1a;stroke-width:4;stroke-linecap:round}
 @keyframes tt-lr-k{0%{fill:#3a342d}15%,100%{fill:#eadfbf}}
+.lr-alts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--mute);font-weight:700}
+.lr-alt{border:2px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 9px;cursor:pointer;min-height:36px}
+.aviso .lr-roll{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;min-width:250px;padding:16px 20px;border-radius:20px;
+  background:linear-gradient(180deg,#2c2620,#1d1a17);border:2px solid #d98a3d;box-shadow:0 12px 30px rgba(0,0,0,.6);animation:pop-in .3s var(--ease-pop) both}
