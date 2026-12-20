@@ -137,3 +137,14 @@
 .ct-show-t{font-size:30px;font-weight:800;line-height:1.25}
 .ct-show-t .ct-big{font-size:110px}
 .ct-show small{color:var(--mute)}
+.ct-vclock{margin-top:8px}
+.ct-vclock .ct-round{max-width:330px}
+.ct-hand-needle{position:absolute;left:50%;top:50%;width:27%;height:4px;margin-top:-2px;border-radius:4px;background:linear-gradient(90deg,var(--gold),#fff3c4);transform-origin:0 50%;box-shadow:0 0 12px #f5c45188;opacity:.35;transition:transform .5s var(--ease-out)}
+.ct-hand-needle.go{opacity:1}
+.ct-hand-needle::before{content:"";position:absolute;left:-7px;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--gold)}
+.ct-seat.out{opacity:.4}
+.ct-handmark{height:18px;font-size:16px;line-height:18px}
+.ct-handmark.up{animation:ct-pop .25s var(--ease-pop)}
+.ct-handmark.locked.up{filter:drop-shadow(0 0 4px #c8323a)}
+.ct-raise{min-height:72px;font-size:19px}
+@keyframes ct-pop{from{transform:scale(.4)}to{transform:scale(1)}}

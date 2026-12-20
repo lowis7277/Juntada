@@ -1,7 +1,7 @@
 // Blood on the Clocktower (Trouble Brewing): roles ocultos con un Narrador de carne y hueso.
 import type { GameApi, GameDef, Moment, NowLine } from '../../core/types';
 import { CHARS } from './chars';
-import { act, create, results, view, type State, type View } from './logic';
+import { act, create, results, tick, view, type State, type View } from './logic';
 import { Screen } from './Screen';
 
 function Rules() {
@@ -63,6 +63,7 @@ export const clocktower: GameDef<State, View> = {
   act,
   view: (st, p) => view(st, p),
   results,
+  tick,
   isDone: (st) => st.phase === 'done',
   Screen,
   moment,

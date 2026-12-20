@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { COUNTS, randomSet, setProblem, type CharId } from './chars';
-import { __setRandom, act, create, deal, evilPairs, view, type Action, type State } from './logic';
+import { __setClock, __setRandom, act, create, deal, evilPairs, LEAD, STEP, tick, view, type Action, type State } from './logic';
 
 const H = { isHost: true };
 const P = { isHost: false };
@@ -334,13 +334,21 @@ describe('forma fiel: mano alzada y noche en el celu del Narrador', () => {
     act(st, 'a', { t: 'nominate', target: 'c' }, P);
     expect(st.noms[0].order).toEqual(['d', 'e', 'f', 'g', 'a', 'b', 'c']);
     expect(act(st, 'd', { t: 'vote', i: 0, yes: true }, P)).toBe(false);
-    expect(view(st, 'd').me.canVote).toBe(false);
-    for (const y of [true, true, false, true]) N(st, { t: 'hand', yes: y });
-    N(st, { t: 'handBack' });
-    expect(st.noms[0].pos).toBe(3);
-    for (const y of [true, true, false, false]) N(st, { t: 'hand', yes: y });
+    let t = 1000;
+    __setClock(() => t);
+    for (const p of ['d', 'e', 'f', 'a', 'c']) act(st, p, { t: 'raise', up: true }, P);
+    N(st, { t: 'clock' });
+    t += LEAD + STEP; tick(st, t);
+    expect(st.noms[0].votes.d).toBe(true);
+    // d ya votó: no puede bajar la mano. e todavía sí.
+    expect(act(st, 'd', { t: 'raise', up: false }, P)).toBe(false);
+    expect(act(st, 'e', { t: 'raise', up: false }, P)).toBe(true);
+    // El Narrador le levanta la mano a b (no tiene celu).
+    N(st, { t: 'raise', up: true, pid: 'b' });
+    t += STEP * 10; tick(st, t);
     expect(st.noms[0].open).toBe(false);
-    expect(st.noms[0].count).toBe(4);
+    expect(Object.keys(st.noms[0].votes).filter((q) => st.noms[0].votes[q])).toEqual(['d', 'f', 'a', 'b', 'c']);
+    expect(st.noms[0].count).toBe(5);
     expect(st.block).toBe('c');
   });
   it('los muertos sin voto no entran en la ronda', () => {

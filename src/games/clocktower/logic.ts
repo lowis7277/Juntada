@@ -2,6 +2,7 @@
 // La app lleva el libro (grimorio), el orden de la noche, los votos y los finales; el Narrador decide
 // lo que el juego deja en sus manos (info falsa, a quién mata el Diablillo si ataca al Alcalde, etc.).
 // Corre en el celu del anfitrión y no depende de React.
+import { gameNow } from '../../core/clock';
 import type { PlayerId, Result } from '../../core/types';
 import {
   CHARS, COUNTS, FIRST_NIGHT, MAX_PLAYERS, MIN_PLAYERS, OTHER_NIGHTS, isEvilKind, ofKind, randomSet, setProblem,
@@ -45,6 +46,10 @@ export interface Nom {
   by: PlayerId; target: PlayerId; votes: Record<PlayerId, boolean>; open: boolean; count: number;
   /** Mano alzada: orden del reloj (arranca al lado del nominado y termina en él) y por quién va la aguja. */
   order: PlayerId[]; pos: number;
+  /** Quién tiene la mano levantada ahora (se puede subir y bajar hasta que pasa la aguja). */
+  raised: Record<PlayerId, boolean>;
+  /** Cuándo arrancó la aguja (0 = todavía no). */
+  start: number;
 }
 
 /** Cómo se juega: lo elige el Narrador al armar. La forma fiel al original viene marcada. */
@@ -118,11 +123,18 @@ export type Action =
   | { t: 'grim'; pid: PlayerId; op: GrimOp }
   | { t: 'win'; team: Team }
   | { t: 'opts'; opts: Partial<Opts> }
-  | { t: 'hand'; yes: boolean }
-  | { t: 'handBack' };
+  | { t: 'raise'; up: boolean; pid?: PlayerId }
+  | { t: 'clock' };
 
 // ---------- utilidades ----------
 let rnd = () => Math.random();
+let clock = () => gameNow();
+/** Los tests manejan el reloj. */
+export function __setClock(fn: () => number) { clock = fn; }
+/** Cuánto tarda la aguja en pasar por cada jugador. */
+export const STEP = 1500;
+/** Respiro antes de que la aguja arranque. */
+export const LEAD = 2000;
 /** Los tests fijan el azar. */
 export function __setRandom(fn: () => number) { rnd = fn; }
 const pickOne = <T,>(a: readonly T[]): T | undefined => (a.length ? a[Math.floor(rnd() * a.length)] : undefined);
@@ -542,27 +554,28 @@ export function act(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean })
       if (st.char[a.target] === 'virgen' && !st.virginUsed) {
         st.virginUsed = true;
         if (st.alive[a.target] && sober(st, a.target) && kindOf(st, by) === 'aldeano') {
-          st.noms.push({ by, target: a.target, votes: {}, open: false, count: 0, order: [], pos: 0 });
+          st.noms.push({ by, target: a.target, votes: {}, open: false, count: 0, order: [], pos: 0, raised: {}, start: 0 });
           execute(st, by, `${nm(by)} nominó a ${nm(a.target)} y lo ejecutan en el acto.`);
           return true;
         }
       }
-      st.noms.push({ by, target: a.target, votes: {}, open: true, count: 0, order: clockOrder(st, a.target), pos: 0 });
+      st.noms.push({ by, target: a.target, votes: {}, open: true, count: 0, order: clockOrder(st, a.target), pos: 0, raised: {}, start: 0 });
       log(st, `👉 ${nm(by)} nomina a ${nm(a.target)}.`);
       bump(st, 'nom');
       return true;
     }
-    case 'hand': {
+    case 'raise': {
       const n = openNom(st);
-      if (st.phase !== 'day' || !isNarr || !n || n.pos >= n.order.length) return false;
-      n.votes[n.order[n.pos]] = !!a.yes; n.pos++;
-      if (n.pos >= n.order.length) closeVote(st);
-      return true;
+      const q = isNarr && a.pid ? a.pid : p;
+      if (st.phase !== 'day' || !st.opts.handVote || !n) return false;
+      const k = n.order.indexOf(q);
+      if (k < 0 || k < n.pos) return false;
+      n.raised[q] = !!a.up; return true;
     }
-    case 'handBack': {
+    case 'clock': {
       const n = openNom(st);
-      if (st.phase !== 'day' || !isNarr || !n || n.pos === 0) return false;
-      n.pos--; delete n.votes[n.order[n.pos]]; return true;
+      if (st.phase !== 'day' || !isNarr || !st.opts.handVote || !n || n.start) return false;
+      n.start = clock() + LEAD; bump(st, 'clock'); return true;
     }
     case 'opts':
       if (st.phase !== 'setup' || !isNarr || !a.opts) return false;
@@ -634,6 +647,20 @@ function validInfo(st: State, i: Info): boolean {
   }
 }
 
+/** La aguja avanza sola: al pasar por cada jugador, su mano queda fija como voto. */
+export function tick(st: State, now: number): boolean {
+  const n = st.phase === 'day' ? openNom(st) : null;
+  if (!n || !n.start || !st.opts.handVote) return false;
+  let changed = false;
+  while (n.open && n.pos < n.order.length && now >= n.start + (n.pos + 1) * STEP) {
+    const q = n.order[n.pos];
+    n.votes[q] = !!n.raised[q] && canVoteNow(st, q);
+    n.pos++; changed = true;
+  }
+  if (n.open && n.pos >= n.order.length) { closeVote(st); changed = true; }
+  return changed;
+}
+
 export function results(st: State): Result[] {
   return st.players.map((id) => ({ id, score: id !== st.narr && st.char[id] && st.winner && teamOf(st, id) === st.winner ? 1 : 0 })).sort((a, b) => b.score - a.score);
 }
@@ -660,7 +687,7 @@ export interface View {
   reveal: GrimRow[] | null;
   /** Solo para el Narrador. */
   grim: NarrView | null;
-  log: State['log']; ev: State['ev'];
+  log: State['log']; ev: State['ev']; now: number;
 }
 
 export function stepLabel(s: Step): string {
@@ -705,6 +732,6 @@ export function view(st: State, p: PlayerId): View {
       ready: st.seats.filter((q) => st.ready[q]),
       alerts: st.alerts.slice(-5),
     } : null,
-    log: st.log.slice(-30), ev: st.ev,
+    log: st.log.slice(-30), ev: st.ev, now: clock(),
   };
 }
