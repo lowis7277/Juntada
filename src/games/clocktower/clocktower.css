@@ -1,0 +1,182 @@
+/* Blood on the Clocktower: pueblo gótico de noche, cartas de pergamino, sangre y oro. */
+.clock{--ct-parch:#efe3c8;--ct-ink:#2a1d14;--ct-blood:#c8323a;--ct-good:#5aa6e0;--ct-evil:#e0606a}
+.clock.is-night{background:radial-gradient(120% 50% at 50% 0,#22142f,transparent 70%)}
+.clock h3{font-size:18px;margin:0 0 8px}
+.clock .muted{color:var(--mute);font-size:13.5px}
+.ct-c{text-align:center}
+.ct-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ct-row>.btn{flex:1}
+.clock .btn.sm{min-height:44px;font-size:15px;padding:8px 12px}
+.ct-link{background:none;border:0;color:var(--gold);font:inherit;font-weight:800;padding:6px 0;text-decoration:underline;cursor:pointer}
+.ct-warn{color:#ffb0b4;font-weight:700;font-size:14px;margin:6px 0}
+.ct-ok{color:var(--ok);font-weight:800;margin:6px 0}
+.ct-narr-tag{padding:6px 10px;border-radius:12px;background:#3a2b10;color:var(--gold);font-weight:900;font-size:13px}
+.ct-mini{padding:6px 10px;border-radius:12px;background:var(--panel2);font-weight:800;font-size:13px;white-space:nowrap}
+.ct-mini.k-esbirro,.ct-mini.k-demonio{color:var(--ct-evil)}
+
+/* carta del personaje */
+.ct-card{position:relative;background:var(--ct-parch);color:var(--ct-ink);border-radius:18px;padding:14px 16px;margin:0 0 12px;box-shadow:0 8px 24px #0008}
+.ct-card-tp{font-size:12px;font-weight:800;letter-spacing:.06em;color:#7a5a3a;text-transform:uppercase}
+.ct-card-nm{font-family:"Lilita One",system-ui;font-size:32px;margin:2px 0 6px;padding-right:56px}
+.ct-card.k-esbirro .ct-card-nm,.ct-card.k-demonio .ct-card-nm{color:#9b1c24}
+.ct-card-ab{font-weight:600;margin:0}
+.ct-tok{position:absolute;right:14px;top:14px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 35% 30%,#fff7e6,#d9c49a);border:2px solid #8a6a3c}
+.ct-hidden{display:block;width:100%;min-height:120px;border-radius:18px;border:2px dashed var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:900;font-size:18px;margin:0 0 12px;cursor:pointer}
+.ct-hidden.small{min-height:56px;font-size:15px}
+.ct-hidden small{font-weight:600;color:var(--mute)}
+
+/* la ronda */
+.ct-round{position:relative;width:100%;max-width:360px;aspect-ratio:1;margin:6px auto 12px}
+.ct-seat{position:absolute;transform:translate(-50%,-50%);width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;color:var(--ink);font:inherit;padding:2px;border-radius:12px;cursor:default}
+.ct-seat:not(:disabled){cursor:pointer}
+.ct-seat.on{background:#3a2b10;outline:2px solid var(--gold)}
+.ct-seat-n{font-size:12px;font-weight:800;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-seat.me .ct-seat-n{color:var(--gold)}
+.ct-seat.dead .ct-seat-n{text-decoration:line-through;color:var(--mute)}
+.ct-seat-v{font-size:10px;color:var(--gold)}
+.ct-seat-c{font-size:10px;font-weight:800;line-height:1.1;background:var(--ct-parch);color:var(--ct-ink);border-radius:6px;padding:1px 4px}
+.ct-seat-c.k-esbirro,.ct-seat-c.k-demonio{background:#5a161c;color:#fff}
+.ct-seat-m{font-size:9px;color:#ffb0b4;line-height:1.1}
+.ct-round-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);font-size:12px;width:40%;pointer-events:none}
+.ct-round-c b{display:block;font-family:"Lilita One";font-size:20px;color:var(--ink)}
+
+/* armado */
+.ct-kind{margin-top:10px}
+.ct-kind h4{margin:0 0 6px;font-size:14px}
+.ct-kind h4 small{color:var(--gold);margin-left:4px}
+.ct-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ct-chip{padding:7px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.ct-chip.on{color:var(--ink);background:#21384d;border-color:var(--ct-good)}
+.ct-chip.on.k-esbirro,.ct-chip.on.k-demonio{background:#4a1a22;border-color:var(--ct-evil)}
+.ct-seatlist{margin:8px 0 0;padding-left:22px}
+.ct-seatlist li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ct-arrows{margin-left:auto;display:flex;gap:4px}
+.ct-counts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:0 0 12px}
+.ct-counts div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 2px;font-size:11.5px}
+.ct-counts b{display:block;font-family:"Lilita One";font-size:20px}
+.ct-counts .k-esbirro b,.ct-counts .k-demonio b{color:var(--ct-evil)}
+.ct-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.ct-picks.small{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ct-pick{display:flex;align-items:center;gap:6px;min-height:46px;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.ct-pick.on{border-color:var(--gold);background:#3a2b10;color:var(--gold)}
+
+/* noche del Narrador */
+.ct-steps{list-style:none;margin:0 0 10px;padding:0}
+.ct-step{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ct-step .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:var(--panel2)}
+.ct-step .b{flex:1;min-width:0}
+.ct-step .o{font-size:13px;color:var(--mute)}
+.ct-step.done,.ct-step.skip{opacity:.55}
+.ct-step.now .k{background:var(--gold);color:#1b1206}
+.ct-step.now>.b>b{color:var(--gold)}
+.ct-cur{margin-top:8px}
+.ct-cur p{margin:4px 0}
+.ct-sug{background:var(--ct-parch);color:var(--ct-ink);border-radius:14px;padding:12px;font-weight:700;margin:6px 0}
+.ct-sug small{display:block;font-weight:600;color:#7a5a3a;margin-top:4px}
+.ct-sug .ct-big{color:var(--ct-ink)}
+.ct-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.ct-edit select{font:inherit;padding:6px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.ct-big{font-family:"Lilita One";font-size:34px;line-height:1}
+.ct-big.yes{color:var(--ct-evil)}
+.ct-ops{display:grid;gap:8px}
+.ct-grimlist{margin:4px 0 0;padding-left:18px;font-size:13.5px}
+.ct-grimlist li.dead{opacity:.6}
+
+/* noche del jugador */
+.ct-night{text-align:center;padding-top:8px}
+.ct-moon{width:84px;height:84px;border-radius:50%;margin:8px auto 14px;background:radial-gradient(circle at 60% 40%,#f3e6c4,#9b8a6a);box-shadow:0 0 60px #f3e6c455}
+.ct-task,.ct-answer{text-align:left}
+.ct-answer{border-color:#b04a8a88;background:#2b1530;font-size:18px;font-weight:700}
+.ct-answer small{display:block;font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
+
+/* día */
+.ct-dawn{font-weight:700}
+.ct-ghost{background:rgba(155,123,232,.15);border:1px solid rgba(155,123,232,.5);border-radius:14px;padding:10px 12px;font-weight:700;margin:0 0 12px}
+.ct-votes-h{font-size:14px}
+.ct-nom{margin-top:10px;padding:12px;border-radius:14px;border:2px solid var(--ct-blood);background:linear-gradient(160deg,#3a1218,#1a0d14)}
+.ct-nom h3{margin:0}
+.ct-meter{height:10px;border-radius:999px;background:#0006;overflow:hidden;margin:8px 0}
+.ct-meter i{display:block;height:100%;background:var(--ct-blood);transition:width .3s var(--ease-out)}
+.ct-vl{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.ct-vl span{padding:3px 8px;border-radius:9px;background:var(--panel2);font-size:12.5px;font-weight:700;color:var(--mute)}
+.ct-vl span.y{background:#7e1a22;color:#fff}
+.ct-vl span.n{color:var(--ink)}
+.ct-past{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
+.ct-myvote{border-color:var(--ct-blood)}
+.ct-notes ul{list-style:none;margin:0 0 8px;padding:0}
+.ct-notes li{padding:6px 0;border-bottom:1px solid var(--line)}
+.ct-notes li small{color:var(--mute);font-weight:700}
+.ct-notes .ct-big{font-size:22px}
+.ct-notes-l{display:block;font-size:13px;font-weight:700;color:var(--mute)}
+.ct-notes textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:15px;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:8px;resize:vertical}
+.ct-log-h{background:none;border:0;color:var(--ink);font:inherit;font-weight:900;padding:0;cursor:pointer}
+.ct-log ul{list-style:none;margin:6px 0 0;padding:0;font-size:13.5px;color:var(--mute)}
+.ct-log li{padding:3px 0;border-bottom:1px solid var(--line)}
+.ct-final{text-align:center}
+.ct-final h2{font-size:30px}
+.ct-final.won{border-color:var(--gold)}
+.ct-reveal{list-style:none;margin:0 0 12px;padding:0}
+.ct-reveal li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ct-reveal li span{margin-left:auto;font-weight:700}
+.ct-reveal li.k-esbirro span,.ct-reveal li.k-demonio span{color:var(--ct-evil)}
+.ct-reveal li.dead b{text-decoration:line-through;opacity:.7}
+.clock .panel{margin:0 0 12px;padding:14px}
+.clock .ghead{margin-bottom:12px}
+.ct-opt-l{margin:10px 0 4px;font-weight:800;font-size:14px}
+.ct-seg{display:flex;background:var(--deep);border-radius:12px;padding:3px;gap:3px}
+.ct-seg button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-weight:800;font-size:14px;padding:9px 6px;border-radius:10px;cursor:pointer}
+.ct-seg button.on{background:var(--panel2);color:var(--gold)}
+.ct-alert{display:block;width:100%;text-align:left;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid var(--gold);background:#3a2b10;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.ct-alert span{display:block}
+.ct-alert small{color:var(--mute);font-weight:600}
+.ct-show{position:fixed;inset:0;z-index:200;background:radial-gradient(120% 70% at 50% 30%,#2a1838,#07040c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:var(--ink);cursor:pointer}
+.ct-show-tok{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:64px;background:radial-gradient(circle at 35% 30%,#fff7e6,#d9c49a);border:3px solid #8a6a3c}
+.ct-show-t{font-size:30px;font-weight:800;line-height:1.25}
+.ct-show-t .ct-big{font-size:110px}
+.ct-show small{color:var(--mute)}
+.ct-handnote{margin:8px 0 0;font-weight:700}
+.ct-tally-box{margin-top:6px}
+.ct-rolehold{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:2px solid var(--line);background:var(--deep);color:var(--ink);font:inherit;font-weight:800;font-size:11px;line-height:1.15;text-align:left;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;position:relative;overflow:hidden}
+.ct-rolehold .ring{display:none}
+.ct-rolehold.held{border-color:var(--gold)}
+.ct-rh-i{font-size:20px}
+.ct-rh-big{font-size:44px;position:relative}
+.ct-reveal{width:min(340px,88vw)}
+.ct-reveal .ct-card{margin:0}
+.ct-av{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:900;flex:none;box-shadow:inset 0 -3px 0 #0003}
+.ct-av.dim{filter:grayscale(1) brightness(.6)}
+.ct-addname{display:flex;gap:8px;margin-top:10px}
+.ct-addname .inp{flex:1;min-width:0}
+.ct-pass{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:24px 20px;background:radial-gradient(120% 70% at 50% 25%,#2a1838,#07040c);color:var(--ink);text-align:center;overflow:auto}
+.ct-pass-to{margin:0;color:var(--mute);font-weight:800}
+.ct-pass-n{margin:0 0 6px;font-family:"Lilita One",system-ui;font-size:44px;line-height:1.05;color:var(--gold)}
+.ct-pass .holdbtn{margin-top:4px}
+.ct-pass-exit{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:700;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
+.ct-pass-exit .ring,.ct-pass-exit .bub{display:none}
+.ct-addname .btn{flex:none;width:auto;padding-left:18px;padding-right:18px}
+/* El libro: un paño de mesa con las fichas en ronda */
+.ct-grim{position:relative;width:100%;max-width:400px;aspect-ratio:1;margin:8px auto 10px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#3b1f2a 0,#24121b 55%,#140a10 72%,transparent 73%),radial-gradient(circle,#6b4a2a 0,#3a2614 74%,transparent 75%);box-shadow:inset 0 0 0 6px #2a1a0e}
+.ct-g-seat{position:absolute;transform:translate(-50%,-50%);width:82px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:default}
+.ct-g-seat:not(:disabled){cursor:pointer}
+.ct-g-tok{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:radial-gradient(circle at 35% 30%,#fff7e6,#d9c49a);border:2px solid #8a6a3c;box-shadow:0 3px 8px #000a;overflow:hidden}
+.ct-g-seat.k-esbirro .ct-g-tok,.ct-g-seat.k-demonio .ct-g-tok{border:3px solid var(--ct-blood);box-shadow:0 0 0 2px #00000080,0 3px 10px #c8323a66}
+.ct-g-shroud{position:absolute;inset:0;background:linear-gradient(#0f0a12f0 0 58%,#0f0a1299);display:grid;place-items:start center;padding-top:5px;font-size:13px}
+.ct-g-seat.dead .ct-g-n{color:var(--mute);text-decoration:line-through}
+.ct-g-n{max-width:80px;padding:0 6px;border-radius:8px;background:#0c0710cc;font-size:11.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-g-c{max-width:82px;font-size:9.5px;font-weight:700;line-height:1.1;color:#e9dcc0;text-align:center}
+.ct-g-seat.k-esbirro .ct-g-c,.ct-g-seat.k-demonio .ct-g-c{color:#ff9aa0}
+.ct-g-m{display:flex;gap:2px}
+.ct-g-m i{font-style:normal;font-size:11px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#f3e9d2;box-shadow:0 1px 3px #000a}
+.ct-g-c0{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38%;text-align:center;color:#d8c9b0;font-size:12px;pointer-events:none}
+.ct-g-c0 b{display:block;font-family:"Lilita One";font-size:20px;color:var(--ink)}
+.ct-g-bluffs{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ct-g-bluffs span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:radial-gradient(circle at 35% 30%,#fff7e6,#c9b48a);opacity:.85}
+.ct-g-bluffs small{flex-basis:100%;font-size:10px;color:#b9a88c}
+.ct-grim.big .ct-g-tok{width:54px;height:54px;font-size:28px}
+.ct-grim.tiny .ct-g-seat{width:66px}
+.ct-grim.tiny .ct-g-tok{width:36px;height:36px;font-size:19px}
+.ct-grim.tiny .ct-g-c{display:none}
+.ct-g-key{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:11.5px;color:var(--mute);margin:0 0 8px}
+.ct-show-grim{justify-content:flex-start;gap:8px;overflow:auto}
+.ct-show-grim h2{margin:4px 0 0;font-family:"Lilita One";color:var(--gold)}
+.ct-show-grim .ct-grim{max-width:min(420px,94vw)}
