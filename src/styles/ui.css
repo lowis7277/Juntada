@@ -201,3 +201,6 @@
 .dp-size span{display:block;border-radius:50%;background:var(--ink)}
 .dp-size.on{border-color:var(--gold)}
 .drawpad .row{width:100%}
+.sec-h.first{margin-top:8px}
+.sec-p{margin:-4px 0 12px;text-align:left}
+.game-art.paper-art{display:grid;place-items:center;font-size:34px;text-decoration:none;background:radial-gradient(circle at 40% 35%,#3a5a3a,#1d2e22)}

@@ -11,6 +11,9 @@ import { makeLook, N_COLORS, N_GLYPHS } from '../lib/looks';
 import { cleanName, newCode, params, rid, store } from '../lib/util';
 import { ClientNet, HostNet } from '../net/peer';
 
+/** Código de la sala sin red de los juegos de un solo celu. */
+export const SOLO = 'SOLO';
+
 const SESSION_MAX = 6 * 3600e3;
 const BOT_NAMES = ['Ana', 'Bruno', 'Caro', 'Dani', 'Eli', 'Fede', 'Gabi', 'Hugo', 'Ine'];
 
@@ -123,11 +126,25 @@ class Controller {
   // ---------- roles ----------
   createRoom() { this.startHost(newCode(), null); }
 
+  /** Un juego de un solo celu: una sala sin red, solo en este celu, que arranca el juego directo. */
+  startSolo(game: string) {
+    store.set('solo-game', game);
+    this.startHost(SOLO, null);
+    this.host?.receive(this.pid, { t: 'hub', a: 'start', game });
+  }
+
   private startHost(code: string, saved: Host['H'] | null) {
     const h = (this.host = new Host({ code, hostId: this.pid, saved }));
     this.set({ role: 'host', code, screen: 'live', view: null, err: '', status: 'connecting' });
     h.attachLocal(this.pid, (m) => this.onMsg(m));
     h.onNewerSeen = () => { if (this.host === h) this.set({ hostOutdated: true }); };
+    if (code === SOLO) {
+      this.set({ status: 'online' });
+      h.startClock();
+      h.receive(this.pid, { t: 'hello', name: this.state.name || 'Narrador', look: this.state.look, pic: this.state.pic });
+      this.saveSession(); void wake.on();
+      return;
+    }
     const net = new HostNet(code, {
       onMsg: (pid, m) => h.receive(pid, m),
       onDrop: (pid) => h.drop(pid),
@@ -169,7 +186,7 @@ class Controller {
   selectDebug(pid: PlayerId) { this.set({ sel: pid }); window.scrollTo({ top: 0 }); this.refreshPics(); }
 
   leave() {
-    if (this.state.role === 'host') { if (!confirm('¿Cerrar la sala? Se desconecta a todos.')) return; this.host?.close(); }
+    if (this.state.role === 'host') { if (this.state.code !== SOLO && !confirm('¿Cerrar la sala? Se desconecta a todos.')) return; this.host?.close(); }
     else if (this.state.role === 'client') this.send({ t: 'hub', a: 'leave' });
     this.stopAll();
   }

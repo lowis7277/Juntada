@@ -9,8 +9,8 @@ import type { GameApi, GameDef, Moment, NowLine, ViewMsg } from '../core/types';
 import { versionLabel } from '../core/version';
 import { GAME_LIST, GAMES } from '../games';
 import { fx, type SoundName } from '../lib/fx';
-import { plural } from '../lib/util';
-import { app, useApp, type AppState } from './controller';
+import { plural, store } from '../lib/util';
+import { app, SOLO, useApp, type AppState } from './controller';
 
 export function App() {
   const s = useApp();
@@ -82,7 +82,7 @@ function Home({ s }: { s: AppState }) {
         <Stars />
         <button className="logo" onClick={logoTap} aria-label="Juntada"><Logo s={84} /></button>
         <h1>Juntada</h1>
-        <p className="sub">Juegos para jugar en persona, cada uno desde su celu.</p>
+        <p className="sub">Juegos para jugar en persona, alrededor de la mesa.</p>
       </header>
 
       {inv.length === 4 && (
@@ -92,6 +92,8 @@ function Home({ s }: { s: AppState }) {
         </section>
       )}
 
+      <div className="sec-h first"><h2>Cada uno con su celu</h2></div>
+      <p className="sub sec-p">Uno crea una sala y los demás entran desde su celu.</p>
       <label className="lbl" htmlFor="nm">Tu nombre</label>
       <div className="name-row">
         <button className="ficha-btn" onClick={() => setPicker(true)} aria-label="Elegir tu ficha"><Ficha look={s.look} s={58} /></button>
@@ -121,11 +123,19 @@ function Home({ s }: { s: AppState }) {
           <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => app.setDebugOn(false)}>Desactivar modo prueba</button>
         </section>
       )}
-      <section className="panel paper">
-        <p className="eyebrow">Para jugar en papel</p>
-        <p className="sub" style={{ margin: '6px 0 10px' }}>Si tienen el juego impreso, cada uno abre la ayuda en su celu. No hace falta sala.</p>
-        <a className="btn ghost small" href={`${import.meta.env.BASE_URL}lairs-ayuda.html`}>LAIRS: cubos, laberinto y puntos</a>
-      </section>
+      <div className="sec-h"><h2>En persona</h2></div>
+      <p className="sub sec-p">El juego va en la mesa y la app ayuda. No hace falta sala ni internet.</p>
+      <div className="games">
+        {GAME_LIST.filter((G) => G.onePhone).map((G) => <SoloCard key={G.id} G={G} />)}
+        <article className="game">
+          <a className="game-art paper-art" href={`${import.meta.env.BASE_URL}lairs-ayuda.html`} aria-label="Abrir la ayuda de LAIRS"><span>🗝️</span></a>
+          <div className="game-t">
+            <h3>LAIRS</h3>
+            <p className="meta">con el juego impreso: cubos, laberinto y puntos en cada celu</p>
+          </div>
+          <div className="game-go"><a className="btn small" href={`${import.meta.env.BASE_URL}lairs-ayuda.html`}>Abrir</a></div>
+        </article>
+      </div>
       <details className="how">
         <summary>¿Cómo funciona?</summary>
         <ol>
@@ -207,7 +217,7 @@ function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) 
   const warn = (s.role === 'client' || s.role === 'host') && s.status && s.status !== 'online';
   return (
     <div className="topbar">
-      <span className="pill">{v.room.debug ? 'Prueba' : `Sala ${v.room.code}`}</span>
+      <span className="pill">{v.room.debug ? 'Prueba' : v.room.code === SOLO ? 'En este celu' : `Sala ${v.room.code}`}</span>
       {warn && <span className="pill warn">{s.role === 'client' ? 'Reconectando…' : 'Conectando…'}</span>}
       <span className="grow" />
       {inGame && isHost && (
@@ -228,7 +238,7 @@ function Topbar({ v, s, inGame }: { v: ViewMsg; s: AppState; inGame: boolean }) 
 function GameMenu({ v, s, open, onClose }: { v: ViewMsg; s: AppState; open: boolean; onClose: () => void }) {
   const isHost = v.me === v.room.hostId;
   return (
-    <Sheet open={open} onClose={onClose} title={v.room.debug ? 'Prueba' : `Sala ${v.room.code}`}>
+    <Sheet open={open} onClose={onClose} title={v.room.debug ? 'Prueba' : v.room.code === SOLO ? 'En este celu' : `Sala ${v.room.code}`}>
       <div className="gamemenu">
         {!v.room.paused && <button className="btn blue" onClick={() => { onClose(); app.send({ t: 'hub', a: 'pause' }); }}>Pausar el juego</button>}
         <button className="btn ghost" onClick={() => app.toggleMute()}>{s.muted ? 'Activar el sonido' : 'Silenciar'}</button>
@@ -259,10 +269,24 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
   const [invite, setInvite] = useState(false);
   const [picker, setPicker] = useState(false);
   const myLook = r.players.find((p) => p.id === v.me)?.look ?? s.look;
-
-  // Alguien entra: sonidito.
   const count = useRef(r.players.length);
   useEffect(() => { if (r.players.length > count.current) fx.play('pop'); count.current = r.players.length; }, [r.players.length]);
+
+  if (r.code === SOLO) {
+    const G = GAMES[r.last?.game ?? r.gameId ?? store.get('solo-game', '')];
+    return (
+      <>
+        <Topbar v={v} s={s} inGame={false} />
+        <section className="panel">
+          <h2>Terminó la partida</h2>
+          {G && <div className="stack"><button className="btn" onClick={() => { fx.play('tap'); app.send({ t: 'hub', a: 'start', game: G.id }); }}>Otra de {G.name}</button></div>}
+          <div className="stack"><button className="btn ghost" onClick={() => app.leave()}>Volver al inicio</button></div>
+        </section>
+      </>
+    );
+  }
+
+  // Alguien entra: sonidito (arriba, antes del caso de un solo celu).
 
   return (
     <>
@@ -317,7 +341,7 @@ function Room({ v, s }: { v: ViewMsg; s: AppState }) {
       {!playing && (
         <>
           <div className="sec-h"><h2>{isHost ? 'Elegí un juego' : 'Juegos'}</h2>{!isHost && <span className="sub">elige el anfitrión</span>}</div>
-          <div className="games stagger">{GAME_LIST.map((G) => <GameCard key={G.id} G={G} isHost={isHost} n={online.length} />)}</div>
+          <div className="games stagger">{GAME_LIST.filter((G) => !G.onePhone || r.debug).map((G) => <GameCard key={G.id} G={G} isHost={isHost} n={online.length} />)}</div>
         </>
       )}
       <div className="stack">
@@ -353,6 +377,27 @@ function GameCard({ G, isHost, n }: { G: GameDef; isHost: boolean; n: number }) 
       <Sheet open={rules} onClose={() => setRules(false)} title={G.name}>
         <div className="rules-art"><G.Art /></div>
         <p className="meta">{players} jugadores · {G.tagline}</p>
+        <div className="rules"><G.Rules /></div>
+      </Sheet>
+    </article>
+  );
+}
+
+/** Un juego de un solo celu en el inicio: abre directo, sin sala. */
+function SoloCard({ G }: { G: GameDef }) {
+  const [rules, setRules] = useState(false);
+  return (
+    <article className="game">
+      <button className="game-art" onClick={() => setRules(true)} aria-label={`Cómo se juega ${G.name}`}><G.Art /></button>
+      <div className="game-t">
+        <h3>{G.name}</h3>
+        <p className="meta">{G.tagline}</p>
+        <button className="linkbtn" onClick={() => setRules(true)}>Cómo se juega</button>
+      </div>
+      <div className="game-go"><button className="btn small" onClick={() => { fx.play('tap'); app.startSolo(G.id); }}>Abrir</button></div>
+      <Sheet open={rules} onClose={() => setRules(false)} title={G.name}>
+        <div className="rules-art"><G.Art /></div>
+        <p className="meta">{G.tagline}</p>
         <div className="rules"><G.Rules /></div>
       </Sheet>
     </article>

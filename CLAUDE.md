@@ -88,6 +88,8 @@ docs/                          diseño de cada juego: si cambia una regla, se ca
 
 Cada juego decide si se puede entrar a mitad de partida (`lateJoin`). El Pescador no lo permite.
 
+**Juegos de un solo celu:** si el juego va en la mesa y la app solo ayuda (Blood on the Clocktower, lo lleva el Narrador), marcá `onePhone` en su `GameDef`. Sale en la sección "En persona" del inicio, abre sin sala ni internet (`app.startSolo`) y no aparece en la lista de la sala. Las ayudas para juegos impresos que no son un `GameDef` (la de LAIRS, `public/lairs-ayuda.html`) también van en esa sección.
+
 **Pantalla compacta:** un juego con mucho para mostrar (Deep Regrets) puede marcar `compact` en su `GameDef`: la app no muestra la barra de la sala ni la de "qué pasa ahora", y el juego dibuja su propia línea con `now` y un botón que llama a `api.openMenu()` (pausa, sonido, terminar). Si se corta la conexión, la barra vuelve.
 
 ## Cómo probar

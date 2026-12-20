@@ -31,6 +31,8 @@ export interface GameDef<S = any, V = any> {
   max: number;
   /** Si solo vale para algunas cantidades dentro de min y max (por ejemplo, el Truco: 2, 4 o 6). */
   counts?: number[];
+  /** Se juega con un solo celu (el juego va en la mesa): sale en "En persona" del inicio y no en la lista de la sala. */
+  onePhone?: boolean;
   /** ¿Se puede entrar a mitad de partida? */
   lateJoin: boolean;
   Art: ComponentType;
