@@ -136,3 +136,10 @@
 .ct-show small{color:var(--mute)}
 .ct-handnote{margin:8px 0 0;font-weight:700}
 .ct-tally-box{margin-top:6px}
+.ct-rolehold{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:2px solid var(--line);background:var(--deep);color:var(--ink);font:inherit;font-weight:800;font-size:11px;line-height:1.15;text-align:left;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;position:relative;overflow:hidden}
+.ct-rolehold .ring{display:none}
+.ct-rolehold.held{border-color:var(--gold)}
+.ct-rh-i{font-size:20px}
+.ct-rh-big{font-size:44px;position:relative}
+.ct-reveal{width:min(340px,88vw)}
+.ct-reveal .ct-card{margin:0}

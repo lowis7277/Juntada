@@ -1,6 +1,7 @@
 // Pantallas de Blood on the Clocktower. El Narrador ve el libro y lleva la noche; cada jugador, lo suyo.
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { HoldButton } from '../../components/Hold';
 import { Ficha, GameHeader, Sheet, Tabs } from '../../components/ui';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
@@ -21,7 +22,7 @@ export function Screen({ view, api }: P) {
   const title = view.phase === 'setup' ? 'Armar la partida' : view.phase === 'reveal' ? 'Tu personaje' : view.phase === 'done' ? (view.winner === 'bueno' ? 'Gana el bueno' : 'Gana el malo') : night ? 'Es de noche' : 'Es de día';
   return (
     <div className={`clock ${night ? 'is-night' : ''}`}>
-      <GameHeader eyebrow={<>Blood on the Clocktower · {eyebrow}</>} title={title} right={view.isNarr ? <span className="ct-narr-tag">Narrador</span> : view.me.char ? <MiniChar c={view.me.char} /> : null} />
+      <GameHeader eyebrow={<>Blood on the Clocktower · {eyebrow}</>} title={title} right={view.isNarr ? <span className="ct-narr-tag">Narrador</span> : view.me.char && view.phase !== 'reveal' && view.phase !== 'done' ? <RoleHold view={view} /> : null} />
       {view.phase === 'setup' && <Setup view={view} api={api} />}
       {view.phase === 'reveal' && (view.isNarr ? <NarrReveal view={view} api={api} /> : <Reveal view={view} api={api} />)}
       {(view.phase === 'night' || view.phase === 'day') && (view.isNarr ? <NarrPlay view={view} api={api} /> : <PlayerPlay view={view} api={api} />)}
@@ -32,8 +33,13 @@ export function Screen({ view, api }: P) {
 }
 
 // ---------- piezas ----------
-function MiniChar({ c }: { c: CharId }) {
-  return <span className={`ct-mini k-${CHARS[c].kind}`}>{CHARS[c].icon} {CHARS[c].name}</span>;
+/** Tu personaje, escondido: se ve solo mientras mantenés apretado. */
+function RoleHold({ view }: { view: View }) {
+  return (
+    <HoldButton className="ct-rolehold" reveal={<div className="ct-reveal"><CharCard c={view.me.char!} team={view.me.team} /><p className="ov-hint">Soltá para esconderlo</p></div>}>
+      <span className="ct-rh-i" aria-hidden="true">🎭</span><span>Mantené:<br />tu personaje</span>
+    </HoldButton>
+  );
 }
 
 function CharCard({ c, team, children }: { c: CharId; team?: string | null; children?: ReactNode }) {
@@ -183,13 +189,16 @@ function NarrSetup({ view, api }: P) {
 
 // ---------- reparto ----------
 function Reveal({ view, api }: P) {
-  const [show, setShow] = useState(false);
+  const [seen, setSeen] = useState(false);
   const c = view.me.char!;
   return (
     <>
-      {show ? <CharCard c={c} team={view.me.team} /> : <button className="ct-hidden" onClick={() => setShow(true)}>Tocá para ver tu personaje<br /><small>que nadie mire tu celu</small></button>}
-      {show && <button className="btn ghost" onClick={() => setShow(false)}>Taparlo</button>}
-      {view.me.ready ? <p className="muted ct-c">Listo. Esperando al Narrador ({view.readyCount} de {view.seats.length}).</p> : <button className="btn" disabled={!show} onClick={() => send(api, { t: 'ready' })}>Listo</button>}
+      <HoldButton onLong={() => setSeen(true)} reveal={<div className="ct-reveal"><CharCard c={c} team={view.me.team} /><p className="ov-hint">Soltá para esconderlo</p></div>}>
+        <span className="ct-rh-big" aria-hidden="true">🎭</span>
+        <span className="hb-t">Mantené apretado para ver<br />tu personaje</span>
+      </HoldButton>
+      <p className="muted ct-c">Que nadie mire tu celu. Después lo volvés a ver con el botón de arriba a la derecha.</p>
+      {view.me.ready ? <p className="muted ct-c">Listo. Esperando al Narrador ({view.readyCount} de {view.seats.length}).</p> : <button className="btn" disabled={!seen} onClick={() => send(api, { t: 'ready' })}>{seen ? 'Listo' : 'Primero mirá tu personaje'}</button>}
       <Counts view={view} />
       <Notes view={view} api={api} />
     </>
@@ -511,7 +520,6 @@ function PlayerNight({ view, api }: P) {
 function PlayerDay({ view, api }: P) {
   const [nom, setNom] = useState(false);
   const [slay, setSlay] = useState(false);
-  const [showCard, setShowCard] = useState(false);
   const open = view.noms.find((n) => n.open);
   const i = open ? view.noms.indexOf(open) : -1;
   const my = open && api.me in open.votes ? open.votes[api.me] : undefined;
@@ -533,7 +541,6 @@ function PlayerDay({ view, api }: P) {
       {nom && <NomSheet view={view} api={api} by={null} onClose={() => setNom(false)} />}
       {slay && <PickSheet view={view} api={api} open n={1} notSelf={null} title="¿A quién le disparás? Decilo en voz alta." onDone={([p]) => { if (confirm(`¿Dispararle a ${api.name(p)}? Es una sola vez por partida.`)) send(api, { t: 'slay', target: p }); setSlay(false); }} onClose={() => setSlay(false)} />}
       {!(open && view.opts.handVote) && <Round view={view} api={api} center={<><b>{view.seats.filter((p) => view.alive[p]).length} vivos</b>{view.need} votos para ejecutar</>} />}
-      {showCard ? <CharCard c={view.me.char!} team={view.me.team}><button className="ct-link" onClick={() => setShowCard(false)}>Taparlo</button></CharCard> : <button className="ct-hidden small" onClick={() => setShowCard(true)}>Ver tu personaje</button>}
       <Counts view={view} />
       <Notes view={view} api={api} />
     </>
