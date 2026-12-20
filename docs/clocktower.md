@@ -5,14 +5,17 @@ Fuente: wiki oficial (wiki.bloodontheclocktower.com: Trouble_Brewing, Rules_Expl
 
 ## Decisiones de Lowis (2026-12-20)
 
-- **Todo en la app** (no impreso).
+- **La app la usa solo el Narrador**, en su celu. Los jugadores no la necesitan (probamos con todos los celus y le pareció de más). El Narrador entra solo a la sala.
 - **El Narrador es una persona** que no juega. La app le lleva el libro (grimorio), el orden de la noche y le sugiere qué información dar; él decide (sobre todo la información falsa del borracho y del envenenado, y cómo "se registran" el Recluso y el Espía).
-- **De 5 a 15 jugadores** más el Narrador (se juega más entre amigos que en familia, y la cantidad varía).
-- **Votos:** sin decidir (app o mano alzada). Se muestran las dos opciones en la maqueta.
+- **De 5 a 15 jugadores** más el Narrador. El Narrador escribe los nombres en el orden de la ronda; la app los recuerda para la próxima.
+- **Repartir pasando el celu:** cada uno mantiene apretado para ver su personaje (el Borracho ve su Aldeano), suelta y lo pasa al siguiente. La pantalla de reparto no muestra nada del libro; para salir, el Narrador la mantiene apretada.
+- **Hoja de personajes impresa** que circula en la mesa (print & play aparte, uso personal). Las fichas para una bolsa se descartaron.
+- **De noche:** el despertado le señala al Narrador; el Narrador lo marca y le muestra la info dando vuelta la pantalla, en grande.
+- **Votos a mano alzada:** el Narrador gira la mano en persona desde el de al lado del nominado hasta el nominado, y al final toca a los que votaron. Nada de marcar de a uno ni aguja automática.
+- **Cazador:** cualquiera puede decir que dispara; el Narrador lo carga y la app resuelve si funciona. Solo gasta el disparo el que cree ser el Cazador.
 
 ## Dudas abiertas
 
-- Votación en la app o a mano alzada.
 - La tabla de cantidades no está en el wiki ni en lo que leímos: va de memoria (es la que se usa siempre).
 - Viajeros: fuera de esta primera versión.
 
