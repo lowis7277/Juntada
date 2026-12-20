@@ -113,7 +113,7 @@ export type Action =
   | { t: 'dawn' }
   | { t: 'nominate'; target: PlayerId; by: PlayerId }
   | { t: 'cancelNom' }
-  | { t: 'slay'; by: PlayerId; target: PlayerId }
+  | { t: 'slay'; by: PlayerId; target: PlayerId; asDemon?: boolean }
   | { t: 'endDay' }
   | { t: 'execute'; pid: PlayerId }
   | { t: 'grim'; pid: PlayerId; op: GrimOp }
@@ -599,7 +599,8 @@ export function act(st: State, p: PlayerId, a: Action, _ctx: { isHost: boolean }
       if (st.phase !== 'day' || !st.seats.includes(p) || !st.alive[p] || st.slayUsed[p] || !st.seats.includes(a.target)) return false;
       // Solo gasta el disparo el que cree ser el Cazador (los que mienten pueden volver a "disparar").
       if (seen(st, p) === 'cazador') st.slayUsed[p] = true;
-      const hit = st.char[p] === 'cazador' && sober(st, p) && st.alive[a.target] && st.char[a.target] === 'diablillo';
+      // El Recluso puede contar como Demonio: lo decide el Narrador (asDemon).
+      const hit = st.char[p] === 'cazador' && sober(st, p) && st.alive[a.target] && (st.char[a.target] === 'diablillo' || (st.char[a.target] === 'recluso' && !!a.asDemon));
       log(st, `🏹 ${nm(p)} le dispara a ${nm(a.target)}: ${hit ? '¡muere!' : 'no pasa nada.'}`);
       if (hit) die(st, a.target);
       bump(st, 'slay');

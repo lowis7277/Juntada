@@ -271,6 +271,20 @@ describe('día y votos', () => {
     N(st, { t: 'slay', by: 'a', target: 'e' });
     expect(st.winner).toBe('bueno');
   });
+  it('el Cazador solo mata al Demonio, o al Recluso si el Narrador dice que cuenta como Demonio', () => {
+    const st = game(['cazador', 'recluso', 'envenenador', 'cocinero', 'diablillo']);
+    toDay(st);
+    N(st, { t: 'slay', by: 'd', target: 'c' });
+    expect(st.alive.c).toBe(true);
+    N(st, { t: 'slay', by: 'a', target: 'b', asDemon: true });
+    expect(st.alive.b).toBe(false);
+    expect(st.winner).toBeNull();
+    const st2 = game(['cazador', 'recluso', 'envenenador', 'cocinero', 'diablillo']);
+    toDay(st2);
+    N(st2, { t: 'slay', by: 'a', target: 'c' });
+    expect(st2.alive.c).toBe(true);
+    expect(N(st2, { t: 'slay', by: 'a', target: 'e' })).toBe(false);
+  });
   it('el Cazador borracho falla y gasta el disparo', () => {
     const st = game(['borracho', 'empatica', 'envenenador', 'cocinero', 'diablillo'], 'cazador');
     toDay(st);
