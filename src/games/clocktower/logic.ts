@@ -41,7 +41,14 @@ export interface Step {
   sug: Suggestion | null;
 }
 
-export interface Nom { by: PlayerId; target: PlayerId; votes: Record<PlayerId, boolean>; open: boolean; count: number }
+export interface Nom {
+  by: PlayerId; target: PlayerId; votes: Record<PlayerId, boolean>; open: boolean; count: number;
+  /** Mano alzada: orden del reloj (arranca al lado del nominado y termina en él) y por quién va la aguja. */
+  order: PlayerId[]; pos: number;
+}
+
+/** Cómo se juega: lo elige el Narrador al armar. La forma fiel al original viene marcada. */
+export interface Opts { handVote: boolean; narrNight: boolean }
 
 export interface State {
   players: PlayerId[];
@@ -65,6 +72,9 @@ export interface State {
   /** Número de noche y del día que la sigue. */
   day: number;
   ready: Record<PlayerId, boolean>;
+  opts: Opts;
+  /** Avisos solo para el Narrador (lo que tiene que decirle a alguien en secreto). */
+  alerts: string[];
   steps: Step[];
   cur: number;
   /** Los que mueren esta noche (se anuncian al amanecer). */
@@ -106,7 +116,10 @@ export type Action =
   | { t: 'endDay' }
   | { t: 'execute'; pid: PlayerId }
   | { t: 'grim'; pid: PlayerId; op: GrimOp }
-  | { t: 'win'; team: Team };
+  | { t: 'win'; team: Team }
+  | { t: 'opts'; opts: Partial<Opts> }
+  | { t: 'hand'; yes: boolean }
+  | { t: 'handBack' };
 
 // ---------- utilidades ----------
 let rnd = () => Math.random();
@@ -140,7 +153,7 @@ export function create(ids: PlayerId[]): State {
     players: ids.slice(), narr, seats, set: COUNTS[seats.length] ? randomSet(seats.length, rnd) : [],
     char: {}, drunkAs: null, redHerring: null, bluffs: [],
     alive: Object.fromEntries(ids.map((p) => [p, true])), ghost: {}, poisoned: null, safe: null, master: null,
-    virginUsed: false, slayUsed: {}, phase: 'setup', day: 0, ready: {}, steps: [], cur: 0, dying: [], dawn: null,
+    virginUsed: false, slayUsed: {}, phase: 'setup', day: 0, ready: {}, opts: { handVote: true, narrNight: true }, alerts: [], steps: [], cur: 0, dying: [], dawn: null,
     executed: null, executedToday: false, noms: [], block: null, top: 0, winner: null, why: '', notes: {}, log: [],
     ev: { n: 0, type: 'start' },
   };
@@ -351,6 +364,7 @@ export function infoText(i: Info): string {
 }
 
 function makeImp(st: State, p: PlayerId) {
+  st.alerts.push(`${nm(p)} (${CHARS[st.char[p]].name}) ahora es el Diablillo: avisale en secreto.`);
   st.char[p] = 'diablillo';
   note(st, p, 'diablillo', { k: 'became', char: 'diablillo' });
 }
@@ -422,6 +436,12 @@ function endDay(st: State) {
 const openNom = (st: State) => st.noms.find((n) => n.open) ?? null;
 export const canVoteNow = (st: State, p: PlayerId) => st.seats.includes(p) && (st.alive[p] || !!st.ghost[p]);
 
+/** Orden del reloj para votar a mano: del de al lado del nominado hasta el nominado (solo los que pueden votar). */
+export function clockOrder(st: State, target: PlayerId): PlayerId[] {
+  const n = st.seats.length, i = st.seats.indexOf(target);
+  return Array.from({ length: n }, (_, k) => st.seats[(i + 1 + k) % n]).filter((q) => canVoteNow(st, q));
+}
+
 function closeVote(st: State) {
   const n = openNom(st);
   if (!n) return false;
@@ -474,7 +494,7 @@ export function act(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean })
       startNight(st); return true;
     case 'pick': {
       const s = st.steps[a.step];
-      if (st.phase !== 'night' || !s || a.step !== st.cur || !s.pick || !(isNarr || p === s.pid) || (s.picks && !isNarr)) return false;
+      if (st.phase !== 'night' || !s || a.step !== st.cur || !s.pick || !(isNarr || (p === s.pid && !st.opts.narrNight)) || (s.picks && !isNarr)) return false;
       const picks = Array.isArray(a.picks) ? [...new Set(a.picks)] : [];
       if (picks.length !== s.pick || !picks.every((q) => st.seats.includes(q)) || (s.notSelf && picks.includes(s.pid!))) return false;
       s.picks = picks;
@@ -522,19 +542,36 @@ export function act(st: State, p: PlayerId, a: Action, ctx: { isHost: boolean })
       if (st.char[a.target] === 'virgen' && !st.virginUsed) {
         st.virginUsed = true;
         if (st.alive[a.target] && sober(st, a.target) && kindOf(st, by) === 'aldeano') {
-          st.noms.push({ by, target: a.target, votes: {}, open: false, count: 0 });
+          st.noms.push({ by, target: a.target, votes: {}, open: false, count: 0, order: [], pos: 0 });
           execute(st, by, `${nm(by)} nominó a ${nm(a.target)} y lo ejecutan en el acto.`);
           return true;
         }
       }
-      st.noms.push({ by, target: a.target, votes: {}, open: true, count: 0 });
+      st.noms.push({ by, target: a.target, votes: {}, open: true, count: 0, order: clockOrder(st, a.target), pos: 0 });
       log(st, `👉 ${nm(by)} nomina a ${nm(a.target)}.`);
       bump(st, 'nom');
       return true;
     }
+    case 'hand': {
+      const n = openNom(st);
+      if (st.phase !== 'day' || !isNarr || !n || n.pos >= n.order.length) return false;
+      n.votes[n.order[n.pos]] = !!a.yes; n.pos++;
+      if (n.pos >= n.order.length) closeVote(st);
+      return true;
+    }
+    case 'handBack': {
+      const n = openNom(st);
+      if (st.phase !== 'day' || !isNarr || !n || n.pos === 0) return false;
+      n.pos--; delete n.votes[n.order[n.pos]]; return true;
+    }
+    case 'opts':
+      if (st.phase !== 'setup' || !isNarr || !a.opts) return false;
+      if (typeof a.opts.handVote === 'boolean') st.opts.handVote = a.opts.handVote;
+      if (typeof a.opts.narrNight === 'boolean') st.opts.narrNight = a.opts.narrNight;
+      return true;
     case 'vote': {
       const n = st.noms[a.i];
-      if (st.phase !== 'day' || !n || !n.open || !canVoteNow(st, p)) return false;
+      if (st.phase !== 'day' || st.opts.handVote || !n || !n.open || !canVoteNow(st, p)) return false;
       n.votes[p] = !!a.yes;
       if (st.seats.filter((q) => canVoteNow(st, q)).every((q) => q in n.votes)) closeVote(st);
       return true;
@@ -606,11 +643,11 @@ export interface Task { step: number; key: StepKey; pick: number; notSelf: boole
 
 export interface NarrView {
   set: CharId[]; problem: string | null; rows: GrimRow[]; drunkAs: CharId | null; bluffs: CharId[];
-  steps: (Step & { label: string })[]; cur: number; sug: Suggestion | null; ready: PlayerId[];
+  steps: (Step & { label: string })[]; cur: number; sug: Suggestion | null; ready: PlayerId[]; alerts: string[];
 }
 
 export interface View {
-  phase: Phase; day: number; narr: PlayerId; isNarr: boolean;
+  phase: Phase; day: number; narr: PlayerId; isNarr: boolean; opts: Opts;
   seats: PlayerId[]; alive: Record<PlayerId, boolean>; ghost: Record<PlayerId, boolean>;
   counts: Record<Kind, number> | null;
   me: { char: CharId | null; team: Team | null; ready: boolean; notes: Note[]; canVote: boolean; canNominate: boolean; canSlay: boolean; master: boolean };
@@ -637,20 +674,20 @@ export function view(st: State, p: PlayerId): View {
   const seat = st.seats.includes(p);
   const c = seat ? seen(st, p) : null;
   const s = st.steps[st.cur];
-  const task = st.phase === 'night' && s && s.pid === p && s.pick > 0 && !isNarr
+  const task = st.phase === 'night' && !st.opts.narrNight && s && s.pid === p && s.pick > 0 && !isNarr
     ? { step: st.cur, key: s.key, pick: s.pick, notSelf: s.notSelf, picked: s.picks } : null;
   const n = st.seats.length;
   const counts = COUNTS[n] && st.phase !== 'setup' ? (() => { const has = st.set.includes('baron') ? 2 : 0; const [a, f, e, d] = COUNTS[n]; return { aldeano: a - has, forastero: f + has, esbirro: e, demonio: d }; })() : null;
   const nomOpen = openNom(st);
   return {
-    phase: st.phase, day: st.day, narr: st.narr, isNarr, seats: st.seats,
+    phase: st.phase, day: st.day, narr: st.narr, isNarr, opts: st.opts, seats: st.seats,
     // De noche las muertes todavía no se ven: se anuncian al amanecer.
     alive: st.alive, ghost: st.ghost, counts,
     me: {
       char: st.phase === 'setup' ? null : c,
       team: seat && st.char[p] ? (st.char[p] === 'borracho' ? 'bueno' : teamOf(st, p)) : null,
-      ready: !!st.ready[p], notes: st.notes[p] ?? [],
-      canVote: st.phase === 'day' && !!nomOpen && canVoteNow(st, p),
+      ready: !!st.ready[p], notes: st.opts.narrNight ? [] : st.notes[p] ?? [],
+      canVote: st.phase === 'day' && !st.opts.handVote && !!nomOpen && canVoteNow(st, p),
       canNominate: st.phase === 'day' && seat && st.alive[p] && !st.executedToday && !nomOpen && !st.noms.some((x) => x.by === p),
       canSlay: st.phase === 'day' && seat && st.alive[p] && c === 'cazador' && !st.slayUsed[p],
       master: c === 'mayordomo',
@@ -666,6 +703,7 @@ export function view(st: State, p: PlayerId): View {
       steps: st.steps.map((x) => ({ ...x, label: stepLabel(x) })), cur: st.cur,
       sug: st.phase === 'night' && s ? s.sug : null,
       ready: st.seats.filter((q) => st.ready[q]),
+      alerts: st.alerts.slice(-5),
     } : null,
     log: st.log.slice(-30), ev: st.ev,
   };

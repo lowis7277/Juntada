@@ -1,5 +1,6 @@
 // Pantallas de Blood on the Clocktower. El Narrador ve el libro y lleva la noche; cada jugador, lo suyo.
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Ficha, GameHeader, Sheet, Tabs } from '../../components/ui';
 import type { GameApi, PlayerId } from '../../core/types';
 import { fx } from '../../lib/fx';
@@ -96,7 +97,7 @@ function Notes({ view, api }: P) {
   return (
     <section className="panel ct-notes">
       <h3>Lo que sabés</h3>
-      {view.me.notes.length === 0 ? <p className="muted">Todavía nada. Lo que te muestre el Narrador queda acá.</p> : (
+      {view.me.notes.length === 0 ? <p className="muted">{view.opts.narrNight ? 'Lo que te muestre el Narrador, anotalo vos abajo.' : 'Todavía nada. Lo que te muestre el Narrador queda acá.'}</p> : (
         <ul>{view.me.notes.slice().reverse().map((n) => <li key={n.n}><small>Noche {n.night} · {fromName(n)}</small><div><InfoText info={n.info} api={api} /></div></li>)}</ul>
       )}
       <label className="ct-notes-l">Tus notas (solo las ves vos)
@@ -158,6 +159,15 @@ function NarrSetup({ view, api }: P) {
         <div className="ct-row"><button className="btn ghost" onClick={() => send(api, { t: 'random' })}>🎲 Al azar</button></div>
       </section>
       <section className="panel">
+        <h3>Cómo se juega</h3>
+        <p className="ct-opt-l">Votos</p>
+        <div className="ct-seg"><button className={view.opts.handVote ? 'on' : ''} onClick={() => send(api, { t: 'opts', opts: { handVote: true } })}>A mano alzada</button><button className={view.opts.handVote ? '' : 'on'} onClick={() => send(api, { t: 'opts', opts: { handVote: false } })}>En el celu</button></div>
+        <p className="muted">{view.opts.handVote ? 'Como el original: levantan la mano y vos contás en ronda, en el orden del reloj, terminando en el nominado.' : 'Cada uno toca Voto o No voto en su celu y la app cuenta.'}</p>
+        <p className="ct-opt-l">Noche</p>
+        <div className="ct-seg"><button className={view.opts.narrNight ? 'on' : ''} onClick={() => send(api, { t: 'opts', opts: { narrNight: true } })}>Solo en tu celu</button><button className={view.opts.narrNight ? '' : 'on'} onClick={() => send(api, { t: 'opts', opts: { narrNight: false } })}>En el de cada uno</button></div>
+        <p className="muted">{view.opts.narrNight ? 'Como el original: los jugadores dejan el celu boca abajo. Te señalan a quién eligen, lo marcás vos y les mostrás la info dando vuelta tu pantalla.' : 'El despertado elige en su celu y ahí ve lo que le mostrás.'}</p>
+      </section>
+      <section className="panel">
         <h3>Cómo están sentados</h3>
         <p className="muted">En el orden de la ronda, empezando por cualquiera y siguiendo para un lado. Importa para el Cocinero y la Empática.</p>
         <ol className="ct-seatlist">{view.seats.map((p, i) => (
@@ -210,8 +220,10 @@ function NarrPlay({ view, api }: P) {
   const [tab, setTab] = useState<'main' | 'libro'>('main');
   const [who, setWho] = useState<PlayerId | null>(null);
   const g = view.grim!;
+  const [seenAlerts, setSeenAlerts] = useState(g.alerts.length);
   return (
     <>
+      {g.alerts.length > seenAlerts && <button className="ct-alert" onClick={() => setSeenAlerts(g.alerts.length)}>{g.alerts.slice(seenAlerts).map((a, i) => <span key={i}>⚠️ {fmt(api, a)}</span>)}<small>Tocá para cerrar</small></button>}
       <Tabs tabs={[{ id: 'main', label: night ? 'La noche' : 'El día' }, { id: 'libro', label: 'Libro' }]} value={tab} onChange={setTab} />
       {tab === 'libro' ? (
         <>
@@ -284,10 +296,27 @@ function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: numb
   const sober = !s.pid || !g.rows.find((r) => r.pid === s.pid)?.marks.includes('envenenado') && !g.rows.find((r) => r.pid === s.pid)?.drunkAs;
   const warn = !sober && <p className="ct-warn">☠ {s.pid && api.name(s.pid)} {g.rows.find((r) => r.pid === s.pid)?.drunkAs ? 'es el Borracho' : 'está envenenado'}: no tiene poder. La app propone info falsa.</p>;
 
+  const narrNight = view.opts.narrNight;
   if (s.key === 'esbirros' || s.key === 'demonio' || s.key === 'espia') {
-    return <div className="ct-cur"><p>{HOW[s.key]}</p>{s.key === 'demonio' && <p className="muted">Para mentir: {g.bluffs.map((c) => CHARS[c].name).join(', ')}.</p>}<div className="ct-row">{skip}<button className="btn sm" onClick={() => send(api, { t: 'info', step: i })}>Mostrar</button></div></div>;
+    const minions = g.rows.filter((r) => CHARS[r.char].kind === 'esbirro').map((r) => r.pid);
+    const demon = g.rows.find((r) => r.char === 'diablillo')?.pid ?? null;
+    const shown: Info | null = s.key === 'esbirros' ? { k: 'minions', demon, minions } : s.key === 'demonio' ? { k: 'demon', minions, bluffs: g.bluffs } : null;
+    return (
+      <div className="ct-cur"><p>{HOW[s.key]}{s.key === 'espia' && narrNight && ' Mostrale la pestaña Libro.'}</p>{s.key === 'demonio' && <p className="muted">Para mentir: {g.bluffs.map((c) => CHARS[c].name).join(', ')}.</p>}
+        <div className="ct-row">{skip}{narrNight && shown ? <ShowButton api={api} info={shown} label="Mostrar" onDone={() => send(api, { t: 'info', step: i })} /> : <button className="btn sm" onClick={() => send(api, { t: 'info', step: i })}>{narrNight ? 'Listo' : 'Mostrar'}</button>}</div></div>
+    );
   }
   // Elige alguien y todavía no eligió.
+  if (s.pick && !s.picks && narrNight) {
+    return (
+      <div className="ct-cur">
+        <p>Despertá a {api.name(s.pid!)}: te señala {s.pick === 1 ? 'a un jugador' : `a ${s.pick} jugadores`}{s.notSelf ? ' (no a sí mismo)' : ''}. Marcalo acá.</p>
+        {warn}
+        <InlinePick view={view} api={api} n={s.pick} notSelf={s.notSelf ? s.pid! : null} onDone={(picks) => send(api, { t: 'pick', step: i, picks })} />
+        <div className="ct-row">{skip}</div>
+      </div>
+    );
+  }
   if (s.pick && !s.picks) {
     return (
       <div className="ct-cur">
@@ -323,8 +352,37 @@ function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: numb
       <div className="ct-sug"><InfoText info={info} api={{ ...api, me: '' }} /><small>{edit ? 'Cambiada por vos.' : sug?.truthful ? 'Es la verdadera.' : 'Propuesta falsa.'}</small></div>
       {sug?.hint && <p className="muted">{sug.hint}</p>}
       <InfoEditor view={view} api={api} info={info} onChange={setEdit} self={s.pid} />
-      <div className="ct-row">{skip}<button className="btn sm" onClick={() => send(api, { t: 'info', step: i, info })}>Mostrar a {s.pid && api.name(s.pid)}</button></div>
+      <div className="ct-row">{skip}{narrNight
+        ? <ShowButton api={api} info={info} label={`Mostrar a ${s.pid ? api.name(s.pid) : ''}`} from={s.key} onDone={() => send(api, { t: 'info', step: i, info })} />
+        : <button className="btn sm" onClick={() => send(api, { t: 'info', step: i, info })}>Mostrar a {s.pid && api.name(s.pid)}</button>}</div>
     </div>
+  );
+}
+
+function InlinePick({ view, api, n, notSelf, onDone }: P & { n: number; notSelf: PlayerId | null; onDone: (p: PlayerId[]) => void }) {
+  const [sel, setSel] = useState<PlayerId[]>([]);
+  return (
+    <>
+      <Round view={view} api={api} sel={sel} onTap={(p) => p !== notSelf && setSel(sel.includes(p) ? sel.filter((x) => x !== p) : [...sel, p].slice(-n))} />
+      <button className="btn sm" disabled={sel.length !== n} onClick={() => onDone(sel)}>Listo</button>
+    </>
+  );
+}
+
+/** Pantalla grande para dar vuelta el celu y mostrarle la info al despertado. */
+function ShowButton({ api, info, label, from, onDone }: { api: GameApi; info: Info; label: string; from?: Step['key']; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const c = info.k === 'pair' ? info.char : info.k === 'char' ? info.char : from && from in CHARS ? (from as CharId) : null;
+  return (
+    <>
+      <button className="btn sm" onClick={() => setOpen(true)}>{label}</button>
+      {open && createPortal(
+        <div className="ct-show" onClick={() => { setOpen(false); onDone(); }}>
+          {c && <div className="ct-show-tok">{CHARS[c].icon}</div>}
+          <div className="ct-show-t"><InfoText info={info} api={{ ...api, me: '' }} /></div>
+          <small>Tocá cuando lo haya visto</small>
+        </div>, document.body)}
+    </>
   );
 }
 
@@ -370,11 +428,27 @@ function NarrDay({ view, api }: P) {
     <>
       {view.dawn && <Dawn view={view} api={api} />}
       <Votes view={view} api={api} />
-      {open && <div className="ct-row"><button className="btn ghost sm" onClick={() => send(api, { t: 'cancelNom' })}>Anular nominación</button><button className="btn sm" onClick={() => send(api, { t: 'close' })}>Cerrar la votación</button></div>}
+      {open && view.opts.handVote && <HandCount view={view} api={api} />}
+      {open && <div className="ct-row"><button className="btn ghost sm" onClick={() => send(api, { t: 'cancelNom' })}>Anular nominación</button>{!view.opts.handVote && <button className="btn sm" onClick={() => send(api, { t: 'close' })}>Cerrar la votación</button>}</div>}
       {!open && !view.executedToday && <button className="btn ghost" onClick={() => setNomBy('')}>Nominar por alguien</button>}
       <button className="btn" onClick={() => confirm(view.block ? `¿Terminar el día? Se ejecuta a ${api.name(view.block)}.` : '¿Terminar el día sin ejecución?') && send(api, { t: 'endDay' })}>Terminar el día{view.block && !view.executedToday ? ` (ejecutar a ${api.name(view.block)})` : ''}</button>
       {nomBy !== null && <NomSheet view={view} api={api} by={nomBy || null} onBy={setNomBy} onClose={() => setNomBy(null)} />}
     </>
+  );
+}
+
+/** El Narrador recorre la ronda como la aguja del reloj y marca cada mano. */
+function HandCount({ view, api }: P) {
+  const n = view.noms.find((x) => x.open)!;
+  const cur = n.order[n.pos];
+  const yes = Object.values(n.votes).filter(Boolean).length;
+  return (
+    <section className="panel ct-hand">
+      <p className="muted">Pedí que levanten la mano los que votan. Recorré la ronda desde el de al lado de {api.name(n.target)}; termina en {api.name(n.target)}.</p>
+      {cur && <h3>¿{api.name(cur)} levantó la mano?{!view.alive[cur] && ' 👻 (gasta su voto)'}</h3>}
+      <div className="ct-row"><button className="btn red sm" onClick={() => send(api, { t: 'hand', yes: true })}>✋ Levantó</button><button className="btn ghost sm" onClick={() => send(api, { t: 'hand', yes: false })}>No levantó</button></div>
+      <div className="ct-row"><button className="btn ghost sm" disabled={n.pos === 0} onClick={() => send(api, { t: 'handBack' })}>↩ Atrás</button><span className="ct-tally">{yes} de {view.need}</span></div>
+    </section>
   );
 }
 
@@ -413,8 +487,8 @@ function Votes({ view, api }: P) {
         <div className="ct-nom">
           <h3>{open.by === api.me ? 'Vos nominás' : `${api.name(open.by)} nomina`} a {open.target === api.me ? 'vos' : api.name(open.target)}</h3>
           <div className="ct-meter"><i style={{ width: `${Math.min(100, (Object.values(open.votes).filter(Boolean).length / Math.max(1, view.need)) * 100)}%` }} /></div>
-          <div className="ct-vl">{voters.map((p) => <span key={p} className={open.votes[p] ? 'y' : p in open.votes ? 'n' : ''}>{api.name(p)}{view.alive[p] ? '' : ' 👻'}{open.votes[p] ? ' ✋' : ''}</span>)}</div>
-          <small className="muted">Votaron {Object.keys(open.votes).length} de {voters.length}.</small>
+          <div className="ct-vl">{(view.opts.handVote ? open.order : voters).map((p, k) => <span key={p} className={`${open.votes[p] ? 'y' : p in open.votes ? 'n' : ''} ${view.opts.handVote && k === open.pos ? 'hand' : ''}`}>{view.opts.handVote && k === open.pos ? '👉 ' : ''}{api.name(p)}{view.alive[p] ? '' : ' 👻'}{open.votes[p] ? ' ✋' : ''}</span>)}</div>
+          <small className="muted">{view.opts.handVote ? `${Object.values(open.votes).filter(Boolean).length} manos. El Narrador cuenta en ronda.` : `Votaron ${Object.keys(open.votes).length} de ${voters.length}.`}</small>
         </div>
       )}
       {view.noms.filter((n) => !n.open).length > 0 && <ul className="ct-past">{view.noms.filter((n) => !n.open).map((n, i) => <li key={i}>{api.name(n.by)} → {api.name(n.target)}: {n.count} votos</li>)}</ul>}
@@ -435,7 +509,7 @@ function PlayerNight({ view, api }: P) {
   return (
     <section className="ct-night">
       <div className="ct-moon" aria-hidden="true" />
-      <p className="muted">Cerrá los ojos. Si el Narrador te toca el hombro, abrilos y mirá tu celu.</p>
+      <p className="muted">{view.opts.narrNight ? 'Dejá el celu boca abajo y cerrá los ojos. Si el Narrador te toca el hombro, abrilos: te muestra todo en su celu.' : 'Cerrá los ojos. Si el Narrador te toca el hombro, abrilos y mirá tu celu.'}</p>
       {t && !t.picked && (
         <div className="panel ct-task">
           <h3>{CHARS[t.key as CharId]?.name}: elegí {t.pick === 1 ? 'un jugador' : `${t.pick} jugadores`}{t.notSelf ? ' (no a vos)' : ''}</h3>
@@ -468,6 +542,7 @@ function PlayerDay({ view, api }: P) {
           <div className="ct-row"><button className={`btn red ${my === true ? 'armed' : ''}`} onClick={() => send(api, { t: 'vote', i, yes: true })}>✋ Voto</button><button className={`btn ghost ${my === false ? 'on' : ''}`} onClick={() => send(api, { t: 'vote', i, yes: false })}>No voto</button></div>
         </section>
       )}
+      {open && view.opts.handVote && (view.alive[api.me] || view.ghost[api.me]) && <section className="panel ct-myvote"><h3>Si votás a {open.target === api.me ? 'vos' : api.name(open.target)}, levantá la mano</h3><p className="muted">El Narrador cuenta en ronda y la deja anotada.{!view.alive[api.me] && ' Si votás, gastás tu único voto de muerto.'}{view.me.master && ' Sos el Mayordomo: votá solo si tu amo también vota.'}</p></section>}
       <Votes view={view} api={api} />
       {view.me.canNominate && <button className="btn red" onClick={() => setNom(true)}>Nominar a alguien</button>}
       {view.me.canSlay && <button className="btn ghost" onClick={() => setSlay(true)}>🏹 Disparar (Cazador)</button>}

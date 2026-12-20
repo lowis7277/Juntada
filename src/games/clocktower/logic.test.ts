@@ -8,9 +8,10 @@ let seed = 1;
 beforeEach(() => { seed = 1; __setRandom(() => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }); });
 
 /** Narrador N y jugadores a, b, c… sentados en ese orden, con los personajes dados. */
-function game(chars: CharId[], drunkAs?: CharId): State {
+function game(chars: CharId[], drunkAs?: CharId, faithful = false): State {
   const ids = ['N', ...chars.map((_, i) => String.fromCharCode(97 + i))];
   const st = create(ids);
+  if (!faithful) act(st, 'N', { t: 'opts', opts: { handVote: false, narrNight: false } }, H);
   deal(st, chars, drunkAs);
   act(st, 'N', { t: 'start' }, H);
   return st;
@@ -320,5 +321,51 @@ describe('lo que ve cada uno', () => {
     N(st, { t: 'execute', pid: 'a' });
     expect(view(st, 'b').reveal?.length).toBe(5);
     expect(view(st, 'c').won).toBe(true);
+  });
+});
+
+describe('forma fiel: mano alzada y noche en el celu del Narrador', () => {
+  it('viene marcada de entrada', () => {
+    expect(create(['N', 'a', 'b', 'c', 'd', 'e']).opts).toEqual({ handVote: true, narrNight: true });
+  });
+  it('se vota en el orden del reloj, terminando en el nominado', () => {
+    const st = game(BASIC, undefined, true);
+    toDay(st);
+    act(st, 'a', { t: 'nominate', target: 'c' }, P);
+    expect(st.noms[0].order).toEqual(['d', 'e', 'f', 'g', 'a', 'b', 'c']);
+    expect(act(st, 'd', { t: 'vote', i: 0, yes: true }, P)).toBe(false);
+    expect(view(st, 'd').me.canVote).toBe(false);
+    for (const y of [true, true, false, true]) N(st, { t: 'hand', yes: y });
+    N(st, { t: 'handBack' });
+    expect(st.noms[0].pos).toBe(3);
+    for (const y of [true, true, false, false]) N(st, { t: 'hand', yes: y });
+    expect(st.noms[0].open).toBe(false);
+    expect(st.noms[0].count).toBe(4);
+    expect(st.block).toBe('c');
+  });
+  it('los muertos sin voto no entran en la ronda', () => {
+    const st = game(BASIC, undefined, true);
+    toDay(st);
+    N(st, { t: 'grim', pid: 'd', op: 'kill' });
+    N(st, { t: 'grim', pid: 'd', op: 'ghost' });
+    act(st, 'a', { t: 'nominate', target: 'c' }, P);
+    expect(st.noms[0].order).not.toContain('d');
+  });
+  it('de noche los jugadores no tienen nada en el celu: elige el Narrador', () => {
+    const st = game(BASIC, undefined, true);
+    to(st, 'envenenador');
+    expect(view(st, 'c').task).toBeNull();
+    expect(act(st, 'c', { t: 'pick', step: st.cur, picks: ['a'] }, P)).toBe(false);
+    expect(N(st, { t: 'pick', step: st.cur, picks: ['a'] })).toBe(true);
+    expect(st.poisoned).toBe('a');
+    N(st, { t: 'info', step: st.cur });
+    expect(view(st, 'a').me.notes).toEqual([]);
+  });
+  it('si la Dama Escarlata pasa a ser Diablillo, se le avisa al Narrador', () => {
+    const st = game(['dama', 'empatica', 'lavandera', 'cocinero', 'diablillo', 'monje'], undefined, true);
+    toDay(st);
+    N(st, { t: 'execute', pid: 'e' });
+    expect(view(st, 'N').grim!.alerts.at(-1)).toContain('ahora es el Diablillo');
+    expect(view(st, 'a').grim).toBeNull();
   });
 });

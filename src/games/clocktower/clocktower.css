@@ -122,3 +122,18 @@
 .ct-reveal li.dead b{text-decoration:line-through;opacity:.7}
 .clock .panel{margin:0 0 12px;padding:14px}
 .clock .ghead{margin-bottom:12px}
+.ct-opt-l{margin:10px 0 4px;font-weight:800;font-size:14px}
+.ct-seg{display:flex;background:var(--deep);border-radius:12px;padding:3px;gap:3px}
+.ct-seg button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-weight:800;font-size:14px;padding:9px 6px;border-radius:10px;cursor:pointer}
+.ct-seg button.on{background:var(--panel2);color:var(--gold)}
+.ct-alert{display:block;width:100%;text-align:left;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid var(--gold);background:#3a2b10;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.ct-alert span{display:block}
+.ct-alert small{color:var(--mute);font-weight:600}
+.ct-hand h3{margin-top:6px}
+.ct-tally{flex:1;text-align:center;font-family:"Lilita One";font-size:22px}
+.ct-vl span.hand{outline:2px solid var(--gold);color:var(--gold)}
+.ct-show{position:fixed;inset:0;z-index:200;background:radial-gradient(120% 70% at 50% 30%,#2a1838,#07040c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:var(--ink);cursor:pointer}
+.ct-show-tok{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:64px;background:radial-gradient(circle at 35% 30%,#fff7e6,#d9c49a);border:3px solid #8a6a3c}
+.ct-show-t{font-size:30px;font-weight:800;line-height:1.25}
+.ct-show-t .ct-big{font-size:110px}
+.ct-show small{color:var(--mute)}
