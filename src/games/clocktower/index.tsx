@@ -55,6 +55,7 @@ export const clocktower: GameDef<State, View> = {
   id: 'clocktower',
   name: 'Blood on the Clocktower',
   tagline: 'roles ocultos: el Narrador lo lleva en su celu',
+  onePhone: true,
   min: 1,
   max: 16,
   lateJoin: false,
