@@ -89,7 +89,7 @@ function Goals({ view, open, now }: { view: View; open: (o: Open) => void; now: 
     <div className="cg-goals">
       {view.goals.map((id, i) => (
         <button key={id} type="button" className={`cg-goal ${now.includes(i) ? 'on' : ''}`} onClick={() => open({ k: 'goal', i })} aria-label={`Edicto ${EDICTS[i]}: ${GOAL[id].name}`}>
-          <b>{EDICTS[i]}</b><span>{GOAL[id].name}</span>
+          <b>{EDICTS[i]}</b><span>{now.length === 0 && <small>{GOAL[id].name}</small>}{GOAL[id].short}</span>
         </button>
       ))}
     </div>
@@ -122,7 +122,7 @@ function Setup({ view, send, open }: { view: View; send: (a: Action) => void; op
       </section>
       <section className="panel">
         <h3>Los objetivos de hoy</h3>
-        <p className="cg-p">Tocá uno para ver cómo suma, con un ejemplo.</p>
+        <p className="cg-p">Tocá uno para ver un ejemplo dibujado.</p>
         <Goals view={view} open={open} now={[]} />
         <button type="button" className="btn ghost small" onClick={() => send({ t: 'draw' })}>Sortear otros</button>
       </section>

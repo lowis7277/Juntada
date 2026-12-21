@@ -12,7 +12,7 @@
 .cg-mode button.on{background:var(--panel2);color:var(--ink)}
 .cg-stage{margin-top:6px;animation:cg-flip .32s var(--ease-out)}
 @keyframes cg-flip{from{opacity:0;transform:perspective(700px) rotateY(70deg)}}
-.cg-card{position:relative;background:var(--card);color:var(--cardink);border-radius:var(--r-lg);padding:18px 14px;min-height:318px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.cg-card{position:relative;background:var(--card);color:var(--cardink);border-radius:var(--r-lg);padding:14px;min-height:272px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
 .cg-card h2{font-size:27px;padding:0 44px}
 .cg-card p{font-size:17px;font-weight:700;max-width:30ch}
 .cg-card.amb{background:#ead9f0;gap:12px}
@@ -29,11 +29,11 @@
 .cg-back{width:100%;min-height:318px;border:2px solid var(--line);border-radius:var(--r-lg);background:var(--panel);color:var(--ink);font:inherit;font-weight:900;font-size:18px;display:grid;place-content:center;justify-items:center;gap:12px;cursor:pointer;padding:20px}
 .cg-back span{font-size:64px;line-height:1}
 .cg-go{margin-top:14px}
-.cg-h{margin:18px 0 8px}
-.cg-goals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.cg-goal{display:flex;align-items:center;gap:9px;min-height:52px;padding:7px 10px;border:2px solid var(--line);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:inherit;font-weight:800;font-size:15px;line-height:1.15;text-align:left;cursor:pointer}
+.cg-h{margin:14px 0 6px}
+.cg-goals{display:grid;gap:6px;margin-bottom:12px}
+.cg-goal{display:flex;align-items:center;gap:9px;min-height:46px;padding:4px 10px;border:2px solid var(--line);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:inherit;font-weight:800;font-size:15px;line-height:1.15;text-align:left;cursor:pointer}
 .cg-goal b,.cg-let{flex:none;display:grid;place-content:center;width:30px;height:30px;border-radius:9px;background:var(--panel2);font:400 18px/1 "Lilita One",system-ui,sans-serif}
-.panel .cg-goal{font-size:14px;padding:7px 8px;gap:7px}
+.cg-goal small{display:block;font-size:13px;color:var(--mute)}
 .cg-goal.on{border-color:var(--gold)}.cg-goal.on b,.cg-let{background:var(--gold);color:#3a2700}
 .cg-past{display:flex;flex-wrap:wrap;gap:7px}
 .cg-past button{min-height:44px;padding:6px 13px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-weight:800;font-size:14px;cursor:pointer}

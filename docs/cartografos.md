@@ -5,6 +5,7 @@ Cartographers: A Roll Player Tale (Jordy Adan, Thunderworks Games), solo el jueg
 ## Cómo se usa (decisiones de Lowis, 2026-12-21)
 - **Las cartas van en la app y los mapas impresos.** Un solo celu en el medio de la mesa (`onePhone`), sin sala.
 - **Los puntos se anotan en la hoja del mapa**, que ya trae los casilleros. La app solo dice qué hay que puntuar.
+- Los 4 objetivos están siempre a la vista debajo de la carta, con su regla en una línea; tocarlos abre el ejemplo. Sin botón para girar la pantalla: se gira el celu.
 - Nada de arte oficial en el repo: los dibujos son propios y los símbolos son los mismos de los mapas impresos.
 
 ## Reglas que lleva la app
