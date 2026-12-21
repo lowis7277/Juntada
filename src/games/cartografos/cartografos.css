@@ -1,0 +1,49 @@
+/* Cartógrafos: cartas de pergamino grandes, para leer entre todos desde la mesa. */
+.cg-bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);margin:-14px -16px 0;padding:10px 16px}
+.cg-bar-t{flex:1;display:grid;gap:4px}.cg-bar-t>b{font:400 21px/1.05 "Lilita One",system-ui,sans-serif}
+.cg-q{font-size:20px}
+.cg-time{display:flex;gap:3px;align-items:center}
+.cg-time i{flex:1;max-width:22px;height:9px;border-radius:4px;background:var(--panel2)}
+.cg-time i.on{background:var(--gold)}
+.cg-time em{font-style:normal;font-weight:900;font-size:14px;margin-left:5px;color:var(--mute)}
+.cg-p{color:var(--mute);margin:6px 0 12px}.cg-lead{margin:12px 0 0;color:var(--ink);font-weight:700}
+.cg-mode{display:flex;gap:6px;background:var(--deep);border-radius:14px;padding:5px}
+.cg-mode button{flex:1;min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:inherit;font-weight:900;cursor:pointer}
+.cg-mode button.on{background:var(--panel2);color:var(--ink)}
+.cg-stage{margin-top:6px;animation:cg-flip .32s var(--ease-out)}
+@keyframes cg-flip{from{opacity:0;transform:perspective(700px) rotateY(70deg)}}
+.cg-card{position:relative;background:var(--card);color:var(--cardink);border-radius:var(--r-lg);padding:18px 14px;min-height:318px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.cg-card h2{font-size:27px;padding:0 44px}
+.cg-card p{font-size:17px;font-weight:700;max-width:30ch}
+.cg-card.amb{background:#ead9f0;gap:12px}
+.cg-clock{position:absolute;top:12px;right:14px;font-weight:900;font-size:19px}
+.cg-tag{background:#8a45a8;color:#fff;font-weight:900;border-radius:99px;padding:3px 14px}
+.cg-card .cg-pass{font-size:21px}.cg-pass span{font-size:28px;line-height:0;vertical-align:-3px}
+.cg-card .cg-onruin{display:flex;align-items:center;gap:8px;background:#6d5c3c;color:#fff;border-radius:99px;padding:4px 16px 4px 10px;font-weight:900}
+.cg-terr,.cg-shapes{display:flex;align-items:center;justify-content:center;gap:12px}
+.cg-terr.many{gap:7px}
+.cg-t{display:grid;justify-items:center;gap:2px}.cg-t small{font-weight:900;font-size:13px}
+.cg-or{display:flex;align-items:center;gap:12px}.cg-or em{font-style:normal;font-weight:900;color:var(--cardmute)}
+.cg-s{display:flex;align-items:center;gap:9px}
+.cg-shapes{min-height:90px;border-top:2px dashed rgba(19,48,58,.22);padding-top:14px;width:100%}
+.cg-back{width:100%;min-height:318px;border:2px solid var(--line);border-radius:var(--r-lg);background:var(--panel);color:var(--ink);font:inherit;font-weight:900;font-size:18px;display:grid;place-content:center;justify-items:center;gap:12px;cursor:pointer;padding:20px}
+.cg-back span{font-size:64px;line-height:1}
+.cg-go{margin-top:14px}
+.cg-h{margin:18px 0 8px}
+.cg-goals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cg-goal{display:flex;align-items:center;gap:9px;min-height:52px;padding:7px 10px;border:2px solid var(--line);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:inherit;font-weight:800;font-size:15px;line-height:1.15;text-align:left;cursor:pointer}
+.cg-goal b,.cg-let{flex:none;display:grid;place-content:center;width:30px;height:30px;border-radius:9px;background:var(--panel2);font:400 18px/1 "Lilita One",system-ui,sans-serif}
+.cg-goal.on{border-color:var(--gold)}.cg-goal.on b,.cg-let{background:var(--gold);color:#3a2700}
+.cg-past{display:flex;flex-wrap:wrap;gap:7px}
+.cg-past button{min-height:44px;padding:6px 13px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.cg-full{display:grid;justify-items:center;gap:10px;text-align:center}
+.cg-full h3{font-size:23px}.cg-full-t{font-size:17px;font-weight:700}
+.cg-ex{max-width:100%;height:auto}
+.cg-note{color:var(--mute);font-size:15px}
+.cg-sc{position:relative}.cg-sc .cg-let{position:absolute;top:14px;left:14px}.cg-sc h3{padding:3px 40px}
+.cg-extra{display:grid;gap:10px}.cg-extra p{display:flex;align-items:center;gap:12px;font-weight:700}.cg-extra svg{flex:none}
+.cg-num{color:var(--gold);font-size:22px}
+.cg-rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cg-rank li{display:flex;gap:12px;border-top:1px solid var(--line);padding-top:6px}.cg-rank b{width:96px;flex:none}
+.bsheet .cg-card{min-height:0}
+@media (prefers-reduced-motion:reduce){.cg-stage{animation:none}}
