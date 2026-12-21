@@ -62,7 +62,7 @@ function CardView({ c, onRuin, solo }: { c: Card; onRuin?: boolean; solo: boolea
         <h2>{c.name}</h2>
         <div className="cg-shape-big"><ShapeArt shape={c.shape} t="monstruo" cell={44} /></div>
         {solo
-          ? <p>Empezá en la esquina de <b>{c.corner}</b> y recorré el borde {izq ? 'en el sentido del reloj' : 'al revés del reloj'}. Dibujala en el primer lugar donde entre, <b>sin girarla</b>. Si no entra, probá un espacio más adentro.</p>
+          ? <p>Empezá en la esquina de <b>{c.corner}</b> y recorré el borde {izq ? 'en el sentido del reloj' : 'al revés del reloj'}. Dibujala en el primer lugar donde entre, <b>sin girarla</b>. Si no entra, probá un espacio más adentro; si no hay lugar, ignorala.</p>
           : <><p className="cg-pass"><span aria-hidden="true">{izq ? '↻' : '↺'}</span> Pasen el mapa al de su <b>{izq ? 'izquierda' : 'derecha'}</b></p>
             <p>Dibujen los monstruos donde más molesten y devuelvan el mapa. Si no entran, va un cuadrado solo.</p></>}
       </div>
