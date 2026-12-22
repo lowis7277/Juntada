@@ -10,9 +10,11 @@ Fuente: wiki oficial (wiki.bloodontheclocktower.com: Trouble_Brewing, Rules_Expl
 - **De 5 a 15 jugadores** más el Narrador. El Narrador escribe los nombres en el orden de la ronda; la app los recuerda para la próxima.
 - **Repartir pasando el celu:** cada uno mantiene apretado para ver su personaje (el Borracho ve su Aldeano), suelta y lo pasa al siguiente. La pantalla de reparto no muestra nada del libro; para salir, el Narrador la mantiene apretada.
 - **Hoja de personajes impresa** que circula en la mesa (print & play aparte, uso personal). Las fichas para una bolsa se descartaron.
-- **De noche:** el despertado le señala al Narrador; el Narrador lo marca y le muestra la info dando vuelta la pantalla, en grande.
-- **Votos a mano alzada:** el Narrador gira la mano en persona desde el de al lado del nominado hasta el nominado, y al final toca a los que votaron. Nada de marcar de a uno ni aguja automática.
-- **Cazador:** cualquiera puede decir que dispara; el Narrador lo carga y la app resuelve si funciona. Solo gasta el disparo el que cree ser el Cazador.
+- **De noche:** el despertado le señala al Narrador; el Narrador lo marca y **le contesta con gestos** (dedos, asentir o negar, señalar). La app le dice al Narrador qué gesto hacer; no se da vuelta el celu (cambio del 2026-12-22). Los personajes se señalan en la hoja impresa, y hay un botón optativo que muestra solo el dibujo. El Espía sí mira el libro en el celu.
+- **La noche en una sola pantalla (2026-12-22, después de jugarlo):** Lowis se detenía mucho buscando y marcando, y el Demonio tenía dos pantallas distintas. Ahora la noche va en pantalla completa, un personaje a la vez, con todos los nombres en botones grandes siempre en el mismo lugar. Debajo de cada nombre va su personaje (los malos en rojo). Un toque elige y sigue solo, sin «Listo»; hay deshacer. Con el Demonio muere el que se toca; solo frena si pasa algo raro (Monje, Soldado, Alcalde, veneno, ya muerto o se elige a sí mismo).
+- **El día se habla (2026-12-22, después de jugarlo):** anotar quién nomina, a quién y quiénes votan era muy lento. La app no lo anota más: al terminar el día pregunta a quién ejecutaron (o a nadie), con un toque, y arranca la noche. Se puede deshacer desde la noche. Solo pide confirmar si con eso termina la partida. La Virgen, el Mayordomo y el voto de los muertos los lleva el Narrador, con recordatorios escondidos en la pantalla del día.
+- **Cazador:** el botón aparece solo si hay un Cazador de verdad, vivo y con el disparo sin usar. Si otro lo farolea, la app no se entera (2026-12-22).
+- **El día en una sola pantalla (2026-12-22):** sin pestañas: el libro a la vista (con «Tapar el libro» por si el celu queda en la mesa), los votos que hacen falta en el centro y «Terminar el día» siempre abajo. Se sacaron los botones «Gana el bueno» y «Gana el malo».
 
 ## Dudas abiertas
 

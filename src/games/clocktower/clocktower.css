@@ -26,19 +26,6 @@
 .ct-hidden small{font-weight:600;color:var(--mute)}
 
 /* la ronda */
-.ct-round{position:relative;width:100%;max-width:360px;aspect-ratio:1;margin:6px auto 12px}
-.ct-seat{position:absolute;transform:translate(-50%,-50%);width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;color:var(--ink);font:inherit;padding:2px;border-radius:12px;cursor:default}
-.ct-seat:not(:disabled){cursor:pointer}
-.ct-seat.on{background:#3a2b10;outline:2px solid var(--gold)}
-.ct-seat-n{font-size:12px;font-weight:800;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-seat.me .ct-seat-n{color:var(--gold)}
-.ct-seat.dead .ct-seat-n{text-decoration:line-through;color:var(--mute)}
-.ct-seat-v{font-size:10px;color:var(--gold)}
-.ct-seat-c{font-size:10px;font-weight:800;line-height:1.1;background:var(--ct-parch);color:var(--ct-ink);border-radius:6px;padding:1px 4px}
-.ct-seat-c.k-esbirro,.ct-seat-c.k-demonio{background:#5a161c;color:#fff}
-.ct-seat-m{font-size:9px;color:#ffb0b4;line-height:1.1}
-.ct-round-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);font-size:12px;width:40%;pointer-events:none}
-.ct-round-c b{display:block;font-family:"Lilita One";font-size:20px;color:var(--ink)}
 
 /* armado */
 .ct-kind{margin-top:10px}
@@ -55,10 +42,6 @@
 .ct-counts div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 2px;font-size:11.5px}
 .ct-counts b{display:block;font-family:"Lilita One";font-size:20px}
 .ct-counts .k-esbirro b,.ct-counts .k-demonio b{color:var(--ct-evil)}
-.ct-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
-.ct-picks.small{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ct-pick{display:flex;align-items:center;gap:6px;min-height:46px;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
-.ct-pick.on{border-color:var(--gold);background:#3a2b10;color:var(--gold)}
 
 /* noche del Narrador */
 .ct-steps{list-style:none;margin:0 0 10px;padding:0}
@@ -90,19 +73,6 @@
 .ct-answer small{display:block;font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
 
 /* día */
-.ct-dawn{font-weight:700}
-.ct-ghost{background:rgba(155,123,232,.15);border:1px solid rgba(155,123,232,.5);border-radius:14px;padding:10px 12px;font-weight:700;margin:0 0 12px}
-.ct-votes-h{font-size:14px}
-.ct-nom{margin-top:10px;padding:12px;border-radius:14px;border:2px solid var(--ct-blood);background:linear-gradient(160deg,#3a1218,#1a0d14)}
-.ct-nom h3{margin:0}
-.ct-meter{height:10px;border-radius:999px;background:#0006;overflow:hidden;margin:8px 0}
-.ct-meter i{display:block;height:100%;background:var(--ct-blood);transition:width .3s var(--ease-out)}
-.ct-vl{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
-.ct-vl span{padding:3px 8px;border-radius:9px;background:var(--panel2);font-size:12.5px;font-weight:700;color:var(--mute)}
-.ct-vl span.y{background:#7e1a22;color:#fff}
-.ct-vl span.n{color:var(--ink)}
-.ct-past{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
-.ct-myvote{border-color:var(--ct-blood)}
 .ct-notes ul{list-style:none;margin:0 0 8px;padding:0}
 .ct-notes li{padding:6px 0;border-bottom:1px solid var(--line)}
 .ct-notes li small{color:var(--mute);font-weight:700}
@@ -135,7 +105,6 @@
 .ct-show-t .ct-big{font-size:110px}
 .ct-show small{color:var(--mute)}
 .ct-handnote{margin:8px 0 0;font-weight:700}
-.ct-tally-box{margin-top:6px}
 .ct-rolehold{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:2px solid var(--line);background:var(--deep);color:var(--ink);font:inherit;font-weight:800;font-size:11px;line-height:1.15;text-align:left;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;position:relative;overflow:hidden}
 .ct-rolehold .ring{display:none}
 .ct-rolehold.held{border-color:var(--gold)}
@@ -180,3 +149,44 @@
 .ct-show-grim{justify-content:flex-start;gap:8px;overflow:auto}
 .ct-show-grim h2{margin:4px 0 0;font-family:"Lilita One";color:var(--gold)}
 .ct-show-grim .ct-grim{max-width:min(420px,94vw)}
+/* La noche en pantalla completa */
+.ct-now{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#120a1a;color:var(--ink);overflow:auto}
+.ct-now-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mute);font-weight:800;font-size:14px}
+.ct-now-bar .btn,.ct-now-foot .btn{width:auto;flex:none}
+.ct-now .ct-cur{flex:1;display:flex;flex-direction:column;gap:10px;margin:0;font-size:17px}
+.ct-now .ct-cur p{margin:0}.ct-now h2{margin:0;font-size:27px;line-height:1.1}
+.ct-now-who{font-size:18px;color:var(--mute)}.ct-now-who b{color:var(--gold);font-size:23px}
+.ct-now .ct-sug{font-size:20px}.ct-now-end{justify-content:center;text-align:center}
+.ct-now-foot{display:flex;gap:8px}
+.ct-now-foot .btn{flex:1 1 0;min-width:0;white-space:normal}.ct-now-bar .btn,.ct-now-foot .btn{min-height:44px;padding:5px 10px;font-size:13.5px;line-height:1.15}
+.ct-grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(46px,auto);align-content:stretch;gap:7px}
+.ct-grid button{min-width:0;padding:3px 6px;border:2px solid #4b3560;border-radius:14px;background:#2a1a3a;color:var(--ink);font:inherit;font-weight:900;font-size:19px;line-height:1.05;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
+.ct-grid button:active,.ct-grid button.on{background:var(--gold);border-color:var(--gold);color:#1b1206}
+.ct-grid button.dead{color:var(--mute);background:transparent}.ct-grid button:disabled{opacity:.3}
+.ct-grid .wide{grid-column:1/-1}
+.ct-gest{display:grid;justify-items:center;gap:6px;text-align:center;padding:18px 14px;border-radius:18px;background:#2a1a3a;border:2px solid #4b3560}
+.ct-gest>span{font-size:52px;line-height:1}.ct-gest>b{font:400 38px/1.05 "Lilita One",system-ui,sans-serif;color:var(--gold);overflow-wrap:anywhere}
+.ct-gest p{font-size:18px;font-weight:700}.ct-gest strong{white-space:nowrap}
+.ct-show-ch{display:grid;justify-items:center;gap:6px;font-size:24px}
+.ct-grid button small{display:block;margin-top:2px;font-size:13px;font-weight:700;line-height:1.1;color:#c9b8dc}
+.ct-grid button small.evil{color:#ff9a8a}.ct-grid button.on small,.ct-grid button:active small{color:#1b1206}
+/* El día: un solo tablero, con luz de mañana */
+.clock.is-day{background:radial-gradient(85% 250px at 50% 260px,#5e3a16 0,transparent 100%);margin:0 -16px;padding:0 16px}
+.ct-dawn{display:flex;align-items:center;gap:12px;font-size:19px;line-height:1.2}.ct-dawn>span{font-size:30px}.ct-dawn b{color:var(--gold)}
+.is-day .ct-grim{max-width:none;background:radial-gradient(circle at 50% 45%,#6b4526 0,#4a2e1a 55%,#33200f 72%,transparent 73%),radial-gradient(circle,#9a6c3a 0,#5c3d1e 74%,transparent 75%);margin:10px auto}
+.ct-need{display:block;font:400 46px/1 "Lilita One",system-ui,sans-serif;color:var(--gold)}
+.ct-g-c0 b.ct-need{font-size:46px;line-height:1;color:var(--gold)}
+.is-day .ct-g-c0{font-size:14px;font-weight:800;line-height:1.2;color:var(--ink)}.ct-g-c0 small{display:block;margin-top:4px;color:#e0cba8}
+.ct-cover{display:grid;justify-items:center;align-content:center;gap:18px;width:100%;min-height:240px;margin:12px 0;border:2px dashed #9a6c3a;border-radius:22px;background:#33200f;color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+.ct-cover-v small{display:block;color:#e0cba8}.ct-cover u{color:var(--gold)}
+.ct-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;margin:6px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+.ct-bar .btn{flex:1 1 0;margin:0;white-space:normal;line-height:1.1}.ct-bar .btn.ghost{background:var(--panel2)}
+.ct-remind{margin:10px 0 16px}.ct-remind ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ct-remind li{display:flex;gap:10px;font-size:15px;line-height:1.35}.ct-remind li>span{flex:none;width:26px;font-size:20px;line-height:1.1;text-align:center}
+.ct-dawn .ct-link{flex:none;margin-left:auto;min-height:44px;font-size:14px}
+.ct-bar .btn{font-size:17px;padding:10px 8px}
+/* Con muchos, la mesa se estira para que no se tapen los de los costados */
+.ct-grim.tiny{aspect-ratio:1/1.17;background:radial-gradient(ellipse at 50% 50%,#3b1f2a 0,#24121b 50%,#140a10 67%,transparent 67.5%),radial-gradient(ellipse,#6b4a2a 0,#3a2614 70%,transparent 71%)}
+.is-day .ct-grim.tiny{background:radial-gradient(ellipse at 50% 50%,#6b4526 0,#4a2e1a 50%,#33200f 67%,transparent 67.5%),radial-gradient(ellipse,#9a6c3a 0,#5c3d1e 70%,transparent 71%)}
+.ct-g-m{position:absolute;left:50%;top:-4px;margin-left:10px;gap:0}.ct-g-m i+i{margin-left:-5px}
+.ct-grim.tiny .ct-g-m i{width:16px;height:16px;font-size:10px}

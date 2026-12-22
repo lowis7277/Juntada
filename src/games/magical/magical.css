@@ -1,0 +1,22 @@
+/* Magical Athlete: números y botones grandes, para tocar sin mirar mucho. */
+.ma-bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);margin:-14px -16px 0;padding:10px 16px}
+.ma-bar-t{flex:1;display:grid;gap:3px}.ma-bar-t>b{font:400 21px/1.05 "Lilita One",system-ui,sans-serif}.ma-bar-t small{color:var(--mute);font-weight:800;font-size:14px}
+.ma-q{font-size:20px}.ma-p{color:var(--mute);margin-top:8px}.ma .ma-gap{margin-top:12px}
+.c0{--c:#7ec8e3}.c1{--c:#f5c451}.c2{--c:#9ed67f}.c3{--c:#f29b6b}.c4{--c:#e59ac4}.c5{--c:#b9a6ee}
+.ma-names,.ma-rows,.ma-rank{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:8px}
+.ma-names li{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 14px;border-left:8px solid var(--c);border-radius:var(--r-sm);background:var(--deep)}
+.ma-add{display:flex;gap:8px}.ma-add .inp{flex:1;min-width:0}.ma-add .btn{width:auto;flex:none;padding-inline:18px}
+.ma-rows li{display:flex;align-items:stretch;height:75px;border-radius:var(--r-lg);overflow:hidden;background:var(--c);color:#13303a}
+.ma-pm{width:84px;flex:none;border:0;background:rgba(19,48,58,.16);color:inherit;font:400 42px/1 "Lilita One",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.ma-pm:active{background:rgba(19,48,58,.34)}.ma-pm:disabled{opacity:.3;cursor:default}
+.ma-who{flex:1;min-width:0;display:grid;place-content:center;justify-items:center}
+.ma-who b{max-width:100%;font-size:16px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.ma-who em{font:400 38px/1 "Lilita One",system-ui,sans-serif;animation:ma-pop .2s ease-out}
+@keyframes ma-pop{from{transform:scale(1.35)}}
+.ma-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ma-pick button{min-height:50px;min-width:0;overflow-wrap:anywhere;border:3px solid var(--c,var(--line));border-radius:var(--r-sm);background:transparent;color:var(--ink);font:inherit;font-weight:900;cursor:pointer}
+.ma-pick button.on{background:var(--c,var(--panel2));color:#13303a}.ma-pick button.none.on{color:var(--ink)}
+.ma-win{font-size:32px;line-height:1.1;text-align:center;margin:18px 0 6px}
+.ma-rank li{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 18px;border-radius:var(--r-lg);background:var(--c);color:#13303a}
+.ma-rank span,.ma-rank em{font:400 24px/1 "Lilita One",system-ui,sans-serif}.ma-rank b{flex:1;font-size:19px}
+@media (prefers-reduced-motion:reduce){.ma-who em{animation:none}}

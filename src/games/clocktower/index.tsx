@@ -10,8 +10,8 @@ function Rules() {
       <li><b>La app la usa solo el Narrador</b>, en su celu. Los jugadores no la necesitan. El Narrador no juega: entra solo a la sala y escribe los nombres en el orden de la ronda. Se juega de 5 a 15, más el Narrador.</li>
       <li><b>Para repartir</b>, el celu pasa de mano en mano: cada uno mantiene apretado para ver su personaje en secreto. Conviene tener impresa la hoja con los personajes para que circule en la mesa.</li>
       <li>Cada uno tiene un personaje secreto. <b>Bueno:</b> Aldeanos y Forasteros. <b>Malo:</b> Esbirros y el Demonio (Diablillo).</li>
-      <li><b>De noche</b> todos cierran los ojos. El Narrador despierta a cada personaje tocándole el hombro: le señala a quién elige y el Narrador le muestra la info dando vuelta su pantalla.</li>
-      <li><b>De día</b> se charla en voz alta. Los vivos nominan (una vez por día cada uno, y cada uno puede ser nominado una vez por día). Se vota a mano alzada: el Narrador gira la mano desde el de al lado del nominado hasta el nominado, y carga quiénes votaron. Hace falta la mitad de los vivos; el más votado va al patíbulo y se ejecuta al terminar el día. Con empate, nadie.</li>
+      <li><b>De noche</b> todos cierran los ojos. El Narrador despierta a cada personaje tocándole el hombro: le señala a quién elige y el Narrador le contesta con gestos.</li>
+      <li><b>De día</b> se charla en voz alta. Los vivos nominan (una vez por día cada uno, y cada uno puede ser nominado una vez por día). Se vota a mano alzada: el Narrador gira la mano desde el de al lado del nominado hasta el nominado. En la app no se anota nada de eso: al final del día se marca a quién ejecutaron. Hace falta la mitad de los vivos; el más votado va al patíbulo y se ejecuta al terminar el día. Con empate, nadie.</li>
       <li>Los muertos siguen jugando y hablando, pero no nominan y tienen <b>un solo voto</b> para el resto de la partida.</li>
       <li>Gana el bueno si muere el Demonio. Gana el malo si quedan 2 vivos.</li>
       <li>Borrachos y envenenados no tienen poder y no lo saben: lo que les dicen puede ser falso.</li>
@@ -42,11 +42,7 @@ function now(v: View, api: GameApi): NowLine | null {
     case 'setup': return { text: 'Escribí los nombres y elegí los personajes', me: true };
     case 'reveal': { const n = v.seats.filter((p) => v.grim?.shown[p]).length; return { text: `Pasá el celu: lo vieron ${n} de ${v.seats.length}`, me: true }; }
     case 'night': return { text: 'Llevá la noche paso a paso', tone: 'night', me: true };
-    case 'day': {
-      const open = v.noms.find((n) => n.open);
-      if (open) return { text: `Votación: ${nm(v, open.target)}`, tone: 'red', me: true };
-      return { text: v.block ? `En el patíbulo: ${nm(v, v.block)}` : 'A charlar y nominar' };
-    }
+    case 'day': return { text: 'A charlar, nominar y votar' };
     case 'done': return { text: v.winner === 'bueno' ? 'Ganó el bueno' : 'Ganó el malo' };
   }
 }
