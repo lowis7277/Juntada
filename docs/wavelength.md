@@ -4,8 +4,9 @@ Wavelength (Alex Hague, Justin Vickers y Wolfgang Warsch; Palm Court / CMYK). Na
 Reglas leídas en ultraboardgames.com/wavelength (resumen del reglamento, no el PDF oficial), el 2026-12-22.
 
 ## Decisiones
-- **Un solo celu** (`onePhone`): lo mira el que da la pista, tapa el blanco y queda en la mesa para mover la aguja. La pista se dice en voz alta y no se anota.
+- **Un solo celu** (`onePhone`): el que da la pista mantiene apretado para ver el blanco; al soltar se tapa y la aguja ya se puede mover, en la misma pantalla (Lowis, 2026-12-22: "Soy yo" y "Ya la dije" eran demasiados toques). La pista se dice en voz alta y no se anota.
 - **Tarjetas propias en castellano.** El celu recuerda las que ya salieron y las deja para el final.
+- **Tarjetas de los jugadores:** se escriben antes de empezar y quedan en el celu (`wavelength.own`). Las nuevas salen enseguida, mezcladas con las nuestras.
 - **Dos formas de jugar**, las dos del reglamento: todos juntos (7 tarjetas) y dos equipos (a 10).
 
 ## Reglas que lleva la app

@@ -24,7 +24,7 @@ export const wavelength: GameDef<State, View> = {
   create: (ids) => create(ids, store.get<string[]>(USED, [])),
   act: (st, pid, a, ctx) => {
     const ok = act(st, pid, a, ctx);
-    if (ok && a.t === 'given') store.set(USED, [...store.get<string[]>(USED, []).filter((x) => x !== keyOf(st.card)), keyOf(st.card)].slice(-120));
+    if (ok && a.t === 'set') store.set(USED, [...store.get<string[]>(USED, []).filter((x) => x !== keyOf(st.card)), keyOf(st.card)].slice(-400));
     return ok;
   },
   view: (st) => view(st),

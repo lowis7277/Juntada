@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS } from './cards';
-import { ROUNDS, act, bandOf, create, keyOf, view, type Action, type Side, type State } from './logic';
+import { CARDS, type Card } from './cards';
+import { ROUNDS, act, bandOf, buildDeck, clean, create, keyOf, view, type Action, type Side, type State } from './logic';
 
 const go = (st: State, a: Action) => act(st, 'a', a, { isHost: true });
 function game(teams = false) { const st = create(['a']); if (teams) go(st, { t: 'mode', teams }); go(st, { t: 'start' }); return st; }
 /** Una ronda con la aguja a `off` del centro. */
 function round(st: State, off: number, side: Side = 'left') {
   st.target = 50;
-  expect(go(st, { t: 'given', ti: st.ti })).toBe(true);
   expect(go(st, { t: 'set', dial: 50 + off, ti: st.ti })).toBe(true);
   if (st.teams) expect(go(st, { t: 'side', side, ti: st.ti })).toBe(true);
 }
@@ -26,34 +25,53 @@ describe('tarjetas', () => {
   });
 });
 
+describe('tarjetas propias', () => {
+  const own: Card[] = [['Mal mate', 'Mate perfecto'], ['Poco tío', 'Muy tío']];
+  it('las nuevas salen en la primera partida, mezcladas; las ya jugadas van al fondo', () => {
+    for (let i = 0; i < 20; i++) {
+      const deck = buildDeck(own, []);
+      expect(deck).toHaveLength(CARDS.length + 2);
+      for (const c of own) expect(deck.slice(0, ROUNDS)).toContain(c);
+      expect(buildDeck(own, own.map(keyOf)).slice(-2).map(keyOf).sort()).toEqual(own.map(keyOf).sort());
+    }
+  });
+  it('entran al empezar, y una mal formada se ignora', () => {
+    const st = create(['a']);
+    go(st, { t: 'start', own: [...own, ['', 'x'], ['solo'] as unknown as Card] });
+    expect(st.own).toEqual(own); expect(st.deck).toHaveLength(CARDS.length + 1);
+    expect(clean('  a |  b ')).toBe('a b');
+  });
+});
+
 describe('ronda', () => {
   it('4, 3, 2 o nada según la distancia, para los dos lados; en el borde, lo mejor', () => {
     expect([0, 3.5, 4, 10, 10.5, 16.5, 17].map((d) => bandOf(50 + d, 50))).toEqual([4, 4, 3, 3, 2, 2, 0]);
     expect([3.5, 10, 16.5, 17].map((d) => bandOf(50 - d, 50))).toEqual([4, 3, 2, 0]);
   });
-  it('el blanco no se ve mientras mueven la aguja', () => {
+  it('el blanco no se ve cuando elige lado el otro equipo', () => {
     const st = game(true);
     expect(view(st).target).toBe(st.target);
-    go(st, { t: 'given', ti: st.ti }); expect(view(st).target).toBeNull();
     go(st, { t: 'set', dial: 20, ti: st.ti }); expect(view(st).target).toBeNull();
     go(st, { t: 'side', side: 'left', ti: st.ti }); expect(view(st).target).toBe(st.target);
   });
-  it('cambiar la tarjeta no mueve el blanco; volver a mirar tampoco', () => {
-    const st = game(); const t = st.target, c = st.card;
+  it('cambiar la tarjeta no mueve el blanco; volver a la aguja tampoco', () => {
+    const st = game(true); const t = st.target, c = st.card;
     go(st, { t: 'swap', ti: st.ti }); expect([st.target, st.card === c]).toEqual([t, false]);
-    go(st, { t: 'given', ti: st.ti }); go(st, { t: 'back', ti: st.ti }); expect([st.phase, st.target]).toEqual(['clue', t]);
+    go(st, { t: 'set', dial: 30, ti: st.ti }); go(st, { t: 'back', ti: st.ti });
+    expect([st.phase, st.target, st.dial, view(st).moved]).toEqual(['guess', t, 30, true]);
+    expect(go(st, { t: 'swap', ti: st.ti })).toBe(false);
   });
   it('un doble toque no cuenta dos veces, y una aguja imposible no vale', () => {
     const st = game(); const ti = st.ti;
-    go(st, { t: 'given', ti }); expect(go(st, { t: 'given', ti })).toBe(false);
-    for (const dial of [-1, 101, NaN]) expect(go(st, { t: 'set', dial, ti: st.ti })).toBe(false);
+    for (const dial of [-1, 101, NaN]) expect(go(st, { t: 'set', dial, ti })).toBe(false);
+    go(st, { t: 'set', dial: 5, ti }); expect(go(st, { t: 'set', dial: 5, ti })).toBe(false);
   });
 });
 
 describe('todos juntos', () => {
   it('7 tarjetas y termina', () => {
     const st = game();
-    for (let i = 0; i < ROUNDS; i++) { expect(st.phase).toBe('clue'); round(st, 6); next(st); }
+    for (let i = 0; i < ROUNDS; i++) { expect(st.phase).toBe('guess'); round(st, 6); next(st); }
     expect([st.phase, st.score[0], st.round]).toEqual(['done', 21, 7]);
   });
   it('el centro vale 3 y suma una tarjeta, también en la última', () => {
