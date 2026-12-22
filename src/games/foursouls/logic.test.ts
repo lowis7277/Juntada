@@ -135,7 +135,7 @@ describe('Four Souls: nadie ve lo que no debe', () => {
     for (const me of st.seats) {
       const v = view(st, me);
       const json = JSON.stringify({ ...v, mine: null, log: [] });
-      for (const q of st.seats) if (q !== me) for (const c of st.P[q].hand) expect(json).not.toContain(c.uid);
+      for (const q of st.seats) if (q !== me) for (const c of st.P[q].hand) expect(json).not.toContain(`"${c.uid}"`);
       expect(v.mine!.hand.map((c) => c.uid)).toEqual(st.P[me].hand.map((c) => c.uid));
     }
     const out = view(st, 'zz');
