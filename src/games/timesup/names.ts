@@ -1,5 +1,5 @@
 // Los personajes de Time's Up: elección propia, pensada para una mesa argentina de edades mezcladas.
-// Regla (Lowis, 2026-12-22): alguien concreto y que conozca casi cualquiera. Nada genérico ("un guitarrista") ni de nicho.
+// Regla (Lowis, 2026-12-22): alguien concreto y que conozca casi cualquiera. Nada genérico ("un guitarrista") ni de nicho. De deportes, solo los súper conocidos (Messi, Maradona).
 const FICTION = `
 Shrek, Burro, Homero Simpson, Bart Simpson, Marge Simpson, El señor Burns, Bob Esponja, Patricio Estrella, Calamardo, Don Cangrejo, Batman, Robin,
 El Guasón, Superman, La Mujer Maravilla, El Hombre Araña, Hulk, Iron Man, Thor, Capitán América, Gatúbela, Wolverine, Deadpool, Aquaman, Harry Potter,
@@ -22,9 +22,8 @@ El Monstruo de las Galletas, La rana René, Alf, Heidi, Betty Boop, Stitch, Anna
 Pepe Argento, Moni Argento, Ronald McDonald, Los Power Rangers
 `;
 const REAL = `
-Messi, Maradona, Pelé, Cristiano Ronaldo, Neymar, Riquelme, El Dibu Martínez, Scaloni, Mbappé, Ronaldinho, Zidane, Manu Ginóbili, Michael Jordan,
-Usain Bolt, Rafael Nadal, Roger Federer, Del Potro, Gabriela Sabatini, Lucha Aymar, Fangio, Colapinto, Mike Tyson, Muhammad Ali, Serena Williams,
-Michael Jackson, Elvis Presley, Freddie Mercury, Madonna, Shakira, Lady Gaga, Bad Bunny, Taylor Swift, Beyoncé, Rihanna, John Lennon, Bob Marley,
+Messi, Maradona, Pelé, Cristiano Ronaldo, Neymar, El Dibu Martínez, Michael Jordan,
+Mike Tyson, Michael Jackson, Elvis Presley, Freddie Mercury, Madonna, Shakira, Lady Gaga, Bad Bunny, Taylor Swift, Beyoncé, Rihanna, John Lennon, Bob Marley,
 Mick Jagger, Luis Miguel, Ricky Martin, Ricardo Arjona, Karol G, Daddy Yankee, Britney Spears, Charly García, Luis Alberto Spinetta, Gustavo Cerati,
 Fito Páez, Mercedes Sosa, Carlos Gardel, Sandro, La Mona Jiménez, El Potro Rodrigo, Gilda, Palito Ortega, El Indio Solari, Lali Espósito, Tini, Duki, Bizarrap,
 María Becerra, León Gieco, Los Pimpinela, Abel Pintos, Mirtha Legrand, Susana Giménez, Moria Casán, Marcelo Tinelli, Guillermo Francella,
@@ -34,8 +33,7 @@ Marilyn Monroe, Leonardo DiCaprio, Brad Pitt, Angelina Jolie, Arnold Schwarzeneg
 Tom Cruise, Johnny Depp, Jim Carrey, La Roca Johnson, Cantinflas, Walt Disney, Einstein, Isaac Newton, Galileo Galilei, Marie Curie, Charles Darwin,
 Stephen Hawking, Leonardo da Vinci, Picasso, Van Gogh, Frida Kahlo, Salvador Dalí, Mozart, Beethoven, Shakespeare, Steve Jobs, Bill Gates, Elon Musk,
 Neil Armstrong, Cleopatra, Tutankamón, Julio César, Napoleón, Cristóbal Colón, Juana de Arco, Gandhi, Nelson Mandela, Martin Luther King,
-La reina Isabel, Lady Di, La Gioconda, Adán y Eva, Noé, Moisés, Buda, Julián Álvarez, Di María, Batistuta, Caniggia, Carlos Tevez, Marcelo Gallardo,
-El Kun Agüero, David Beckham, La Sole, Los Beatles, Paul McCartney, Elton John, Justin Bieber, Eminem, Ed Sheeran, Adele, Billie Eilish,
+La reina Isabel, Lady Di, La Gioconda, Adán y Eva, Noé, Moisés, Buda, La Sole, Los Beatles, Paul McCartney, Elton John, Justin Bieber, Eminem, Ed Sheeran, Adele, Billie Eilish,
 Enrique Iglesias, Julio Iglesias, Chayanne, Andrés Calamaro, Karina la Princesita, Cacho Castaña, Emilia Mernes, Nicki Nicole, Wanda Nara,
 La China Suárez, Pampita, Darío Barassi, Santiago del Moro, Lizy Tagliani, Florencia Peña, Luli Pampín, Keanu Reeves, Chuck Norris, Donald Trump,
 Barack Obama, Fidel Castro, Mark Zuckerberg, MrBeast
