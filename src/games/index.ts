@@ -11,8 +11,9 @@ import { clocktower } from './clocktower';
 import { cartografos } from './cartografos';
 import { justone } from './justone';
 import { magical } from './magical';
+import { timesup } from './timesup';
 import { wavelength } from './wavelength';
 
-export const GAME_LIST: GameDef[] = [pescador, crown, truco, lobos, hilt, deepregrets, foursouls, clocktower, cartografos, magical, justone, wavelength];
+export const GAME_LIST: GameDef[] = [pescador, crown, truco, lobos, hilt, deepregrets, foursouls, clocktower, cartografos, magical, justone, wavelength, timesup];
 
 export const GAMES: Record<string, GameDef> = Object.fromEntries(GAME_LIST.map((g) => [g.id, g]));
