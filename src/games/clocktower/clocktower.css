@@ -26,19 +26,6 @@
 .ct-hidden small{font-weight:600;color:var(--mute)}
 
 /* la ronda */
-.ct-round{position:relative;width:100%;max-width:360px;aspect-ratio:1;margin:6px auto 12px}
-.ct-seat{position:absolute;transform:translate(-50%,-50%);width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;color:var(--ink);font:inherit;padding:2px;border-radius:12px;cursor:default}
-.ct-seat:not(:disabled){cursor:pointer}
-.ct-seat.on{background:#3a2b10;outline:2px solid var(--gold)}
-.ct-seat-n{font-size:12px;font-weight:800;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-seat.me .ct-seat-n{color:var(--gold)}
-.ct-seat.dead .ct-seat-n{text-decoration:line-through;color:var(--mute)}
-.ct-seat-v{font-size:10px;color:var(--gold)}
-.ct-seat-c{font-size:10px;font-weight:800;line-height:1.1;background:var(--ct-parch);color:var(--ct-ink);border-radius:6px;padding:1px 4px}
-.ct-seat-c.k-esbirro,.ct-seat-c.k-demonio{background:#5a161c;color:#fff}
-.ct-seat-m{font-size:9px;color:#ffb0b4;line-height:1.1}
-.ct-round-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);font-size:12px;width:40%;pointer-events:none}
-.ct-round-c b{display:block;font-family:"Lilita One";font-size:20px;color:var(--ink)}
 
 /* armado */
 .ct-kind{margin-top:10px}
@@ -92,16 +79,12 @@
 /* día */
 .ct-dawn{font-weight:700}
 .ct-ghost{background:rgba(155,123,232,.15);border:1px solid rgba(155,123,232,.5);border-radius:14px;padding:10px 12px;font-weight:700;margin:0 0 12px}
-.ct-votes-h{font-size:14px}
-.ct-nom{margin-top:10px;padding:12px;border-radius:14px;border:2px solid var(--ct-blood);background:linear-gradient(160deg,#3a1218,#1a0d14)}
-.ct-nom h3{margin:0}
 .ct-meter{height:10px;border-radius:999px;background:#0006;overflow:hidden;margin:8px 0}
 .ct-meter i{display:block;height:100%;background:var(--ct-blood);transition:width .3s var(--ease-out)}
 .ct-vl{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 .ct-vl span{padding:3px 8px;border-radius:9px;background:var(--panel2);font-size:12.5px;font-weight:700;color:var(--mute)}
 .ct-vl span.y{background:#7e1a22;color:#fff}
 .ct-vl span.n{color:var(--ink)}
-.ct-past{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
 .ct-myvote{border-color:var(--ct-blood)}
 .ct-notes ul{list-style:none;margin:0 0 8px;padding:0}
 .ct-notes li{padding:6px 0;border-bottom:1px solid var(--line)}
@@ -135,7 +118,6 @@
 .ct-show-t .ct-big{font-size:110px}
 .ct-show small{color:var(--mute)}
 .ct-handnote{margin:8px 0 0;font-weight:700}
-.ct-tally-box{margin-top:6px}
 .ct-rolehold{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:2px solid var(--line);background:var(--deep);color:var(--ink);font:inherit;font-weight:800;font-size:11px;line-height:1.15;text-align:left;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;position:relative;overflow:hidden}
 .ct-rolehold .ring{display:none}
 .ct-rolehold.held{border-color:var(--gold)}
@@ -201,3 +183,5 @@
 .ct-show-ch{display:grid;justify-items:center;gap:6px;font-size:24px}
 .ct-grid button small{display:block;margin-top:2px;font-size:13px;font-weight:700;line-height:1.1;color:#c9b8dc}
 .ct-grid button small.evil{color:#ff9a8a}.ct-grid button.on small,.ct-grid button:active small{color:#1b1206}
+.ct-votes p{margin:0 0 6px}.ct-remind p{margin:0 0 12px}.ct-remind .btn{margin-top:6px}
+.ct-day-btns{display:grid;gap:12px;margin:12px 0}
