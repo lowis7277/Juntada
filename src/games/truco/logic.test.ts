@@ -51,10 +51,11 @@ describe('armado', () => {
   });
   it('nadie ve las cartas del otro', () => {
     const st = game(4);
-    const [a, b] = st.seats;
+    const [a, ...others] = st.seats;
     const v = view(st, a, no);
     expect(v.hand!.mine).toEqual(st.hand!.cards[a]);
-    expect(JSON.stringify(v)).not.toContain(st.hand!.cards[b][0]);
+    // Con comillas: si no, "1-copa" aparece adentro de "11-copa".
+    for (const p of others) for (const c of st.hand!.cards[p]) expect(JSON.stringify(v)).not.toContain(`"${c}"`);
   });
 });
 
