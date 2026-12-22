@@ -9,7 +9,8 @@ import { pescador } from './pescador';
 import { truco } from './truco';
 import { clocktower } from './clocktower';
 import { cartografos } from './cartografos';
+import { magical } from './magical';
 
-export const GAME_LIST: GameDef[] = [pescador, crown, truco, lobos, hilt, deepregrets, foursouls, clocktower, cartografos];
+export const GAME_LIST: GameDef[] = [pescador, crown, truco, lobos, hilt, deepregrets, foursouls, clocktower, cartografos, magical];
 
 export const GAMES: Record<string, GameDef> = Object.fromEntries(GAME_LIST.map((g) => [g.id, g]));
