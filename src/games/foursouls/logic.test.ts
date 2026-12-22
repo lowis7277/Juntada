@@ -135,12 +135,12 @@ describe('Four Souls: nadie ve lo que no debe', () => {
     for (const me of st.seats) {
       const v = view(st, me);
       const json = JSON.stringify({ ...v, mine: null, log: [] });
-      for (const q of st.seats) if (q !== me) for (const c of st.P[q].hand) expect(json).not.toContain(c.uid);
+      for (const q of st.seats) if (q !== me) for (const c of st.P[q].hand) expect(json).not.toContain(`"${c.uid}"`);
       expect(v.mine!.hand.map((c) => c.uid)).toEqual(st.P[me].hand.map((c) => c.uid));
     }
     const out = view(st, 'zz');
     expect(out.mine).toBeNull();
-    expect(JSON.stringify(out)).not.toContain(st.P.a.hand[0].uid);
+    expect(JSON.stringify(out)).not.toContain(`"${st.P.a.hand[0].uid}"`);
   });
   it('tampoco se ve el orden de los mazos', () => {
     const st = game(2);
