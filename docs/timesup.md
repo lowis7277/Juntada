@@ -7,6 +7,7 @@ Reglas leídas en ultraboardgames.com/times-up (resumen del reglamento) y Wikipe
 - **Un solo celu** (`onePhone`) que pasa de mano en mano: mazo, reloj y tanteador.
 - **Pocos toques:** la pantalla que muestra lo que sacó un equipo es la misma desde la que arranca el siguiente.
 - **Personajes propios en castellano**, y los jugadores pueden sumar los suyos (`timesup.own`). El celu deja para el final los que ya salieron.
+- **Criterio de la lista (Lowis, 2026-12-22):** alguien concreto y que conozca casi cualquiera. Nada genérico ("un guitarrista de rock") ni demasiado específico.
 - Se elige: 2 a 4 equipos, 20/30/40 personajes, 30/45/60 segundos. El original usa 40 y 30 segundos.
 
 ## Reglas que lleva la app

@@ -13,8 +13,9 @@ const ring = (st: State) => { now = st.deadline; expect(tick(st, now)).toBe(true
 const held = (st: State) => [...st.deck, ...st.aside, ...st.got.map((g) => g.name), ...(st.last ? [st.last.name] : [])].sort();
 
 describe('personajes', () => {
-  it('son más de 350, distintos y entran en la pantalla', () => {
+  it('son más de 350, distintos, ninguno genérico, y entran en la pantalla', () => {
     expect(NAMES.length).toBeGreaterThan(350);
+    expect(NAMES.filter((n) => /^Una? /.test(n))).toEqual([]);
     const low = NAMES.map((n) => n.toLowerCase());
     expect(low.filter((n, i) => low.indexOf(n) !== i)).toEqual([]);
     expect(NAMES.filter((n) => n.length > MAXLEN || clean(n) !== n)).toEqual([]);
