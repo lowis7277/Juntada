@@ -107,8 +107,7 @@ export type Action =
   | { t: 'slay'; by: PlayerId; target: PlayerId; asDemon?: boolean }
   /** Termina el día: a quién ejecutaron (null, a nadie). Lo demás del día se habla en la mesa. */
   | { t: 'endDay'; pid: PlayerId | null }
-  | { t: 'grim'; pid: PlayerId; op: GrimOp }
-  | { t: 'win'; team: Team };
+  | { t: 'grim'; pid: PlayerId; op: GrimOp };
 
 // ---------- utilidades ----------
 let rnd = () => Math.random();
@@ -604,9 +603,6 @@ export function act(st: State, p: PlayerId, a: Action, _ctx: { isHost: boolean }
       bump(st, 'grim');
       return true;
     }
-    case 'win':
-      if ((st.phase !== 'night' && st.phase !== 'day')) return false;
-      end(st, a.team, `El Narrador da por terminada la partida: gana el ${a.team}.`); return true;
   }
   return false;
 }
