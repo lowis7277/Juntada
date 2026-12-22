@@ -358,17 +358,11 @@ function PickGrid({ view, n = 1, notSelf, nobody, onDone }: { view: View; n?: nu
   };
   return (
     <div className="ct-grid" style={{ maxHeight: (Math.ceil(rows.length / 2) + (nobody ? 1 : 0)) * 98 }}>
-      {rows.map((r) => <button key={r.pid} className={`${sel.includes(r.pid) ? 'on' : ''} ${r.alive ? '' : 'dead'}`} disabled={r.pid === notSelf} onClick={() => tap(r.pid)}>{!r.alive && <span aria-label="muerto">💀 </span>}{nameOf(r.pid)}</button>)}
+      {rows.map((r) => <button key={r.pid} className={`${sel.includes(r.pid) ? 'on' : ''} ${r.alive ? '' : 'dead'}`} disabled={r.pid === notSelf} onClick={() => tap(r.pid)}>{!r.alive && <span aria-label="muerto">💀 </span>}{nameOf(r.pid)}<small className={evilK(CHARS[r.char].kind) ? 'evil' : ''}>{CHARS[r.char].icon} {CHARS[r.char].name}{r.drunkAs && ` (cree ${CHARS[r.drunkAs].name})`}</small></button>)}
       {nobody && <button className="wide" onClick={() => ready && onDone([])}>Nadie</button>}
     </div>
   );
 }
-
-const HOW: Partial<Record<Step['key'], string>> = {
-  esbirros: 'Despertá a los Esbirros juntos: se ven entre ellos y les mostrás quién es el Demonio.',
-  demonio: 'Despertá al Demonio: le mostrás sus Esbirros y 3 personajes que no están en juego.',
-  espia: 'Despertá al Espía y mostrale el libro: se abre en grande y solo para mirar.',
-};
 
 function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: number }) {
   const g = view.grim!;
@@ -386,9 +380,10 @@ function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: numb
     const shown: Info | null = s.key === 'esbirros' ? { k: 'minions', demon, minions } : s.key === 'demonio' ? { k: 'demon', minions, bluffs: g.bluffs } : null;
     const wake = s.key === 'esbirros' ? minions : s.key === 'demonio' ? [demon] : [s.pid];
     return (
-      <div className="ct-cur"><p className="ct-now-who">Despertá a <b>{wake.map(nameOf).join(', ').replace(/, ([^,]*)$/, ' y $1')}</b> · {s.key === 'esbirros' ? 'Esbirros' : s.key === 'demonio' ? 'Demonio' : s.label}</p>
-        <p>{HOW[s.key]}</p>{s.key === 'demonio' && <p className="muted">Para mentir: {g.bluffs.map((c) => CHARS[c].name).join(', ')}.</p>}
-        {shown ? <ShowButton info={shown} label="Mostrar" onDone={() => send(api, { t: 'info', step: i })} /> : <ShowGrim view={view} onDone={() => send(api, { t: 'info', step: i })} />}</div>
+      <div className="ct-cur"><p className="ct-now-who">Despertá a <b>{list(wake)}</b> · {s.key === 'esbirros' ? 'Esbirros' : s.key === 'demonio' ? 'Demonio' : s.label}</p>
+        {shown ? <><Gesture info={shown} /><Go onClick={() => send(api, { t: 'info', step: i })}>Listo</Go><ShowChars chars={charsOf(shown)} /></>
+          : <><p>Es el único que mira tu celu: mostrale el libro. Se abre en grande y solo para mirar.</p><ShowGrim view={view} onDone={() => send(api, { t: 'info', step: i })} /></>}
+      </div>
     );
   }
   // Elige alguien y todavía no eligió.
@@ -411,8 +406,8 @@ function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: numb
         {head}
         <h2>Eligió a {nameOf(s.picks![0])}</h2>
         <div className="ct-sug">{fmt(api, k.why)}</div>
-        {k.newImp && <p>El nuevo Diablillo es <b>{nameOf(k.newImp)}</b>: despertalo y mostrale que ahora es el Demonio.</p>}
-        <button className="btn" onClick={() => kill(k.victim)}>{k.victim ? `Muere ${nameOf(k.victim)}` : 'No muere nadie'}</button>
+        {k.newImp && <p>El nuevo Diablillo es <b>{nameOf(k.newImp)}</b>: despertalo y señalale el Diablillo en la hoja impresa.</p>}
+        <Go onClick={() => kill(k.victim)}>{k.victim ? `Muere ${nameOf(k.victim)}` : 'No muere nadie'}</Go>
         <button className="btn ghost" onClick={() => setOther(true)}>Que muera otro</button>
       </div>
     );
@@ -423,26 +418,53 @@ function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: numb
     <div className="ct-cur">
       {head}
       {s.picks && <p>Eligió a {s.picks.map((p) => nameOf(p)).join(' y ')}.</p>}
-      <div className="ct-sug"><InfoText info={info} /><small>{edit ? 'Cambiada por vos.' : sug?.truthful ? 'Es la verdadera.' : 'Propuesta falsa.'}</small></div>
+      <Gesture info={info} />
+      <p className="muted ct-c">{edit ? 'Info cambiada por vos.' : sug?.truthful ? 'Es la verdadera.' : 'Es una propuesta falsa.'}</p>
+      <Go onClick={() => send(api, { t: 'info', step: i, info })}>Listo</Go>
+      <ShowChars chars={charsOf(info)} />
       {sug?.hint && <p className="muted">{sug.hint}</p>}
       <InfoEditor view={view} api={api} info={info} onChange={setEdit} self={s.pid} />
-      <ShowButton info={info} label={`Mostrar a ${nameOf(s.pid)}`} from={s.key} onDone={() => send(api, { t: 'info', step: i, info })} />
     </div>
   );
 }
 
-/** Pantalla grande para dar vuelta el celu y mostrarle la info al despertado. */
-function ShowButton({ info, label, from, onDone }: { info: Info; label: string; from?: Step['key']; onDone: () => void }) {
+/** Botón que cierra un paso. Recién aparecido no toma toques: si no, un doble toque cierra también el siguiente. */
+function Go({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 450); return () => clearTimeout(t); }, []);
+  return <button className="btn" onClick={() => ready && onClick()}>{children}</button>;
+}
+
+const list = (ps: (PlayerId | null)[]) => ps.map(nameOf).join(', ').replace(/, ([^,]*)$/, ' y $1');
+
+/** Qué gesto hace el Narrador para dar la info, sin mostrar el celu. */
+function Gesture({ info }: { info: Info }) {
+  const big = (icon: string, t: ReactNode, sub?: ReactNode) => <div className="ct-gest"><span aria-hidden="true">{icon}</span><b>{t}</b>{sub && <p>{sub}</p>}</div>;
+  const Ch = ({ c }: { c: CharId }) => <strong>{CHARS[c].icon} {CHARS[c].name}</strong>;
+  switch (info.k) {
+    case 'num': return big(info.n ? '🖐️' : '✊', info.n, info.n ? `Mostrale ${info.n} con los dedos.` : 'Mostrale el puño cerrado: cero.');
+    case 'yesno': return info.yes ? big('👍', 'Sí', 'Asentí con la cabeza.') : big('👎', 'No', 'Negá con la cabeza.');
+    case 'pair': return info.char === null ? big('✊', 'No hay ninguno', 'Mostrale el puño cerrado: cero.') : big('👉', list([info.a, info.b]), <>Señalale a los dos: uno es <Ch c={info.char} />.</>);
+    case 'char': return big('👉', nameOf(info.pid), <>Es <Ch c={info.char} />.</>);
+    case 'minions': return big('👉', nameOf(info.demon), 'Señalales quién es el Demonio. Que se miren también entre ellos.');
+    case 'demon': return big('👉', info.minions.length ? list(info.minions) : 'Sin Esbirros', <>Señalale a sus Esbirros. Para mentir: {info.bluffs.map((c, i) => <span key={c}>{i > 0 && ', '}<Ch c={c} /></span>)}.</>);
+    default: return <InfoText info={info} />;
+  }
+}
+const charsOf = (i: Info): CharId[] => (i.k === 'pair' || i.k === 'char' ? (i.char ? [i.char] : []) : i.k === 'demon' ? i.bluffs : []);
+
+/** Un personaje no se puede decir con gestos: se señala en la hoja impresa o, si no la tienen a mano, se muestra solo el dibujo. */
+function ShowChars({ chars }: { chars: CharId[] }) {
   const [open, setOpen] = useState(false);
-  const c = info.k === 'pair' ? info.char : info.k === 'char' ? info.char : from && from in CHARS ? (from as CharId) : null;
+  if (!chars.length) return null;
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)}>{label}</button>
+      <p className="muted">{chars.length > 1 ? 'Los personajes se señalan' : 'El personaje se señala'} en la hoja impresa. Si no la tenés a mano:</p>
+      <button className="btn ghost sm" onClick={() => setOpen(true)}>Mostrar solo {chars.length > 1 ? 'los dibujos' : 'el dibujo'}</button>
       {open && createPortal(
-        <div className="ct-show" onClick={() => { setOpen(false); onDone(); }}>
-          {c && <div className="ct-show-tok">{CHARS[c].icon}</div>}
-          <div className="ct-show-t"><InfoText info={info} /></div>
-          <small>Tocá cuando lo haya visto</small>
+        <div className="ct-show" onClick={() => setOpen(false)}>
+          {chars.map((c) => <div key={c} className="ct-show-ch"><div className="ct-show-tok">{CHARS[c].icon}</div><b>{CHARS[c].name}</b></div>)}
+          <small>Tocá para cerrar</small>
         </div>, document.body)}
     </>
   );
