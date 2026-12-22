@@ -92,6 +92,8 @@ export interface State {
   notes: Record<PlayerId, Note[]>;
   log: { n: number; text: string }[];
   ev: { n: number; type: string };
+  /** Para deshacer pasos de la noche: cómo estaba todo antes de cada uno. Se vacía al amanecer. */
+  back?: { what: string; snap: string }[];
 }
 
 export type GrimOp = 'kill' | 'revive' | 'poison' | 'unpoison' | 'ghost' | 'herring';
@@ -110,6 +112,7 @@ export type Action =
   | { t: 'info'; step: number; info?: Info }
   | { t: 'kill'; step: number; victim: PlayerId | null; newImp?: PlayerId | null }
   | { t: 'skip'; step: number }
+  | { t: 'undo' }
   | { t: 'dawn' }
   | { t: 'nominate'; target: PlayerId; by: PlayerId }
   | { t: 'cancelNom' }
@@ -230,6 +233,26 @@ function applies(st: State, s: Step): boolean {
   if (s.key === 'enterrador') return !!st.executed;
   // Si cambió de personaje (el Esbirro que pasa a ser Diablillo), ya no hace lo de antes.
   return seen(st, p) === s.key;
+}
+
+/** Guarda cómo está todo antes de un paso de la noche. */
+function remember(st: State): string { const { back: _b, ...rest } = st; return JSON.stringify(rest); }
+function keep(st: State, snap: string, what: string) { st.back = [...(st.back ?? []), { what, snap }].slice(-8); }
+
+/** El Demonio elige: si no pasa nada raro muere ese y se sigue; si no, el Narrador ve qué pasó y confirma. */
+const plainKill = (st: State, s: Step) => {
+  const t = s.picks![0], k = s.sug?.kill;
+  return !!k && k.victim === t && t !== s.pid && !(st.char[t] === 'alcalde' && sober(st, t));
+};
+function doKill(st: State, s: Step, victim: PlayerId | null, newImp: PlayerId | null) {
+  const v = victim && st.seats.includes(victim) && st.alive[victim] ? victim : null;
+  if (v) st.dying.push(v);
+  let out = v ? `Muere ${nm(v)}.` : 'No muere nadie.';
+  if (v === s.pid) {
+    const heir = newImp && st.alive[newImp] && kindOf(st, newImp) === 'esbirro' ? newImp : null;
+    if (heir) { makeImp(st, heir); out += ` ${nm(heir)} pasa a ser el Diablillo.`; }
+  }
+  finishStep(st, s, out);
 }
 
 function advance(st: State) {
@@ -526,10 +549,13 @@ export function act(st: State, p: PlayerId, a: Action, _ctx: { isHost: boolean }
       if (st.phase !== 'night' || !s || a.step !== st.cur || !s.pick) return false;
       const picks = Array.isArray(a.picks) ? [...new Set(a.picks)] : [];
       if (picks.length !== s.pick || !picks.every((q) => st.seats.includes(q)) || (s.notSelf && picks.includes(s.pid!))) return false;
+      const snap = remember(st);
       s.picks = picks;
       s.sug = suggest(st, s);
       bump(st, 'pick');
       if (['envenenador', 'monje', 'mayordomo'].includes(s.key)) applyPick(st, s);
+      else if (s.key === 'diablillo' && plainKill(st, s)) doKill(st, s, picks[0], null);
+      keep(st, snap, s.out || `Eligió a ${picks.map(nm).join(' y ')}.`);
       return true;
     }
     case 'info': {
@@ -537,32 +563,40 @@ export function act(st: State, p: PlayerId, a: Action, _ctx: { isHost: boolean }
       if (st.phase !== 'night' || !s || a.step !== st.cur || ['envenenador', 'monje', 'mayordomo', 'diablillo'].includes(s.key)) return false;
       if (['adivina', 'criacuervos'].includes(s.key) && !s.picks) return false;
       if (a.info && !validInfo(st, a.info)) return false;
-      const before = s.state;
+      const before = s.state, snap = remember(st);
       sendInfo(st, s, a.info);
-      return s.state !== before;
+      if (s.state === before) return false;
+      keep(st, snap, s.out);
+      return true;
     }
     case 'kill': {
       const s = st.steps[a.step];
       if (st.phase !== 'night' || !s || a.step !== st.cur || s.key !== 'diablillo') return false;
-      const v = a.victim && st.seats.includes(a.victim) && st.alive[a.victim] ? a.victim : null;
-      const imp = s.pid!;
-      if (v) st.dying.push(v);
-      let out = v ? `Muere ${nm(v)}.` : 'No muere nadie.';
-      if (v === imp) {
-        const heir = a.newImp && st.alive[a.newImp] && kindOf(st, a.newImp) === 'esbirro' ? a.newImp : null;
-        if (heir) { makeImp(st, heir); out += ` ${nm(heir)} pasa a ser el Diablillo.`; }
-      }
-      finishStep(st, s, out);
+      if (!s.picks) return false;
+      const snap = remember(st);
+      doKill(st, s, a.victim, a.newImp ?? null);
+      keep(st, snap, s.out);
       return true;
     }
     case 'skip': {
       const s = st.steps[a.step];
       if (st.phase !== 'night' || !s || a.step !== st.cur) return false;
-      s.state = 'skip'; s.out = 'Salteado.'; st.cur++; advance(st); bump(st, 'step'); return true;
+      const snap = remember(st);
+      s.state = 'skip'; s.out = 'Salteado.'; st.cur++; advance(st); bump(st, 'step');
+      keep(st, snap, `Salteaste: ${stepLabel(s)}.`);
+      return true;
+    }
+    case 'undo': {
+      const b = st.phase === 'night' ? st.back?.at(-1) : undefined;
+      if (!b) return false;
+      const rest = st.back!.slice(0, -1), n = st.ev.n;
+      Object.assign(st, JSON.parse(b.snap));
+      st.back = rest; st.ev = { n: n + 1, type: 'undo' };
+      return true;
     }
     case 'dawn':
       if (st.phase !== 'night') return false;
-      dawn(st); return true;
+      st.back = []; dawn(st); return true;
     case 'nominate': {
       const by = a.by;
       if (st.phase !== 'day' || st.executedToday || openNom(st) || !st.seats.includes(by) || !st.alive[by] || !st.seats.includes(a.target)) return false;
@@ -656,6 +690,8 @@ export function results(st: State): Result[] {
 export interface NarrView {
   set: CharId[]; problem: string | null; rows: GrimRow[]; drunkAs: CharId | null; bluffs: CharId[];
   steps: (Step & { label: string })[]; cur: number; sug: Suggestion | null; alerts: string[];
+  /** El último paso de la noche, si se puede deshacer. */
+  undo: string | null;
   shown: Record<PlayerId, boolean>;
   /** Al repartir, lo que ve cada uno cuando le pasan el celu (el Borracho ve su Aldeano). */
   sees: Record<PlayerId, { char: CharId; team: Team }>;
@@ -698,6 +734,7 @@ export function view(st: State, p: PlayerId): View {
       steps: st.steps.map((x) => ({ ...x, label: stepLabel(x) })), cur: st.cur,
       sug: st.phase === 'night' && s ? s.sug : null,
       alerts: st.alerts.slice(-5),
+      undo: st.phase === 'night' ? st.back?.at(-1)?.what ?? null : null,
       shown: st.shown,
       sees: st.phase === 'reveal' ? Object.fromEntries(st.seats.map((q) => [q, { char: seen(st, q)!, team: st.char[q] === 'borracho' ? 'bueno' as Team : teamOf(st, q) }])) : {},
     } : null,

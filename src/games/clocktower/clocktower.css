@@ -180,3 +180,18 @@
 .ct-show-grim{justify-content:flex-start;gap:8px;overflow:auto}
 .ct-show-grim h2{margin:4px 0 0;font-family:"Lilita One";color:var(--gold)}
 .ct-show-grim .ct-grim{max-width:min(420px,94vw)}
+/* La noche en pantalla completa */
+.ct-now{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#120a1a;color:var(--ink);overflow:auto}
+.ct-now-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mute);font-weight:800;font-size:14px}
+.ct-now-bar .btn,.ct-now-foot .btn{width:auto;flex:none}
+.ct-now .ct-cur{flex:1;display:flex;flex-direction:column;gap:10px;margin:0;font-size:17px}
+.ct-now .ct-cur p{margin:0}.ct-now h2{margin:0;font-size:27px;line-height:1.1}
+.ct-now-who{font-size:18px;color:var(--mute)}.ct-now-who b{color:var(--gold);font-size:23px}
+.ct-now .ct-sug{font-size:20px}.ct-now-end{justify-content:center;text-align:center}
+.ct-now-foot{display:flex;gap:8px}
+.ct-now-foot .btn{flex:1 1 0;min-width:0;white-space:normal}.ct-now-bar .btn,.ct-now-foot .btn{min-height:44px;padding:5px 10px;font-size:13.5px;line-height:1.15}
+.ct-grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(46px,1fr);gap:8px}
+.ct-grid button{min-width:0;padding:4px 8px;border:2px solid #4b3560;border-radius:14px;background:#2a1a3a;color:var(--ink);font:inherit;font-weight:900;font-size:19px;line-height:1.05;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
+.ct-grid button:active,.ct-grid button.on{background:var(--gold);border-color:var(--gold);color:#1b1206}
+.ct-grid button.dead{color:var(--mute);background:transparent}.ct-grid button:disabled{opacity:.3}
+.ct-grid .wide{grid-column:1/-1}

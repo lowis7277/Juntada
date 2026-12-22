@@ -1,5 +1,5 @@
 // Pantallas de Blood on the Clocktower. Solo el Narrador usa la app: arma, reparte pasando el celu, lleva la noche y el día.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HoldButton } from '../../components/Hold';
 import { GameHeader, Sheet, Tabs } from '../../components/ui';
@@ -259,9 +259,10 @@ function NarrPlay({ view, api }: P) {
   const [who, setWho] = useState<PlayerId | null>(null);
   const g = view.grim!;
   const [seenAlerts, setSeenAlerts] = useState(g.alerts.length);
+  const alert = g.alerts.length > seenAlerts && <button className="ct-alert" onClick={() => setSeenAlerts(g.alerts.length)}>{g.alerts.slice(seenAlerts).map((a, i) => <span key={i}>⚠️ {fmt(api, a)}</span>)}<small>Tocá para cerrar</small></button>;
   return (
     <>
-      {g.alerts.length > seenAlerts && <button className="ct-alert" onClick={() => setSeenAlerts(g.alerts.length)}>{g.alerts.slice(seenAlerts).map((a, i) => <span key={i}>⚠️ {fmt(api, a)}</span>)}<small>Tocá para cerrar</small></button>}
+      {alert}
       <Tabs tabs={[{ id: 'main', label: night ? 'La noche' : 'El día' }, { id: 'libro', label: 'Libro' }]} value={tab} onChange={setTab} />
       {tab === 'libro' ? (
         <>
@@ -270,7 +271,7 @@ function NarrPlay({ view, api }: P) {
           <p className="muted ct-c">Tocá a un jugador para envenenarlo, matarlo, revivirlo o cambiar marcas. Abajo, los 3 que el Demonio usa para mentir: {g.bluffs.map((c) => CHARS[c].name).join(', ')}.</p>
           <div className="ct-row"><button className="btn ghost" onClick={() => confirm('¿Terminar la partida con victoria del bueno?') && send(api, { t: 'win', team: 'bueno' })}>Gana el bueno</button><button className="btn ghost" onClick={() => confirm('¿Terminar la partida con victoria del malo?') && send(api, { t: 'win', team: 'malo' })}>Gana el malo</button></div>
         </>
-      ) : night ? <NarrNight view={view} api={api} /> : <NarrDay view={view} api={api} />}
+      ) : night ? <NarrNight view={view} api={api} alert={alert} /> : <NarrDay view={view} api={api} />}
       <GrimSheet view={view} api={api} who={who} onClose={() => setWho(null)} />
     </>
   );
@@ -296,25 +297,70 @@ function GrimSheet({ view, api, who, onClose }: P & { who: PlayerId | null; onCl
   );
 }
 
-function NarrNight({ view, api }: P) {
+function NarrNight({ view, api, alert }: P & { alert: ReactNode }) {
   const g = view.grim!;
+  const [big, setBig] = useState(true);
+  const over = g.cur >= g.steps.length;
   return (
     <>
+      <button className="btn" onClick={() => setBig(true)}>{over ? 'Terminar la noche' : 'Seguir con la noche'}</button>
       <ol className="ct-steps">
         {g.steps.map((s, i) => (
           <li key={i} className={`ct-step ${i === g.cur ? 'now' : s.state}`}>
             <span className="k">{s.state === 'done' ? '✓' : s.state === 'skip' ? '–' : i + 1}</span>
-            <div className="b">
-              <b>{s.label}</b>{s.pid && <> ({nameOf(s.pid)})</>}
-              {s.out && <div className="o">{fmt(api, s.out)}</div>}
-              {i === g.cur && <CurStep view={view} api={api} s={s} i={i} />}
-            </div>
+            <div className="b"><b>{s.label}</b>{s.pid && <> ({nameOf(s.pid)})</>}{s.out && <div className="o">{fmt(api, s.out)}</div>}</div>
           </li>
         ))}
       </ol>
-      {g.cur >= g.steps.length && <p className="ct-ok">Terminó la noche. Avisá que abran los ojos.</p>}
-      <button className={`btn ${g.cur >= g.steps.length ? '' : 'ghost'}`} onClick={() => (g.cur >= g.steps.length || confirm('Quedan pasos sin hacer. ¿Amanecer igual?')) && send(api, { t: 'dawn' })}>Amanecer</button>
+      {big && <NightNow view={view} api={api} alert={alert} onClose={() => setBig(false)} />}
     </>
+  );
+}
+
+const ASK: Partial<Record<Step['key'], string>> = {
+  envenenador: '¿A quién envenena?', monje: '¿A quién protege?', diablillo: '¿A quién mata?', mayordomo: '¿A quién elige de amo?',
+  criacuervos: '¿De quién quiere saber?', adivina: '¿Por qué dos pregunta?',
+};
+
+/** La noche en pantalla completa, un personaje a la vez: siempre la misma pantalla, para no buscar nada mientras el otro señala. */
+function NightNow({ view, api, alert, onClose }: P & { alert: ReactNode; onClose: () => void }) {
+  const g = view.grim!;
+  const s = g.steps[g.cur];
+  const quit = () => (!s || confirm('Quedan pasos sin hacer. ¿Amanecer igual?')) && send(api, { t: 'dawn' });
+  return createPortal(
+    <div className="ct-now">
+      <div className="ct-now-bar">
+        <span>Noche {view.day}{s ? ` · ${g.steps.filter((x) => x.state !== 'todo').length + 1} de ${g.steps.length}` : ''}</span>
+        <button className="btn ghost sm" onClick={onClose}>Ver la lista y el libro</button>
+      </div>
+      {alert}
+      {s ? <CurStep key={`${g.cur}-${s.picks?.join() ?? ''}`} view={view} api={api} s={s} i={g.cur} /> : (
+        <div className="ct-cur ct-now-end"><h2>Terminó la noche</h2><p>Avisá que abran los ojos.</p><button className="btn" onClick={quit}>Amanecer</button></div>
+      )}
+      <div className="ct-now-foot">
+        {g.undo && <button className="btn ghost sm" onClick={() => send(api, { t: 'undo' })}>↶ Deshacer: {fmt(api, g.undo).replace(/\.$/, '')}</button>}
+        {s && <button className="btn ghost sm" onClick={() => send(api, { t: 'skip', step: g.cur })}>Saltear este paso</button>}
+      </div>
+    </div>, document.body);
+}
+
+/** Todos los jugadores en botones grandes, siempre en el mismo lugar. Con el último toque que hace falta, sigue solo. */
+function PickGrid({ view, n = 1, notSelf, nobody, onDone }: { view: View; n?: number; notSelf?: PlayerId | null; nobody?: boolean; onDone: (p: PlayerId[]) => void }) {
+  const [sel, setSel] = useState<PlayerId[]>([]);
+  // Recién abierta no toma toques: si no, un doble toque elige también por el personaje siguiente.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 450); return () => clearTimeout(t); }, []);
+  const rows = view.grim!.rows;
+  const tap = (p: PlayerId) => {
+    if (!ready) return;
+    const next = sel.includes(p) ? sel.filter((x) => x !== p) : [...sel, p];
+    if (next.length === n) { setReady(false); onDone(next); } else { fx.play('tap'); setSel(next); }
+  };
+  return (
+    <div className="ct-grid" style={{ maxHeight: (Math.ceil(rows.length / 2) + (nobody ? 1 : 0)) * 98 }}>
+      {rows.map((r) => <button key={r.pid} className={`${sel.includes(r.pid) ? 'on' : ''} ${r.alive ? '' : 'dead'}`} disabled={r.pid === notSelf} onClick={() => tap(r.pid)}>{!r.alive && <span aria-label="muerto">💀 </span>}{nameOf(r.pid)}</button>)}
+      {nobody && <button className="wide" onClick={() => ready && onDone([])}>Nadie</button>}
+    </div>
   );
 }
 
@@ -328,68 +374,60 @@ function CurStep({ view, api, s, i }: P & { s: Step & { label: string }; i: numb
   const g = view.grim!;
   const sug = g.sug;
   const [edit, setEdit] = useState<Info | null>(null);
-  const [victim, setVictim] = useState<PlayerId | null | undefined>(undefined);
-  const skip = <button className="btn ghost sm" onClick={() => send(api, { t: 'skip', step: i })}>Saltear</button>;
-  const sober = !s.pid || !g.rows.find((r) => r.pid === s.pid)?.marks.includes('envenenado') && !g.rows.find((r) => r.pid === s.pid)?.drunkAs;
-  const warn = !sober && <p className="ct-warn">☠ {s.pid && nameOf(s.pid)} {g.rows.find((r) => r.pid === s.pid)?.drunkAs ? 'es el Borracho' : 'está envenenado'}: no tiene poder. La app propone info falsa.</p>;
+  const [other, setOther] = useState(false);
+  const row = g.rows.find((r) => r.pid === s.pid);
+  const sober = !row || !row.marks.includes('envenenado') && !row.drunkAs;
+  const warn = !sober && <p className="ct-warn">☠ {row!.drunkAs ? 'Es el Borracho' : 'Está envenenado'}: no tiene poder.</p>;
+  const head = s.pid && <><p className="ct-now-who">{s.picks ? '' : 'Despertá a '}<b>{nameOf(s.pid)}</b> · {s.label}</p>{warn}</>;
 
   if (s.key === 'esbirros' || s.key === 'demonio' || s.key === 'espia') {
     const minions = g.rows.filter((r) => CHARS[r.char].kind === 'esbirro').map((r) => r.pid);
     const demon = g.rows.find((r) => r.char === 'diablillo')?.pid ?? null;
     const shown: Info | null = s.key === 'esbirros' ? { k: 'minions', demon, minions } : s.key === 'demonio' ? { k: 'demon', minions, bluffs: g.bluffs } : null;
+    const wake = s.key === 'esbirros' ? minions : s.key === 'demonio' ? [demon] : [s.pid];
     return (
-      <div className="ct-cur"><p>{HOW[s.key]}</p>{s.key === 'demonio' && <p className="muted">Para mentir: {g.bluffs.map((c) => CHARS[c].name).join(', ')}.</p>}
-        <div className="ct-row">{skip}{shown ? <ShowButton info={shown} label="Mostrar" onDone={() => send(api, { t: 'info', step: i })} /> : <ShowGrim view={view} onDone={() => send(api, { t: 'info', step: i })} />}</div></div>
+      <div className="ct-cur"><p className="ct-now-who">Despertá a <b>{wake.map(nameOf).join(', ').replace(/, ([^,]*)$/, ' y $1')}</b> · {s.key === 'esbirros' ? 'Esbirros' : s.key === 'demonio' ? 'Demonio' : s.label}</p>
+        <p>{HOW[s.key]}</p>{s.key === 'demonio' && <p className="muted">Para mentir: {g.bluffs.map((c) => CHARS[c].name).join(', ')}.</p>}
+        {shown ? <ShowButton info={shown} label="Mostrar" onDone={() => send(api, { t: 'info', step: i })} /> : <ShowGrim view={view} onDone={() => send(api, { t: 'info', step: i })} />}</div>
     );
   }
   // Elige alguien y todavía no eligió.
   if (s.pick && !s.picks) {
     return (
       <div className="ct-cur">
-        <p>Despertá a {nameOf(s.pid!)}: te señala {s.pick === 1 ? 'a un jugador' : `a ${s.pick} jugadores`}{s.notSelf ? ' (no a sí mismo)' : ''}. Marcalo acá.</p>
-        {warn}
-        <InlinePick view={view} api={api} n={s.pick} notSelf={s.notSelf ? s.pid! : null} onDone={(picks) => send(api, { t: 'pick', step: i, picks })} />
-        <div className="ct-row">{skip}</div>
+        {head}
+        <h2>{ASK[s.key]}</h2>
+        <PickGrid view={view} n={s.pick} notSelf={s.notSelf ? s.pid : null} onDone={(picks) => send(api, { t: 'pick', step: i, picks })} />
       </div>
     );
   }
+  // El Demonio eligió y pasó algo raro. Si no, ya se resolvió solo.
   if (s.key === 'diablillo' && sug?.kill) {
-    const v = victim === undefined ? sug.kill.victim : victim;
+    const k = sug.kill;
+    const kill = (victim: PlayerId | null) => send(api, { t: 'kill', step: i, victim, newImp: victim === s.pid ? k.newImp : null });
+    if (other) return <div className="ct-cur">{head}<h2>¿Quién muere?</h2><PickGrid view={view} nobody onDone={(p) => kill(p[0] ?? null)} /></div>;
     return (
       <div className="ct-cur">
-        <p>Eligió a <b>{nameOf(s.picks![0])}</b>.</p>
-        <div className="ct-sug">{fmt(api, sug.kill.why)}</div>
-        <p>Muere: <b>{v ? nameOf(v) : 'nadie'}</b></p>
-        <div className="ct-picks small">
-          <button className={`ct-pick ${v === null ? 'on' : ''}`} onClick={() => setVictim(null)}>Nadie</button>
-          {view.seats.filter((p) => view.alive[p]).map((p) => <button key={p} className={`ct-pick ${v === p ? 'on' : ''}`} onClick={() => setVictim(p)}>{nameOf(p)}</button>)}
-        </div>
-        {v === s.pid && sug.kill.newImp && <p>Pasa a ser Diablillo: <b>{nameOf(sug.kill.newImp)}</b>. Despertalo y mostrale que ahora es el Demonio.</p>}
-        <div className="ct-row">{skip}<button className="btn sm" onClick={() => send(api, { t: 'kill', step: i, victim: v, newImp: v === s.pid ? sug.kill!.newImp : null })}>Confirmar</button></div>
+        {head}
+        <h2>Eligió a {nameOf(s.picks![0])}</h2>
+        <div className="ct-sug">{fmt(api, k.why)}</div>
+        {k.newImp && <p>El nuevo Diablillo es <b>{nameOf(k.newImp)}</b>: despertalo y mostrale que ahora es el Demonio.</p>}
+        <button className="btn" onClick={() => kill(k.victim)}>{k.victim ? `Muere ${nameOf(k.victim)}` : 'No muere nadie'}</button>
+        <button className="btn ghost" onClick={() => setOther(true)}>Que muera otro</button>
       </div>
     );
   }
   const info = edit ?? sug?.info ?? null;
-  if (!info) return <div className="ct-cur"><p>Despertá a {s.pid && nameOf(s.pid)}.</p><div className="ct-row">{skip}</div></div>;
+  if (!info) return <div className="ct-cur">{head}</div>;
   return (
     <div className="ct-cur">
+      {head}
       {s.picks && <p>Eligió a {s.picks.map((p) => nameOf(p)).join(' y ')}.</p>}
-      {warn}
       <div className="ct-sug"><InfoText info={info} /><small>{edit ? 'Cambiada por vos.' : sug?.truthful ? 'Es la verdadera.' : 'Propuesta falsa.'}</small></div>
       {sug?.hint && <p className="muted">{sug.hint}</p>}
       <InfoEditor view={view} api={api} info={info} onChange={setEdit} self={s.pid} />
-      <div className="ct-row">{skip}<ShowButton info={info} label={`Mostrar a ${nameOf(s.pid)}`} from={s.key} onDone={() => send(api, { t: 'info', step: i, info })} /></div>
+      <ShowButton info={info} label={`Mostrar a ${nameOf(s.pid)}`} from={s.key} onDone={() => send(api, { t: 'info', step: i, info })} />
     </div>
-  );
-}
-
-function InlinePick({ view, api, n, notSelf, onDone }: P & { n: number; notSelf: PlayerId | null; onDone: (p: PlayerId[]) => void }) {
-  const [sel, setSel] = useState<PlayerId[]>([]);
-  return (
-    <>
-      <Round view={view} api={api} sel={sel} onTap={(p) => p !== notSelf && setSel(sel.includes(p) ? sel.filter((x) => x !== p) : [...sel, p].slice(-n))} />
-      <button className="btn sm" disabled={sel.length !== n} onClick={() => onDone(sel)}>Listo</button>
-    </>
   );
 }
 
@@ -399,7 +437,7 @@ function ShowButton({ info, label, from, onDone }: { info: Info; label: string; 
   const c = info.k === 'pair' ? info.char : info.k === 'char' ? info.char : from && from in CHARS ? (from as CharId) : null;
   return (
     <>
-      <button className="btn sm" onClick={() => setOpen(true)}>{label}</button>
+      <button className="btn" onClick={() => setOpen(true)}>{label}</button>
       {open && createPortal(
         <div className="ct-show" onClick={() => { setOpen(false); onDone(); }}>
           {c && <div className="ct-show-tok">{CHARS[c].icon}</div>}
@@ -416,7 +454,7 @@ function ShowGrim({ view, onDone }: { view: View; onDone: () => void }) {
   const g = view.grim!;
   return (
     <>
-      <button className="btn sm" onClick={() => setOpen(true)}>Mostrar el libro</button>
+      <button className="btn" onClick={() => setOpen(true)}>Mostrar el libro</button>
       {open && createPortal(
         <div className="ct-show ct-show-grim" onClick={() => { setOpen(false); onDone(); }}>
           <h2>El libro</h2>

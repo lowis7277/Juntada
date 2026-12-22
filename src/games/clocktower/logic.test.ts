@@ -150,8 +150,9 @@ describe('otras noches', () => {
     const st = night2();
     to(st, 'diablillo');
     N(st, { t: 'pick', step: st.cur, picks: ['a'] });
-    expect(step(st).sug!.kill!.victim).toBe('a');
-    N(st, { t: 'kill', step: st.cur, victim: 'a' });
+    // Sin nada raro, muere ese y se sigue solo.
+    expect(st.dying).toEqual(['a']);
+    expect(step(st)?.key).not.toBe('diablillo');
     expect(st.alive.a).toBe(true);
     expect(view(st, 'b').alive.a).toBe(true);
     toDay(st);
@@ -363,5 +364,47 @@ describe('solo el Narrador usa la app', () => {
     N(st, { t: 'execute', pid: 'a' });
     expect(view(st, 'N').reveal?.length).toBe(5);
     expect(st.winner).toBe('malo');
+  });
+});
+
+describe('noche rápida', () => {
+  function night2(chars = BASIC) { const st = game(chars); toDay(st); toNight(st); return st; }
+  const whole = (st: State) => { const { back: _b, ev: _e, ...rest } = st; return JSON.stringify(rest); };
+  const kill = (st: State, p: string) => { to(st, 'diablillo'); return N(st, { t: 'pick', step: st.cur, picks: [p] }); };
+
+  it('frena para avisar solo si pasa algo raro', () => {
+    const solo = night2(); kill(solo, 'b'); expect(solo.dying).toEqual(['b']);
+    const soldado = night2(); kill(soldado, 'g'); expect([step(soldado).key, soldado.dying]).toEqual(['diablillo', []]);
+    const mismo = night2(); kill(mismo, 'e'); expect(step(mismo).key).toBe('diablillo');
+    const alcalde = night2(['lavandera', 'empatica', 'envenenador', 'cocinero', 'diablillo', 'monje', 'alcalde']); kill(alcalde, 'g');
+    expect([step(alcalde).key, step(alcalde).sug!.kill!.victim]).toEqual(['diablillo', 'g']);
+    N(alcalde, { t: 'kill', step: alcalde.cur, victim: 'a' }); expect(alcalde.dying).toEqual(['a']);
+    const veneno = night2(); to(veneno, 'envenenador'); N(veneno, { t: 'pick', step: veneno.cur, picks: ['e'] }); kill(veneno, 'a');
+    expect([step(veneno).key, step(veneno).sug!.kill!.victim]).toEqual(['diablillo', null]);
+  });
+  it('deshacer deja todo como estaba, de a un paso', () => {
+    const st = night2();
+    to(st, 'envenenador'); const s0 = whole(st);
+    N(st, { t: 'pick', step: st.cur, picks: ['a'] }); const s1 = whole(st);
+    to(st, 'diablillo'); const s2 = whole(st);
+    N(st, { t: 'pick', step: st.cur, picks: ['b'] });
+    expect(view(st, 'N').grim!.undo).toMatch(/Muere/);
+    expect(N(st, { t: 'undo' })).toBe(true); expect(whole(st)).toBe(s2);
+    while (whole(st) !== s1) expect(N(st, { t: 'undo' })).toBe(true);
+    N(st, { t: 'undo' }); expect(whole(st)).toBe(s0);
+  });
+  it('deshacer al Diablillo que se mató le devuelve el personaje al Esbirro', () => {
+    const st = night2(); kill(st, 'e');
+    N(st, { t: 'kill', step: st.cur, victim: 'e', newImp: 'c' }); expect(st.char.c).toBe('diablillo');
+    N(st, { t: 'undo' }); expect([st.char.c, st.dying]).toEqual(['envenenador', []]);
+  });
+  it('de día no se deshace la noche', () => {
+    const st = night2(); kill(st, 'a'); toDay(st);
+    expect(N(st, { t: 'undo' })).toBe(false);
+  });
+  it('un doble toque no elige por el personaje siguiente', () => {
+    const st = night2(); to(st, 'envenenador'); const i = st.cur;
+    N(st, { t: 'pick', step: i, picks: ['a'] }); expect(N(st, { t: 'pick', step: i, picks: ['b'] })).toBe(false);
+    expect(st.poisoned).toBe('a');
   });
 });
