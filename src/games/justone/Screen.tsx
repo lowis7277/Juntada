@@ -1,4 +1,4 @@
-// Just One: la pantalla del único celu, que va pasando de mano en mano.
+// Just One: la pantalla del único celu. Lo tienen siempre los que dan pistas; el que adivina no lo toca.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../../components/ui';
@@ -52,39 +52,40 @@ function Setup({ view, send }: S) {
         </div>
         {view.three && <p className="jo-p jo-top">Siendo 3, cada uno escribe <b>dos pistas</b> distintas, en papeles separados.</p>}
       </section>
-      <p className="jo-p">Elijan quién adivina primero y denle el celu.</p>
+      <p className="jo-p">Elijan quién adivina primero. <b>El celu lo tienen los demás</b>: el que adivina no lo toca.</p>
       <button type="button" className="btn" onClick={() => send({ t: 'start' })}>Empezar</button>
     </>
   );
 }
 
+/** La palabra se abre sola solo si se acaba de elegir el número acá: al recargar o volver, arranca tapada. */
+let openAt = -1;
+
 function Pick({ view, send }: S) {
+  const first = view.left === CARDS;
   return (
     <div className="jo-stage">
-      <h2>{view.out.length ? 'Elegí otro número' : 'Vos adivinás'}</h2>
-      <p className="jo-p">{view.out.length ? 'Alguien no conocía esa palabra.' : 'Elegí un número. La palabra no se ve todavía.'}</p>
+      <h2>{view.out.length ? 'Que diga otro número' : 'Que diga un número'}</h2>
+      <p className="jo-p">{view.out.length ? 'Alguien no conocía esa palabra.' : <>{!first && <>Ahora adivina otro: <b>si tiene el celu, que lo pase.</b> </>}El que adivina dice un número en voz alta y ustedes lo tocan. Que no vea la pantalla.</>}</p>
       <div className="jo-nums">
-        {Array.from({ length: PER_CARD }, (_, n) => <button key={n} type="button" className={`jo-num n${n}`} disabled={view.out.includes(n)} onClick={() => send({ t: 'pick', n, ti: view.ti })}>{n + 1}</button>)}
+        {Array.from({ length: PER_CARD }, (_, n) => <button key={n} type="button" className={`jo-num n${n}`} disabled={view.out.includes(n)} onClick={() => { openAt = view.ti + 1; send({ t: 'pick', n, ti: view.ti }); }}>{n + 1}</button>)}
       </div>
     </div>
   );
 }
 
 function Word({ view, send }: S) {
-  const [show, setShow] = useState(false);
-  const [seen, setSeen] = useState(false);
+  const [show, setShow] = useState(openAt === view.ti);
   return (
     <div className="jo-stage">
-      <h2>{seen ? 'Escriban su pista' : 'Pasale el celu a los demás'}</h2>
-      <p className="jo-p">{seen ? <>{view.three ? <><b>Dos pistas</b> cada uno, de una palabra,</> : <><b>Una sola palabra</b> cada uno,</>} sin mostrarla.</> : `Elegiste el ${view.n! + 1}. No mires la pantalla hasta que te avisen.`}</p>
-      <button type="button" className={`jo-word ${show ? 'on' : ''}`} onClick={() => { setShow(!show); setSeen(true); }}>
-        {show ? <><b style={{ fontSize: size(view.word!) }}>{view.word}</b><small>Tocá para taparla</small></> : <><span aria-hidden="true">🙈</span><small>{seen ? 'Tocá para verla de nuevo' : 'Los demás: toquen para ver la palabra'}</small></>}
+      <h2>Escriban su pista</h2>
+      <p className="jo-p">{view.three ? <><b>Dos pistas</b> cada uno, de una palabra,</> : <><b>Una sola palabra</b> cada uno,</>} sin mostrarla.</p>
+      <button type="button" className={`jo-word ${show ? 'on' : ''}`} onClick={() => setShow(!show)}>
+        {show ? <><b style={{ fontSize: size(view.word!) }}>{view.word}</b><small>Tocá para taparla</small></> : <><span aria-hidden="true">🙈</span><small>Toquen para ver la palabra (el que adivina no)</small></>}
       </button>
-      {seen && <>
-        <p className="jo-p">Cuando estén todas, compárenlas sin que las vea el que adivina y <b>saquen todas las repetidas</b>.</p>
-        <button type="button" className="btn" onClick={() => send({ t: 'compared', ti: view.ti })}>Listo, que adivine</button>
-        {view.out.length < PER_CARD - 1 && <button type="button" className="btn ghost small jo-top" onClick={() => send({ t: 'other', ti: view.ti })}>Alguien no la conoce: otro número</button>}
-      </>}
+      <p className="jo-p">Cuando estén todas, compárenlas sin que las vea el que adivina y <b>saquen todas las repetidas</b>.</p>
+      <button type="button" className="btn" onClick={() => send({ t: 'compared', ti: view.ti })}>Listo, que adivine</button>
+      {view.out.length < PER_CARD - 1 && <button type="button" className="btn ghost small jo-top" onClick={() => send({ t: 'other', ti: view.ti })}>Alguien no la conoce: otro número</button>}
     </div>
   );
 }
@@ -98,7 +99,7 @@ function Guess({ view, send }: S) {
       <h2>¡A adivinar!</h2>
       <p className="jo-p">Muéstrenle las pistas que quedaron. Tiene <b>un solo intento</b>, y si no se anima puede pasar.</p>
       <button type="button" className={`jo-word low ${show ? 'on' : ''}`} onClick={() => setShow(!show)}>
-        {show ? <><b style={{ fontSize: size(view.word!) }}>{view.word}</b><small>Tocá para taparla</small></> : <small>🙈 Los demás: toquen para ver la palabra</small>}
+        {show ? <><b style={{ fontSize: size(view.word!) }}>{view.word}</b><small>Tocá para taparla</small></> : <small>🙈 Toquen para ver la palabra (el que adivina no)</small>}
       </button>
       <p className="jo-p">¿Cómo le fue?</p>
       <div className="jo-outs">
