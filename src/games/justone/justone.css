@@ -1,0 +1,25 @@
+/* Just One: la palabra bien grande, para leerla entre varios. */
+.jo-bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);margin:-14px -16px 0;padding:10px 16px}
+.jo-bar-t{flex:1;display:grid;gap:3px}.jo-bar-t>b{font:400 21px/1.05 "Lilita One",system-ui,sans-serif}.jo-bar-t small{color:var(--mute);font-weight:800;font-size:14px}
+.jo-q{font-size:20px}
+.jo-p{color:var(--mute);margin:8px 0 14px;font-size:17px}.jo-p b{color:var(--ink)}
+.jo .jo-top{margin-top:12px}
+.jo-mode{display:flex;gap:6px;background:var(--deep);border-radius:14px;padding:5px}
+.jo-mode button{flex:1;min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:inherit;font-weight:900;cursor:pointer}
+.jo-mode button.on{background:var(--panel2);color:var(--ink)}
+.jo-stage{margin-top:14px;text-align:center}.jo-stage h2{font-size:28px;line-height:1.1}
+.jo-nums{display:grid;gap:10px}
+.jo-num{min-height:76px;border:0;border-radius:var(--r-lg);font:400 38px/1 "Lilita One",system-ui,sans-serif;color:#13303a;cursor:pointer}
+.jo-num:disabled{opacity:.25;text-decoration:line-through;cursor:default}
+.n0{background:#7ec8e3}.n1{background:#9ed67f}.n2{background:#f5c451}.n3{background:#f29b6b}.n4{background:#e59ac4}
+.jo-word{width:100%;min-height:210px;border:2px dashed var(--line);border-radius:var(--r-lg);background:var(--panel);color:var(--ink);font:inherit;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px 10px;cursor:pointer;margin-bottom:6px}
+.jo-word b{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.1}
+.jo-word span{font-size:58px;line-height:1}.jo-word small{font-weight:800;font-size:16px}
+.jo-word.on{background:var(--card);color:var(--cardink);border:2px solid var(--card)}
+.jo-word.low{min-height:92px}.jo-word.flat{cursor:default;margin-top:12px;min-height:170px}
+.jo-word.flat.ok{background:#9ed67f;border-color:#9ed67f;color:#13303a}
+.jo-total{font-size:92px}
+.jo-outs{display:grid;gap:9px}
+.jo-out{min-height:64px;border:2px solid var(--line);border-radius:var(--r-lg);background:var(--panel);color:var(--ink);font:inherit;padding:8px 12px;cursor:pointer;display:grid;gap:2px;place-content:center}
+.jo-out b{font-size:19px}.jo-out small{font-size:14px;font-weight:700;opacity:.85}
+.jo-out.ok{background:#9ed67f;border-color:#9ed67f;color:#13303a}.jo-out.bad{border-color:#e0705f}
